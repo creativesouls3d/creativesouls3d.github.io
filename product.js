@@ -60,7 +60,7 @@ function renderProduct(data) {
     <p><strong>Color:</strong> ${data.color || "N/A"}</p>
     <p><strong>Customizable:</strong> ${data.customizable ? "Yes" : "No"}</p>
     <p><strong>Stock:</strong> ${data.stock || "Made to order"}</p>
-    <p><strong>Description:</strong> ${data.description || ""}</p>
+    <div class="product-description"><strong>Description:</strong> ${typeof window.sanitizeProductDescription === "function" ? window.sanitizeProductDescription(data.description || "") : (data.description || "")}</div>
     <div class="actions">
       <input type="number" id="qty" value="1" min="1" />
       <button id="addCart">Add to Cart</button>

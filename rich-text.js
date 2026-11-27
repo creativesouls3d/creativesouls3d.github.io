@@ -88,5 +88,17 @@
     return template.innerHTML;
   }
 
+  function productDescriptionToPlainText(value) {
+    const source = String(value ?? "");
+    if (!source) return "";
+    if (!/<\/?[a-z][^>]*>/i.test(source)) return source.replace(/\s+/g, " ").trim();
+    const template = document.createElement("template");
+    template.innerHTML = sanitizeProductDescription(source);
+    template.content.querySelectorAll("br").forEach(br => br.replaceWith(" "));
+    template.content.querySelectorAll("p, div, h2, h3, li, blockquote").forEach(el => el.append(" "));
+    return (template.content.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
   window.sanitizeProductDescription = sanitizeProductDescription;
+  window.productDescriptionToPlainText = productDescriptionToPlainText;
 })();

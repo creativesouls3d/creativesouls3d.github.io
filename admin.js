@@ -320,7 +320,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       .map(url => String(url || "").trim()).find(Boolean) || "logo_creativesouls.jpg";
   }
 
-  // ── Product variant helpers (colour & size options) ────────────────────
+  // -- Product variant helpers (colour & size options) --------------------
   function renderProductMedia() {
     if (typeof productImageItems === "undefined") {
       productImageItems = [];
@@ -764,7 +764,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   }
 
-  // ── Image Studio / Picture Editor State & Engine ───────────────────────
+  // -- Image Studio / Picture Editor State & Engine -----------------------
   let activeEditingImageIndex = -1;
   let imageEditorLoadToken = 0;
   let imageEditorSourceImg = null;
@@ -1434,7 +1434,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       .some(value => String(value || "").toLowerCase().includes(query)));
     select.replaceChildren(new Option(matches.length ? "Choose a customer record…" : "No matching customer records", ""));
     matches.forEach((record, index) => {
-      const label = [record.name || "Customer", record.email || record.phone].filter(Boolean).join(" · ");
+      const label = [record.name || "Customer", record.email || record.phone].filter(Boolean).join(" — ");
       const option = new Option(label, String(customerRecords.indexOf(record)));
       select.append(option);
     });
@@ -1539,7 +1539,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       row.dataset.customizable = String(item.customizable === true);
       row.dataset.customization = String(item.customization || "");
       const name = document.createElement("strong"); name.textContent = row.dataset.productName;
-      const variantSummary = [row.dataset.colour && `Colour: ${row.dataset.colour}`, row.dataset.size && `Size: ${row.dataset.size}`].filter(Boolean).join(" · ");
+      const variantSummary = [row.dataset.colour && `Colour: ${row.dataset.colour}`, row.dataset.size && `Size: ${row.dataset.size}`].filter(Boolean).join(" — ");
       row.append(name);
       if (variantSummary) { const summary = document.createElement("small"); summary.className = "order-item-variant-summary"; summary.textContent = variantSummary; row.append(summary); }
       const fields = document.createElement("div"); fields.className = "order-item-row-fields";
@@ -1681,7 +1681,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
         const textSpan = document.createElement("span");
         textSpan.style.cssText = "font-weight: 600; font-size: 0.88rem; color: var(--text-1);";
-        textSpan.innerHTML = `📅 ${formattedDate} <span style="font-size: 0.74rem; font-weight: 500; color: var(--text-3); margin-left: 4px;">(Original placed time preserved)</span>`;
+        textSpan.innerHTML = `🕒 ${formattedDate} <span style="font-size: 0.74rem; font-weight: 500; color: var(--text-3); margin-left: 4px;">(Original placed time preserved)</span>`;
 
         const changeBtn = document.createElement("button");
         changeBtn.type = "button";
@@ -1906,7 +1906,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         const generateDescriptionButton = document.createElement("button");
         generateDescriptionButton.type = "button";
         generateDescriptionButton.className = "description-tool-btn description-ai-btn";
-        generateDescriptionButton.textContent = "✦ Generate description";
+        generateDescriptionButton.textContent = "✨ Generate description";
         generateDescriptionButton.title = "Generate a formatted product description with AI";
         generateDescriptionButton.addEventListener("mousedown", event => event.preventDefault());
         generateDescriptionButton.addEventListener("click", () => generateProductMarketing("description", generateDescriptionButton));
@@ -1950,7 +1950,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           const generateTagsButton = document.createElement("button");
           generateTagsButton.type = "button";
           generateTagsButton.className = "description-tool-btn description-ai-btn";
-          generateTagsButton.textContent = "✦ Generate SEO tags";
+          generateTagsButton.textContent = "✨ Generate SEO tags";
           generateTagsButton.title = "Generate search tags for this product with AI";
           generateTagsButton.style.marginTop = "8px";
           generateTagsButton.addEventListener("mousedown", event => event.preventDefault());
@@ -2146,7 +2146,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const row = document.createElement("div"); row.className = "admin-row";
       const main = document.createElement("div"); main.className = "admin-row-main";
       const heading = document.createElement("strong"); heading.textContent = data.order_id || data.productName || doc.id;
-      const detail = document.createElement("small"); detail.textContent = `${doc.id} · ${data.email || data.status || "Document"}`;
+      const detail = document.createElement("small"); detail.textContent = `${doc.id} — ${data.email || data.status || "Document"}`;
       main.append(heading, detail);
       const actions = document.createElement("div"); actions.className = "admin-actions";
       const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Edit";
@@ -2173,7 +2173,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   }
   function orderDate(value) {
     const date = parseOrderDate(value);
-    return date && !Number.isNaN(date.getTime()) ? date.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+    return date && !Number.isNaN(date.getTime()) ? date.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "…";
   }
   function downloadInvoice(order) {
     const esc = value => String(value ?? "")
@@ -2306,7 +2306,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           infoWrap.append(specsGrid);
           card.append(infoWrap);
         } else {
-          card.textContent = String(entry ?? "—");
+          card.textContent = String(entry ?? "…");
         }
         cardsGrid.append(card);
       });
@@ -2331,7 +2331,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       item.append(innerGrid);
     } else {
       item.className = "admin-detail-value";
-      const strVal = value === null || value === "" || value === undefined ? "—" : String(value);
+      const strVal = value === null || value === "" || value === undefined ? "…" : String(value);
       if (strVal.length > 50 || label.includes("address") || label.includes("note") || label.includes("description") || label.includes("request")) {
         item.classList.add("admin-detail-full");
       }
@@ -2425,6 +2425,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const invoiceBtn = byId("order-detail-invoice");
     if (invoiceBtn) {
       invoiceBtn.onclick = () => downloadInvoice(order);
+    }
+    const feedbackLinkBtn = byId("order-detail-feedback-link");
+    if (feedbackLinkBtn) {
+      feedbackLinkBtn.onclick = () => copyCustomerFeedbackLink(order, id, feedbackLinkBtn);
     }
     const refundBtn = byId("order-detail-refund");
     if (refundBtn) {
@@ -2601,7 +2605,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         removeBtn.type = "button";
         removeBtn.className = "admin-order-final-staging-remove";
         removeBtn.setAttribute("aria-label", `Remove ${file.name}`);
-        removeBtn.textContent = "✕";
+        removeBtn.textContent = "×";
         removeBtn.addEventListener("click", () => {
           stagedFinalFiles.splice(fileIdx, 1);
           renderStagedFiles();
@@ -2825,7 +2829,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     });
     const points = [...buckets.values()];
     const caption = mode === "day" ? "Daily order volume" : mode === "week" ? "Weekly order volume" : "Monthly order volume";
-    byId("orders-trend-caption").textContent = `${caption} · ${selectedFrom || selectedTo ? `${start.toLocaleDateString("en-IN")} – ${end.toLocaleDateString("en-IN")}` : "all dates"}`;
+    byId("orders-trend-caption").textContent = `${caption} — ${selectedFrom || selectedTo ? `${start.toLocaleDateString("en-IN")} — ${end.toLocaleDateString("en-IN")}` : "all dates"}`;
     if (!points.length || !docs.length) { showChartEmpty(target, "No orders in this date range."); return; }
     const svg = svgElement("svg", { viewBox: "0 0 840 260", role: "group", "aria-label": "Orders over time chart. Select a bar or date label to filter the table." });
     const left = 48, right = 820, top = 18, baseline = 220, plotHeight = baseline - top;
@@ -2904,7 +2908,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const selection = { kind: "status", value: slice.label, label: `Status: ${slice.label}` };
       const marker = svgElement("circle", { cx: 222, cy: y + 8, r: 5, fill: color }); makeChartMarkInteractive(marker, selection, `Filter orders with status ${slice.label}`); svg.append(marker);
       const label = svgElement("text", { x: 234, y: y + 12 });
-      label.textContent = `${slice.label} · ${slice.value} (${(portion * 100).toFixed(1)}%)`;
+      label.textContent = `${slice.label} — ${slice.value} (${(portion * 100).toFixed(1)}%)`;
       makeChartMarkInteractive(label, selection, `Filter orders with status ${slice.label}`); svg.append(label);
       angle = nextAngle;
     });
@@ -2945,7 +2949,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     });
     const points = [...buckets.values()];
     const unit = mode === "day" ? "Daily" : mode === "week" ? "Weekly" : "Monthly";
-    byId("revenue-trend-caption").textContent = `${unit} order value · INR`;
+    byId("revenue-trend-caption").textContent = `${unit} order value — INR`;
     if (!points.length || !docs.length) { showChartEmpty(target, "No revenue in this date range."); return; }
     const svg = svgElement("svg", { viewBox: "0 0 840 260", role: "group", "aria-label": "Revenue over time chart. Select a bar or date label to filter the table." });
     const left = 58, right = 820, top = 18, baseline = 220, height = baseline - top;
@@ -3025,7 +3029,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const phone = String(order.phone || "").replace(/\D/g, "");
     if (phone && phone.length >= 7) return { key: `phone:${phone}`, label: phone, canIgnoreCustomer: true };
     const name = String(order.name || "Customer details missing").trim();
-    return { key: `order:${documentId}`, label: `${name} · ${order.order_id || documentId} (this order only)`, canIgnoreCustomer: false };
+    return { key: `order:${documentId}`, label: `${name} — ${order.order_id || documentId} (this order only)`, canIgnoreCustomer: false };
   }
   function isCustomerIgnored(order, documentId) {
     if (!order) return false;
@@ -3118,8 +3122,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     attention.slice(0, 12).forEach(({ doc, order, reasons }) => {
       const row = document.createElement("div"); row.className = "admin-attention-item";
       const copy = document.createElement("div");
-      const title = document.createElement("strong"); title.textContent = `${order.order_id || doc.id} · ${order.name || order.email || "Customer details missing"}`;
-      const detail = document.createElement("span"); detail.textContent = `${canonicalOrderStatus(order.status, order.fulfillment_type)} · ${reasons.join(" · ")}`;
+      const title = document.createElement("strong"); title.textContent = `${order.order_id || doc.id} — ${order.name || order.email || "Customer details missing"}`;
+      const detail = document.createElement("span"); detail.textContent = `${canonicalOrderStatus(order.status, order.fulfillment_type)} — ${reasons.join(" — ")}`;
       copy.append(title, detail);
       const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "Review order";
       edit.addEventListener("click", () => openEditor({ collection: "orders", id: doc.id, data: order, creating: false }));
@@ -3233,7 +3237,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const text = document.createElement("span"); text.textContent = category;
       label.append(checkbox, text); container.append(label);
     });
-    const clear = document.createElement("button"); clear.type = "button"; clear.className = "admin-status-filter-clear"; clear.textContent = "Clear selection · show all statuses";
+    const clear = document.createElement("button"); clear.type = "button"; clear.className = "admin-status-filter-clear"; clear.textContent = "Clear selection — show all statuses";
     clear.addEventListener("click", () => {
       container.querySelectorAll("input:checked").forEach(input => { input.checked = false; });
       updateStatusFilterLabel(); refreshVisibleOrders();
@@ -3284,7 +3288,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       selectionCell.append(selectionCheckbox); row.append(selectionCell);
       const cell = (primary, secondary = "", className = "") => {
         const td = document.createElement("td"); if (className) td.className = className;
-        const main = document.createElement("strong"); main.textContent = primary || "—"; td.append(main);
+        const main = document.createElement("strong"); main.textContent = primary || "…"; td.append(main);
         if (secondary) { const sub = document.createElement("span"); sub.className = "admin-order-secondary"; sub.textContent = secondary; td.append(sub); }
         return td;
       };
@@ -3354,7 +3358,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         sendOrderNotificationEmail(order);
       });
 
-      actions.append(manage, invoice, notify, edit, ignore, remove); actionCell.append(actions); row.append(actionCell); body.append(row);
+      const feedbackLinkBtn = document.createElement("button"); feedbackLinkBtn.type = "button"; feedbackLinkBtn.className = "btn-table-action btn-secondary";
+      feedbackLinkBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg><span>Feedback Link</span>`;
+      feedbackLinkBtn.title = "Copy customer feedback link for this order";
+      feedbackLinkBtn.addEventListener("click", () => {
+        copyCustomerFeedbackLink(order, doc.id, feedbackLinkBtn);
+      });
+
+      actions.append(manage, invoice, notify, feedbackLinkBtn, edit, ignore, remove); actionCell.append(actions); row.append(actionCell); body.append(row);
     });
     table.append(body); wrapper.append(table); container.append(wrapper);
   }
@@ -3426,6 +3437,25 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         return time(b.data().timestamp) - time(a.data().timestamp);
       });
       orderDocuments = docs;
+      window.orderDocuments = docs;
+      window.loadOrders = loadOrders;
+      window.findOrderById = function(queryId) {
+        if (!queryId) return null;
+        const clean = String(queryId).trim().toLowerCase();
+        const cleanNoHash = clean.replace(/^#/, "");
+        const cleanDigits = clean.replace(/\D/g, "");
+        for (const doc of (orderDocuments || [])) {
+          const d = doc.data ? doc.data() : doc;
+          const dDocId = String(doc.id || "").trim().toLowerCase();
+          const dOrderId = String(d.order_id || "").trim().toLowerCase();
+          if (dDocId === clean || dDocId === cleanNoHash || ("#" + dDocId) === clean) return { id: doc.id, ...d };
+          if (dOrderId === clean || dOrderId === cleanNoHash || ("#" + dOrderId) === clean) return { id: doc.id, ...d };
+          if (dDocId.replace(/^#/, "") === cleanNoHash) return { id: doc.id, ...d };
+          if (dOrderId.replace(/^#/, "") === cleanNoHash) return { id: doc.id, ...d };
+          if (cleanDigits && dOrderId.replace(/\D/g, "") === cleanDigits) return { id: doc.id, ...d };
+        }
+        return null;
+      };
       customerRecords = buildCustomerRecordsFromOrders(docs);
       updateOrderOverview(docs);
       refreshVisibleOrders();
@@ -3473,6 +3503,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         return value && typeof value.toMillis === "function" ? value.toMillis() : parseOrderDate(value)?.getTime() || 0;
       };
       orderDocuments = ordersSnapshot.docs.sort((a, b) => orderTime(b) - orderTime(a));
+      window.orderDocuments = orderDocuments;
       customerRecords = buildCustomerRecordsFromOrders(orderDocuments);
       const orderId = nextAdminOrderId();
       const now = firebase.firestore.Timestamp.now();
@@ -3853,6 +3884,60 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     openEditor({ collection, id: db.collection(collection).doc().id, data: {}, creating: true });
   });
   byId("editor-save").addEventListener("click", saveEditor);
+  // -- Save Draft: Document / Product editor -------------------------------
+  // Saves all current fields with an added "status: draft" (or "_isDraft: true"
+  // for non-product, non-order collections). The document is committed to
+  // Firestore but won't appear in the live storefront because products with
+  // status "draft" are filtered out in the customer-facing pages.
+  byId("editor-save-draft")?.addEventListener("click", async () => {
+    const btn = byId("editor-save-draft");
+    if (!btn || btn.disabled) return;
+    const prevText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    byId("editor-error").textContent = "";
+    try {
+      const data = restoreTypes(advancedEditorUsed ? JSON.parse(byId("document-json").value) : readEditorFields());
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Document data must be a JSON object.");
+      if (activeDocument.collection === "products") {
+        // Products: mark as draft so storefront filters it out
+        data.status = "draft";
+        const productName = String(data.productName || "").trim();
+        if (productName) data.productName = productName; // keep whatever is typed so far
+        data.price = Number(data.price) || 0;
+        data.stock = Number.isInteger(Number(data.stock)) ? Number(data.stock) : 0;
+        data.productId = String(activeDocument.id);
+        if (!advancedEditorUsed) {
+          try { applyProductVariants(data); } catch { /* partial draft OK */ }
+        }
+        // Upload any pending images before saving
+        const saveButton = byId("editor-save");
+        byId("product-image-files").disabled = true;
+        byId("product-gif-file").disabled = true;
+        try { await saveProductMedia(data, btn); } catch { /* media errors don't block draft */ }
+        byId("product-image-files").disabled = false;
+        byId("product-gif-file").disabled = false;
+      } else if (activeDocument.collection === "orders") {
+        data._isDraft = true;
+      } else {
+        data._isDraft = true;
+      }
+      const ref = db.collection(activeDocument.collection).doc(activeDocument.id);
+      await ref.set(data);
+      byId("document-editor")?.close();
+      window.showAdminToast?.(`Draft saved${activeDocument.collection === "products" ? " — product is hidden from store until published" : ""}.`, "success");
+      if (activeDocument.collection === "orders") await loadOrders();
+      if (activeDocument.collection === "products") await loadCatalogProducts();
+      if (activeDocument.collection === byId("collection-name").value.trim()) await loadCollection?.();
+    } catch (err) {
+      byId("editor-error").textContent = err instanceof SyntaxError ? "The JSON is invalid. Check commas, quotes, and braces." : errorText(err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevText;
+      byId("product-image-files").disabled = false;
+      byId("product-gif-file").disabled = false;
+    }
+  });
   byId("order-detail-close").addEventListener("click", () => byId("order-detail-dialog").close());
   byId("order-detail-done").addEventListener("click", () => byId("order-detail-dialog").close());
   byId("order-detail-dialog").addEventListener("click", event => {
@@ -3870,7 +3955,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   byId("editor-cancel").addEventListener("click", () => { cleanupProductImageItemPreviews(); dialog.close(); });
   dialog?.addEventListener("close", () => cleanupProductImageItemPreviews());
 
-  // ── Image Studio Dialog Event Listeners ─────────────────────────────────
+  // -- Image Studio Dialog Event Listeners ---------------------------------
   const pieDialog = byId("product-image-editor-dialog");
   window.addEventListener("resize", () => {
     if (pieDialog?.open && imageEditorSourceImg) requestAnimationFrame(renderEditorCanvas);
@@ -3964,7 +4049,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
   login.addEventListener("click", () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(reportError));
 
-  // ── Catalog state ──────────────────────────────────────────────────────
+  // -- Catalog state ------------------------------------------------------
   let catalogDocuments = [];
   const catalogSelectedIds = new Set();
   let catalogPdfLayout = "grid";
@@ -4053,7 +4138,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
     products.forEach(doc => {
       const p = doc.data();
-      const card = document.createElement("div"); card.className = `catalog-product-card${catalogSelectedIds.has(doc.id) ? " selected" : ""}`;
+      const card = document.createElement("div"); card.className = `catalog-product-card${catalogSelectedIds.has(doc.id) ? " selected" : ""}${p.status === "draft" ? " catalog-draft-card" : ""}`;
+      if (p.status === "draft") card.dataset.status = "draft";
 
       // Image
       const imgWrap = document.createElement("div"); imgWrap.className = "catalog-product-img-wrap";
@@ -4120,7 +4206,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     } catch (error) { reportError(error); }
   }
 
-  // ── Catalog toolbar listeners ───────────────────────────────────────────
+  // -- Catalog toolbar listeners -------------------------------------------
   byId("catalog-refresh").addEventListener("click", loadCatalogProducts);
   byId("catalog-search").addEventListener("input", renderCatalogGrid);
   byId("catalog-category-filter").addEventListener("change", renderCatalogGrid);
@@ -4138,7 +4224,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     renderCatalogGrid();
   });
 
-  // ── PDF Export Dialog ───────────────────────────────────────────────────
+  // -- PDF Export Dialog ---------------------------------------------------
   function openCatalogPdfDialog() {
     const visible = visibleCatalogProducts();
     const toExport = catalogSelectedIds.size > 0 ? visible.filter(doc => catalogSelectedIds.has(doc.id)) : visible;
@@ -4249,9 +4335,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           <div class="product-row">
             ${opts.showImage ? `<div class="product-img-wrap"><img src="${esc(firstProductImage(p.imageUrl || p.image_url || p.image))}" alt="${esc(p.productName)}" onerror="this.src='logo_creativesouls.jpg'"/></div>` : ""}
             <div class="product-info">
-              ${opts.showCategory && p.category ? `<div class="product-cat">${esc(p.category)}${p.bestFor ? ` · ${esc(p.bestFor)}` : ""}</div>` : ""}
+              ${opts.showCategory && p.category ? `<div class="product-cat">${esc(p.category)}${p.bestFor ? ` — ${esc(p.bestFor)}` : ""}</div>` : ""}
               <div class="product-name">${esc(p.productName || "Untitled")}</div>
-              ${opts.showCustomizable && customizable ? `<span class="badge badge-custom">✦ Personalizable</span>` : ""}
+              ${opts.showCustomizable && customizable ? `<span class="badge badge-custom">✨ Personalizable</span>` : ""}
               ${opts.showAvailability ? `<span class="badge badge-avail avail-${String(p.availability || "In Stock").toLowerCase().replace(/\s+/g, "-")}">${esc(p.availability || "In Stock")}</span>` : ""}
               ${opts.showDescription && p.description ? `<div class="product-desc">${window.sanitizeProductDescription(p.description)}</div>` : ""}
               ${opts.showVariants && colours ? `<div class="product-meta"><strong>Colours:</strong> ${esc(colours)}</div>` : ""}
@@ -4272,7 +4358,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           <div class="product-card-body">
             ${opts.showCategory && p.category ? `<div class="product-cat">${esc(p.category)}</div>` : ""}
             <div class="product-name">${esc(p.productName || "Untitled")}</div>
-            ${opts.showCustomizable && customizable ? `<span class="badge badge-custom">✦ Personalizable</span>` : ""}
+            ${opts.showCustomizable && customizable ? `<span class="badge badge-custom">✨ Personalizable</span>` : ""}
             ${opts.showAvailability ? `<span class="badge badge-avail avail-${String(p.availability || "In Stock").toLowerCase().replace(/\s+/g, "-")}">${esc(p.availability || "In Stock")}</span>` : ""}
             ${opts.showDescription && p.description ? `<div class="product-desc">${window.sanitizeProductDescription(p.description)}</div>` : ""}
             ${opts.showVariants && colours ? `<div class="product-meta"><strong>Colours:</strong> ${esc(colours)}</div>` : ""}
@@ -4302,7 +4388,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         <div class="cover-brand">Creative Souls 3D</div>
         <div class="cover-tagline">Personalized 3D Printed Art, Gifts &amp; Keepsakes</div>
         <div class="cover-title">Product Catalog</div>
-        <div class="cover-meta">${products.length} Products · ${today}</div>
+        <div class="cover-meta">${products.length} Products — ${today}</div>
         ${catalogSelectedIds.size > 0 ? `<div class="cover-meta" style="font-size:12px;margin-top:6px;">Filtered selection</div>` : ""}
       </div>` : "";
 
@@ -4401,7 +4487,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   }
   function ticketDate(value) {
     const date = parseOrderDate(value);
-    return date ? date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
+    return date ? date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "…";
   }
   function canonicalTicketStatus(value) {
     const status = String(value || "Open").trim().toLowerCase();
@@ -4583,7 +4669,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     return "opened";
   }
 
-  // ── Order notification email system ────────────────────────────────────
+  // -- Order notification email system ------------------------------------
 
   function orderEmailSubject(order) {
     const rawId = String(order.order_id || "").trim().replace(/^#+/, "");
@@ -4628,7 +4714,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const locOrigin = (typeof window !== "undefined" && window.location && window.location.origin) ? window.location.origin : "";
     const locPathname = (typeof window !== "undefined" && window.location && window.location.pathname) ? window.location.pathname : "";
     const feedbackUrl = `${locOrigin}${locPathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(cleanId)}&token=${encodeURIComponent(order._feedbackToken || "")}`;
-    const displayId = cleanId ? `#${cleanId}` : "—";
+    const displayId = cleanId ? `#${cleanId}` : "…";
     const status = String(order.status || "Order Placed").trim();
     const canonicalSt = canonicalOrderStatus(status, order.fulfillment_type);
     const placedOn = orderDate(order.timestamp);
@@ -4649,9 +4735,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       "Order Placed":       { emoji: "🛍️", color: "#ffffff", bg: "#2563eb", border: "#3b82f6" },
       "Request Received":   { emoji: "📋", color: "#ffffff", bg: "#7c3aed", border: "#8b5cf6" },
       "Confirmed":          { emoji: "✅", color: "#ffffff", bg: "#059669", border: "#10b981" },
-      "In Production":      { emoji: "⚙️", color: "#ffffff", bg: "#d97706", border: "#f59e0b" },
+      "In Production":      { emoji: "🖨️", color: "#ffffff", bg: "#d97706", border: "#f59e0b" },
       "Ready for Dispatch": { emoji: "📦", color: "#ffffff", bg: "#ea580c", border: "#f97316" },
-      "Ready for Pickup":   { emoji: "📍", color: "#ffffff", bg: "#d97706", border: "#f59e0b" },
+      "Ready for Pickup":   { emoji: "🏪", color: "#ffffff", bg: "#d97706", border: "#f59e0b" },
       "Shipped":            { emoji: "🚚", color: "#ffffff", bg: "#1d4ed8", border: "#3b82f6" },
       "Delivered":          { emoji: "🎉", color: "#ffffff", bg: "#16a34a", border: "#22c55e" },
       "Order Picked Up":    { emoji: "🎉", color: "#ffffff", bg: "#16a34a", border: "#22c55e" },
@@ -4659,7 +4745,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       "Cancelled":          { emoji: "❌", color: "#ffffff", bg: "#dc2626", border: "#ef4444" },
       "Rejected":           { emoji: "🚫", color: "#ffffff", bg: "#dc2626", border: "#ef4444" }
     };
-    const sc = statusConfig[canonicalSt] || { emoji: "📋", color: "#ffffff", bg: "#475569", border: "#64748b" };
+    const sc = statusConfig[canonicalSt] || { emoji: "📌", color: "#ffffff", bg: "#475569", border: "#64748b" };
 
     // Status message copy tailored per status
     let statusHeadline = "Order Status Update";
@@ -4736,7 +4822,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           const specs = [
             it.colour && `Colour: ${esc(it.colour)}`,
             it.size && `Size: ${esc(it.size)}`
-          ].filter(Boolean).join(" · ");
+          ].filter(Boolean).join(" — ");
           return `
             <tr style="background-color:#0f172a; background-image:linear-gradient(#0f172a,#0f172a);">
               <td style="padding:12px 14px; border-bottom:1px solid #1e293b; color:#f8fafc; vertical-align:top;">
@@ -4754,7 +4840,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const itemsSectionHtml = items.length ? `
       <div style="margin:24px 0 8px;">
         <div style="font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#f59e0b; margin-bottom:10px;">
-          🛒 Ordered Items
+          ?? Ordered Items
         </div>
         <table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #334155; border-radius:10px; overflow:hidden; background-color:#0f172a; background-image:linear-gradient(#0f172a,#0f172a);">
           <thead>
@@ -4805,7 +4891,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     // Payment Pending Card
     const paymentPendingCardHtml = canonicalSt === "Payment Pending" ? `
       <div style="margin:20px 0; padding:16px 20px; background-color:#451a03; background-image:linear-gradient(#451a03,#451a03); border:1.5px solid #d97706; border-radius:12px;">
-        <div style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:#fbbf24; letter-spacing:0.05em; margin-bottom:4px;">⚠️ Payment Pending</div>
+        <div style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:#fbbf24; letter-spacing:0.05em; margin-bottom:4px;">💳 Payment Pending</div>
         <p style="margin:0; color:#fef3c7; font-size:13.5px; line-height:1.6;">Your order total of <strong style="color:#ffffff;">${fmt(total)}</strong> is awaiting payment. Please complete the transaction so our workshop can begin crafting your custom items.</p>
         ${paymentMode ? `<div style="margin-top:8px; font-size:12px; color:#fde68a;">Payment Method: <strong style="color:#ffffff;">${esc(paymentMode)}</strong></div>` : ""}
       </div>` : "";
@@ -4821,10 +4907,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const addressCardHtml = `
       <div style="margin:22px 0 16px; padding:14px 18px; background-color:#1e293b; background-image:linear-gradient(#1e293b,#1e293b); border:1px solid #334155; border-radius:10px;">
         <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:#94a3b8; letter-spacing:0.05em; margin-bottom:4px;">
-          ${isPickup ? "📍 Store Pickup Location" : "🏠 Delivery Address"}
+          ${isPickup ? "📍 Store Pickup Location" : "📍 Delivery Address"}
         </div>
         <p style="margin:0; font-size:13px; color:#e2e8f0; line-height:1.6;">
-          ${esc(isPickup ? (order.pickup_location || "Store Pickup") : (order.address || "—"))}
+          ${esc(isPickup ? (order.pickup_location || "Store Pickup") : (order.address || "…"))}
         </p>
       </div>`;
 
@@ -4902,12 +4988,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
                 </td>
                 <td width="50%" style="padding:12px 16px;">
                   <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:#94a3b8;">Payment</span><br>
-                  <strong style="font-size:13px; color:${isPaid ? '#34d399' : '#fbbf24'};">${esc(paymentStatus || paymentMode || "—")}</strong>
+                  <strong style="font-size:13px; color:${isPaid ? '#34d399' : '#fbbf24'};">${esc(paymentStatus || paymentMode || "…")}</strong>
                 </td>
               </tr>
             </table>
 
             ${trackingCardHtml}
+            ${canonicalSt === "Order Dispatched" ? `<div style="margin:20px 0;padding:18px 20px;background-color:#2a1208;background-image:linear-gradient(#2a1208,#2a1208);border:1.5px solid #f59e0b;border-radius:12px;color:#fef3c7;"><div style="font-size:13.5px;font-weight:800;color:#fbbf24;margin-bottom:8px;">Mandatory Unboxing Video — Read Before You Open Your Parcel</div><p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:#fde68a;">To file any return, refund, or replacement claim, you must provide a single, continuous, unedited video that clearly shows:</p><ul style="margin:0 0 10px;padding-left:20px;font-size:13px;line-height:1.6;color:#fef3c7;"><li style="margin-bottom:4px;">The sealed parcel as received — all sides visible, shipping label legible.</li><li style="margin-bottom:4px;">You opening the package without any cuts, pauses, or edits in the recording.</li><li>The final product fully revealed, along with all contents inside the package.</li></ul><p style="margin:0;font-size:12.5px;font-weight:700;line-height:1.55;color:#fca5a5;">⚠️ Without this unboxing video, no return, refund, or replacement request will be processed — no exceptions. Start recording before you begin opening the parcel.</p></div>` : ""}
             ${(canonicalSt === "Product Delivered" || canonicalSt === "Order Picked Up") ? `<div style="margin:20px 0;padding:20px;text-align:center;background-color:#111;background-image:linear-gradient(#111,#111);border:1px solid #ffeb3b;border-radius:12px;"><div style="font-size:11px;font-weight:900;letter-spacing:.13em;color:#ffeb3b;margin-bottom:8px;">WE'D LOVE TO HEAR FROM YOU!</div><div style="font-size:17px;font-weight:800;color:#fff;margin-bottom:7px;">Your order has been ${canonicalSt === "Order Picked Up" ? "collected" : "delivered"}! We hope you loved your purchase.</div><p style="margin:0 0 14px;color:#e5e5e5;font-size:13px;">Help us improve by sharing your experience.</p><a href="${esc(feedbackUrl)}" style="display:inline-block;background:#ffeb3b;color:#111!important;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:900;">SHARE YOUR FEEDBACK</a></div>` : ""}
             ${paymentPendingCardHtml}
             ${itemsSectionHtml}
@@ -4936,7 +5023,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
             </div>
             <div style="margin-top:10px; font-size:11.5px;">
               <a href="mailto:hello.creative.souls3d@gmail.com" style="color:#f59e0b !important; text-decoration:none; font-weight:600; margin:0 6px;">hello.creative.souls3d@gmail.com</a>
-              <span style="color:#475569;">·</span>
+              <span style="color:#475569;">—</span>
               <a href="https://www.instagram.com/creative.souls3d/" target="_blank" style="color:#f59e0b !important; text-decoration:none; font-weight:600; margin:0 6px;">Instagram: @creative.souls3d</a>
             </div>
             <div style="margin-top:12px; font-size:10px; color:#64748b;">
@@ -4972,7 +5059,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const canonicalSt = canonicalOrderStatus(status, order.fulfillment_type);
     const placedOn = orderDate(order.timestamp);
     const cleanId = String(order.order_id || "").trim().replace(/^#+/, "");
-    const displayId = cleanId ? `#${cleanId}` : "—";
+    const displayId = cleanId ? `#${cleanId}` : "…";
 
     const items = Array.isArray(order.items) ? order.items : [];
     const itemsSubtotal = Number(order.item_total) || items.reduce((s, it) => s + (Number(it.price) || 0) * Math.max(1, Number(it.quantity) || 1), 0);
@@ -5101,13 +5188,22 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
 
     if ((canonicalSt === "Product Delivered" || canonicalSt === "Order Picked Up") && order._feedbackLink) introLines.push("", "WE'D LOVE TO HEAR FROM YOU!", `Your order has been ${canonicalSt === "Order Picked Up" ? "collected" : "delivered"}! We hope you loved your purchase.`, "Help us improve by sharing your experience.", "SHARE YOUR FEEDBACK: " + order._feedbackLink);
-    const divider = "─".repeat(40);
-    const boldDivider = "━".repeat(40);
+    const divider = "-".repeat(40);
+    const boldDivider = "=".repeat(40);
 
     if (canonicalSt === "Order Dispatched") {
       introLines = ["Your order has been dispatched and is on the way!", "", "Your package has been handed over to our delivery partner and is en route to your address."];
       if (trackingLink) introLines.push(`Tracking URL: ${trackingLink}`);
       if (estimatedDelivery) introLines.push(`Estimated Delivery: ${estimatedDelivery}`);
+      introLines.push(
+        "",
+        "Mandatory Unboxing Video — Read Before You Open Your Parcel",
+        "To file any return, refund, or replacement claim, you must provide a single, continuous, unedited video that clearly shows:",
+        "- The sealed parcel as received — all sides visible, shipping label legible.",
+        "- You opening the package without any cuts, pauses, or edits in the recording.",
+        "- The final product fully revealed, along with all contents inside the package.",
+        "⚠️ Without this unboxing video, no return, refund, or replacement request will be processed — no exceptions. Start recording before you begin opening the parcel."
+      );
     } else if (canonicalSt === "Out For Delivery") {
       introLines = ["Your order is out for delivery!", "", "Your package is with the courier and is expected to reach you soon. Please keep your phone available for the delivery."];
       if (trackingLink) introLines.push(`Tracking URL: ${trackingLink}`);
@@ -5127,7 +5223,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     ];
 
     if (paymentStatus || paymentMode) {
-      lines.push(`Payment:          ${[paymentStatus, paymentMode].filter(Boolean).join(" · ")}`);
+      lines.push(`Payment:          ${[paymentStatus, paymentMode].filter(Boolean).join(" — ")}`);
     }
     if (estimatedDelivery && canonicalSt !== "Shipped") {
       lines.push(`Est. Delivery:    ${estimatedDelivery}`);
@@ -5319,26 +5415,56 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     dialog.showModal();
   }
 
+  async function createCustomerFeedbackLink(order, explicitDocId) {
+    const workerUrl = window.PRODUCT_MARKETING_WORKER_URL;
+    if (!workerUrl) throw new Error("Set the Cloudflare Worker URL in cloudflare-worker-config.js, then reload this page.");
+    const user = auth.currentUser;
+    if (!user) throw new Error("Sign in as an administrator, then try again.");
+    const token = await user.getIdToken();
+    const docId = explicitDocId || order._docId || orderDocuments.find(doc => doc.data().order_id === order.order_id)?.id || order.order_id;
+    const response = await fetch(`${workerUrl.replace(/\/+$/, "")}/feedback/issue-token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+      body: JSON.stringify({ orderDocId: docId })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Could not issue feedback token (HTTP ${response.status}).`);
+    const link = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(String(result.orderId).replace(/^#/, ""))}&token=${encodeURIComponent(result.token)}`;
+    return { token: result.token, link };
+  }
+
+  async function copyCustomerFeedbackLink(order, explicitDocId, buttonEl) {
+    const originalHtml = buttonEl ? buttonEl.innerHTML : "";
+    if (buttonEl) buttonEl.disabled = true;
+    try {
+      const { link } = await createCustomerFeedbackLink(order, explicitDocId);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(link);
+        window.showAdminToast?.("Customer feedback link copied to clipboard.", "success");
+      } else {
+        window.prompt("Copy customer feedback link:", link);
+      }
+      if (buttonEl) {
+        buttonEl.textContent = "Copied!";
+        setTimeout(() => { buttonEl.innerHTML = originalHtml; }, 1600);
+      }
+    } catch (error) {
+      console.error("Could not copy feedback link:", error);
+      window.showAdminToast?.(`Could not copy feedback link: ${error.message || error}`, "danger");
+      if (buttonEl) buttonEl.innerHTML = originalHtml;
+    } finally {
+      if (buttonEl) buttonEl.disabled = false;
+    }
+  }
+
   async function sendOrderNotificationEmail(order) {
     const prepared = { ...order };
     const canSt = canonicalOrderStatus(prepared.status, prepared.fulfillment_type);
     if (canSt === "Product Delivered" || canSt === "Order Picked Up") {
       try {
-        const workerUrl = window.PRODUCT_MARKETING_WORKER_URL;
-        if (!workerUrl) throw new Error("Set the Cloudflare Worker URL in cloudflare-worker-config.js, then reload this page.");
-        const user = auth.currentUser;
-        if (!user) throw new Error("Sign in as an administrator, then try again.");
-        const token = await user.getIdToken();
-        const docId = prepared._docId || orderDocuments.find(doc => doc.data().order_id === prepared.order_id)?.id || prepared.order_id;
-        const response = await fetch(`${workerUrl.replace(/\/+$/, "")}/feedback/issue-token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-          body: JSON.stringify({ orderDocId: docId })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || `Could not issue feedback token (HTTP ${response.status}).`);
-        prepared._feedbackToken = result.token;
-        prepared._feedbackLink = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(String(result.orderId).replace(/^#/, ""))}&token=${encodeURIComponent(result.token)}`;
+        const { token, link } = await createCustomerFeedbackLink(prepared);
+        prepared._feedbackToken = token;
+        prepared._feedbackLink = link;
       } catch (error) {
         console.error("Could not create a secure feedback link:", error);
         window.showAdminToast?.(`Could not create a secure feedback link: ${error.message || error}`, "danger");
@@ -5375,7 +5501,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   };
   const averageFeedback = (records, keys) => {
     const values = records.flatMap(record => keys.map(key => feedbackRating(record, key))).filter(value => value > 0);
-    return values.length ? (values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1) : "—";
+    return values.length ? (values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(1) : "…";
   };
   function updateFeedbackBadge() {
     const badge = byId("nav-feedback-badge");
@@ -5454,16 +5580,16 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const records = customerFeedbackRecords;
     const negative = records.filter(isNegativeFeedback);
 
-    // ── Metric cards ─────────────────────────────────────────────────────
+    // -- Metric cards -----------------------------------------------------
     const metrics = byId("feedback-metrics");
     if (metrics) {
       const avg = key => averageFeedback(records, [key]);
       const metricItems = [
         { label: "Total Responses", value: records.length, icon: "💬", color: "blue" },
         { label: "Overall Rating", value: averageFeedback(records, ["overall_satisfaction"]) + " / 5", icon: "⭐", color: "amber" },
-        { label: "Print Quality", value: averageFeedback(records, ["printing_quality", "colour_quality"]) + " / 5", icon: "🎨", color: "purple" },
+        { label: "Print Quality", value: averageFeedback(records, ["printing_quality", "colour_quality"]) + " / 5", icon: "🖨️", color: "purple" },
         { label: "Delivery Rating", value: avg("delivery_rating") + " / 5", icon: "🚚", color: "green" },
-        { label: "Support Rating", value: avg("support_rating") + " / 5", icon: "🤝", color: "blue" },
+        { label: "Support Rating", value: avg("support_rating") + " / 5", icon: "🎧", color: "blue" },
         { label: "Flagged Low Ratings", value: negative.length, icon: "⚠️", color: negative.length ? "red" : "green" },
       ];
       metricItems.splice(1, 0, { label: "Timing Rating", value: avg("timing_rating") + " / 5", icon: "Timing", color: "amber" });
@@ -5479,7 +5605,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         </article>`).join("");
     }
 
-    // ── Rating distribution bar ──────────────────────────────────────────
+    // -- Rating distribution bar ------------------------------------------
     const distEl = byId("feedback-rating-dist");
     if (distEl && records.length) {
       const dist = [5, 4, 3, 2, 1].map(star => ({
@@ -5493,7 +5619,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         <div class="fb-dist-rows">
           ${dist.map(({ star, count }) => `
             <div class="fb-dist-row">
-              <span class="fb-dist-label">${star} ★</span>
+              <span class="fb-dist-label">${star} ?</span>
               <div class="fb-dist-track">
                 <div class="fb-dist-bar fb-dist-bar-${star}" style="width:${Math.round((count / maxCount) * 100)}%"></div>
               </div>
@@ -5504,7 +5630,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       distEl.hidden = true;
     }
 
-    // ── Filter & search ──────────────────────────────────────────────────
+    // -- Filter & search --------------------------------------------------
     const query = String(byId("feedback-search")?.value || "").trim().toLowerCase();
     const filter = feedbackFilterValue || "all";
     const visible = records.filter(record => {
@@ -5514,13 +5640,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       return !query || searchable.includes(query);
     });
 
-    // ── Count label ──────────────────────────────────────────────────────
+    // -- Count label ------------------------------------------------------
     const countEl = byId("feedback-count-label");
-    if (countEl) countEl.textContent = `${visible.length} response${visible.length === 1 ? "" : "s"}${negative.length ? ` · ${negative.length} flagged` : ""}`;
+    if (countEl) countEl.textContent = `${visible.length} response${visible.length === 1 ? "" : "s"}${negative.length ? ` — ${negative.length} flagged` : ""}`;
 
-    // ── Card list ────────────────────────────────────────────────────────
+    // -- Card list --------------------------------------------------------
     const list = byId("feedback-list");
-    if (countEl) countEl.textContent = `Showing ${visible.length} of ${records.length} responses${negative.length ? ` · ${negative.length} flagged for follow-up` : ""}`;
+    if (countEl) countEl.textContent = `Showing ${visible.length} of ${records.length} responses${negative.length ? ` — ${negative.length} flagged for follow-up` : ""}`;
     if (!list) return;
     list.replaceChildren();
 
@@ -5578,12 +5704,12 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const isNeg = isNegativeFeedback(record);
       const overallScore = feedbackRating(record, "overall_satisfaction");
       const dateStr = record.created_at ? new Date(record.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "Date unavailable";
-      const refId = record.reference_id || record.id || "—";
+      const refId = record.reference_id || record.id || "…";
 
       const card = document.createElement("details");
       card.className = `fb-card${isNeg ? " fb-card--flagged" : ""}`;
 
-      // ── Summary (collapsed header) ───────────────────────────────────
+      // -- Summary (collapsed header) -----------------------------------
       const summary = document.createElement("summary");
       summary.className = "fb-card-summary";
       summary.innerHTML = `
@@ -5591,14 +5717,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           ${isNeg ? `<span class="fb-flag-badge">⚠️ Flagged</span>` : ""}
           ${record.acknowledged_at ? `<span class="fb-ack-badge">✓ Acknowledged</span>` : ""}
           <div class="fb-card-meta">
-            <span class="fb-order-pill">${escapeHtml(record.order_id || record.id || "—")}</span>
+            <span class="fb-order-pill">${escapeHtml(record.order_id || record.id || "…")}</span>
             <strong class="fb-customer-name">${escapeHtml(record.name || "Customer")}</strong>
             <span class="fb-customer-email">${escapeHtml(record.email || "")}</span>
           </div>
         </div>
         <div class="fb-card-summary-right">
           <div class="fb-overall-score">
-            <span class="fb-score-num" style="color:${overallScore >= 4 ? "#059669" : overallScore === 3 ? "#d97706" : "#dc2626"}">${overallScore || "—"}</span>
+            <span class="fb-score-num" style="color:${overallScore >= 4 ? "#059669" : overallScore === 3 ? "#d97706" : "#dc2626"}">${overallScore || "…"}</span>
             <span class="fb-score-denom">/5</span>
             <div class="fb-stars">${[1,2,3,4,5].map(s => `<span style="color:${s <= overallScore ? "#f59e0b" : "#e2e8f0"}">★</span>`).join("")}</div>
           </div>
@@ -5607,7 +5733,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         </div>`;
       card.append(summary);
 
-      // ── Body (expanded) ──────────────────────────────────────────────
+      // -- Body (expanded) ----------------------------------------------
       const body = document.createElement("div");
       body.className = "fb-card-body";
 
@@ -5616,7 +5742,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       meta.className = "fb-body-meta";
       meta.innerHTML = `
         <div class="fb-meta-chip"><span>Ref</span><strong>${escapeHtml(refId)}</strong></div>
-        <div class="fb-meta-chip"><span>Email</span><strong>${escapeHtml(record.email || "—")}</strong></div>
+        <div class="fb-meta-chip"><span>Email</span><strong>${escapeHtml(record.email || "…")}</strong></div>
         ${record.phone ? `<div class="fb-meta-chip"><span>Phone</span><strong>${escapeHtml(record.phone)}</strong></div>` : ""}
         ${record.order_total ? `<div class="fb-meta-chip"><span>Total</span><strong>₹${Number(record.order_total).toLocaleString("en-IN")}</strong></div>` : ""}
         <div class="fb-meta-chip"><span>Submitted</span><strong>${escapeHtml(dateStr)}</strong></div>
@@ -5664,7 +5790,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           if (!record[boolKey]) return;
           const chip = document.createElement("div");
           chip.className = "fb-issue-chip";
-          chip.innerHTML = `<span class="fb-issue-icon">⚠️</span><div><strong>${boolLabel}</strong>${record[detailKey] ? `<p>${record[detailKey]}</p>` : ""}</div>`;
+          chip.innerHTML = `<span class="fb-issue-icon">??</span><div><strong>${boolLabel}</strong>${record[detailKey] ? `<p>${record[detailKey]}</p>` : ""}</div>`;
           const issueIcon = document.createElement("span");
           issueIcon.className = "fb-issue-icon";
           issueIcon.textContent = "⚠️";
@@ -5815,7 +5941,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       "",
       `Thank you so much for taking the time to share your feedback with Creative Souls 3D regarding order ${orderDisplay}!`,
       "",
-      `We have successfully received and reviewed your feedback${ratingScore ? ` (${ratingScore}/5 ⭐)` : ""}.`,
+      `We have successfully received and reviewed your feedback${ratingScore ? ` (${ratingScore}/5 ?)` : ""}.`,
       reviewText ? `\nYour review:\n"${reviewText}"\n` : "",
       "Your ratings and suggestions directly guide our ongoing 3D printing craftsmanship, packaging standards, and customer care.",
       "",
@@ -5837,14 +5963,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     <p style="font-size:15px;line-height:1.6;margin:0 0 16px;color:#e4e4e7;">Dear <strong>${escapeHtml(customerName)}</strong>,</p>
     <p style="font-size:15px;line-height:1.6;margin:0 0 16px;color:#e4e4e7;">Thank you so much for taking the time to share your feedback for order <strong>${escapeHtml(orderDisplay)}</strong>!</p>
     <div style="background:#27272a;border-left:4px solid #f59e0b;padding:16px 20px;border-radius:8px;margin:20px 0;">
-      <div style="font-size:13px;color:#f59e0b;font-weight:700;margin-bottom:6px;">FEEDBACK ACKNOWLEDGED ${ratingStars ? `· ${ratingStars}` : ""}</div>
+      <div style="font-size:13px;color:#f59e0b;font-weight:700;margin-bottom:6px;">FEEDBACK ACKNOWLEDGED ${ratingStars ? `— ${ratingStars}` : ""}</div>
       ${reviewText ? `<p style="font-size:14px;color:#d4d4d8;font-style:italic;margin:0;line-height:1.5;">"${escapeHtml(reviewText)}"</p>` : `<p style="font-size:14px;color:#a1a1aa;margin:0;">Your feedback has been received and reviewed with appreciation.</p>`}
     </div>
     <p style="font-size:14px;line-height:1.6;margin:0 0 16px;color:#a1a1aa;">Your experience and suggestions directly help us refine our 3D printing precision, finishing, and customer care.</p>
     <p style="font-size:14px;line-height:1.6;margin:0 0 24px;color:#a1a1aa;">If there is anything more we can do for you or if you have custom printing projects in mind, simply reply to this email or connect with us on Instagram <strong>@creative.souls3d</strong>.</p>
     <div style="border-top:1px solid #27272a;padding-top:16px;font-size:13px;color:#71717a;">
       <p style="margin:0 0 4px;color:#e4e4e7;font-weight:600;">Creative Souls 3D</p>
-      <p style="margin:0;color:#a1a1aa;">Precision 3D Printing &amp; Custom Gifts · <a href="mailto:${NOTIFY_EMAIL}" style="color:#f59e0b;text-decoration:none;">${NOTIFY_EMAIL}</a></p>
+      <p style="margin:0;color:#a1a1aa;">Precision 3D Printing &amp; Custom Gifts — <a href="mailto:${NOTIFY_EMAIL}" style="color:#f59e0b;text-decoration:none;">${NOTIFY_EMAIL}</a></p>
     </div>
   </div>
 </div>`.trim();
@@ -5892,7 +6018,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const csv = [columns.map(csvCell).join(","), ...customerFeedbackRecords.map(record => columns.map(key => csvCell(record[key])).join(","))].join("\r\n");
     const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); link.download = "creative-souls-customer-feedback.csv"; link.click(); URL.revokeObjectURL(link.href);
   }
-  // ── Feedback filter pills ────────────────────────────────────────────
+  // -- Feedback filter pills --------------------------------------------
   feedbackFilterValue = "all";
   byId("feedback-filter-pills")?.querySelectorAll("[data-fb-filter]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -5951,7 +6077,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       openBtn.style.cssText = "height:28px!important; padding:0 10px!important;";
       openBtn.textContent = "Open";
       openBtn.addEventListener("click", () => showTicketDetails(doc.id, ticket));
-      tr.innerHTML = `<td><strong>${escapeHtml(ticket.ticket_id || doc.id)}</strong></td><td>${escapeHtml(ticket.name || ticket.email || "Customer")}</td><td>${escapeHtml(ticket.order_id || "—")}</td><td style="color:var(--text-3); font-size:0.75rem;">${escapeHtml(ticketDate(ticket.created_at))}</td><td></td>`;
+      tr.innerHTML = `<td><strong>${escapeHtml(ticket.ticket_id || doc.id)}</strong></td><td>${escapeHtml(ticket.name || ticket.email || "Customer")}</td><td>${escapeHtml(ticket.order_id || "…")}</td><td style="color:var(--text-3); font-size:0.75rem;">${escapeHtml(ticketDate(ticket.created_at))}</td><td></td>`;
       tr.lastElementChild.append(openBtn);
       tbody.append(tr);
     });
@@ -5962,7 +6088,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const label = byId("ticket-count-label");
     if (!container) return;
     const docs = visibleTickets();
-    if (label) label.textContent = `${docs.length} ticket${docs.length === 1 ? "" : "s"} shown · ${ticketDocuments.length} total`;
+    if (label) label.textContent = `${docs.length} ticket${docs.length === 1 ? "" : "s"} shown — ${ticketDocuments.length} total`;
     container.replaceChildren();
     if (!docs.length) {
       const empty = document.createElement("div");
@@ -5984,7 +6110,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const issue = document.createElement("div");
       issue.className = "admin-ticket-issue";
       issue.textContent = ticket.issue || "No description";
-      row.innerHTML = `<td><strong>${ticket.ticket_id || doc.id}</strong><div style="color:var(--text-3);font-size:0.74rem;">${ticketDate(ticket.created_at)}</div></td><td><strong>${ticket.name || "Customer"}</strong><div style="color:var(--text-3);font-size:0.74rem;">${ticket.email || ""}</div></td><td>${ticket.order_id || "—"}</td><td></td><td><span class="admin-ticket-status status-${status.toLowerCase()}">${status}</span></td><td></td>`;
+      row.innerHTML = `<td><strong>${ticket.ticket_id || doc.id}</strong><div style="color:var(--text-3);font-size:0.74rem;">${ticketDate(ticket.created_at)}</div></td><td><strong>${ticket.name || "Customer"}</strong><div style="color:var(--text-3);font-size:0.74rem;">${ticket.email || ""}</div></td><td>${ticket.order_id || "…"}</td><td></td><td><span class="admin-ticket-status status-${status.toLowerCase()}">${status}</span></td><td></td>`;
       row.children[3].append(issue);
       const openBtn = document.createElement("button");
       openBtn.type = "button";
@@ -6582,15 +6708,20 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     byId("ticket-detail-title").textContent = ticket.ticket_id || id;
     const content = byId("ticket-detail-content");
     content.replaceChildren();
+    const contextPane = document.createElement("div");
+    contextPane.className = "ticket-context-pane";
+    const replyPane = document.createElement("div");
+    replyPane.className = "ticket-reply-pane";
+    content.append(contextPane, replyPane);
 
-    const addSection = (title, builder) => {
+    const addSection = (title, builder, targetPane = contextPane) => {
       const section = document.createElement("section");
       section.className = "admin-detail-section";
       const heading = document.createElement("h3");
       heading.textContent = title;
       section.append(heading);
       builder(section);
-      content.append(section);
+      targetPane.append(section);
     };
 
     addSection("Customer & order", section => {
@@ -6599,11 +6730,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       [
         ["Ticket ID", ticket.ticket_id || id],
         ["Status", canonicalTicketStatus(ticket.status)],
-        ["Customer", ticket.name || "—"],
-        ["Email", ticket.email || "—"],
-        ["Phone", ticket.phone || "—"],
-        ["Address", ticket.address || "—"],
-        ["Order", ticket.order_id || "—"],
+        ["Customer", ticket.name || "…"],
+        ["Email", ticket.email || "…"],
+        ["Phone", ticket.phone || "…"],
+        ["Address", ticket.address || "…"],
+        ["Order", ticket.order_id || "…"],
         ["Raised", ticketDate(ticket.created_at)]
       ].forEach(([label, value]) => {
         const item = document.createElement("div");
@@ -6652,7 +6783,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         const text = document.createElement("div");
         text.innerHTML = `<strong></strong><div style="color:var(--text-3);font-size:0.78rem;"></div>`;
         text.firstElementChild.textContent = item.productName || "Product";
-        text.lastElementChild.textContent = [item.colour && `Colour: ${item.colour}`, item.size && `Size: ${item.size}`, `Qty: ${item.quantity || 1}`].filter(Boolean).join(" · ");
+        text.lastElementChild.textContent = [item.colour && `Colour: ${item.colour}`, item.size && `Size: ${item.size}`, `Qty: ${item.quantity || 1}`].filter(Boolean).join(" — ");
         row.append(img, text);
         list.append(row);
       });
@@ -6719,7 +6850,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           if (file.reviewedAt) {
             const reviewed = document.createElement("small");
             reviewed.className = "ticket-image-reviewed";
-            reviewed.textContent = `Reviewed ${new Date(file.reviewedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}${file.reviewedBy ? ` · ${file.reviewedBy}` : ""}`;
+            reviewed.textContent = `Reviewed ${new Date(file.reviewedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}${file.reviewedBy ? ` — ${file.reviewedBy}` : ""}`;
             caption.append(reviewed);
           }
         }
@@ -6792,7 +6923,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           const item = document.createElement("div");
           item.className = "ticket-reply-item";
           const meta = document.createElement("small");
-          meta.textContent = `${reply.admin_email || "Admin"} · ${ticketDate(reply.created_at)}`;
+          meta.textContent = `${reply.admin_email || "Admin"} — ${ticketDate(reply.created_at)}`;
           const body = document.createElement("div");
           body.style.whiteSpace = "pre-wrap";
           body.textContent = reply.body || reply.formatted_body || "";
@@ -6829,12 +6960,27 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const textarea = document.createElement("textarea");
       textarea.id = "ticket-reply-input";
       textarea.placeholder = "Example: We checked the photos and will reprint the keychain. A replacement will be dispatched in 2 days.";
+      // -- Restore saved draft reply if present --------------------------
+      const savedDraftReply = String(ticket.draft_reply || "").trim();
+      if (savedDraftReply) {
+        textarea.value = savedDraftReply;
+        // Show a subtle indicator that this is a restored draft
+        const draftBadge = document.createElement("p");
+        draftBadge.className = "admin-helper ticket-draft-badge";
+        draftBadge.setAttribute("role", "status");
+        const savedWhen = ticket.draft_saved_at ? new Date(
+          ticket.draft_saved_at.toDate ? ticket.draft_saved_at.toDate() : ticket.draft_saved_at
+        ).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+        draftBadge.innerHTML = `📝 Draft reply restored${savedWhen ? ` (saved ${savedWhen})` : ""}. Edit and click <strong>Save Draft</strong> to update or <strong>Open reply in Gmail</strong> to send.`;
+        // insert before textarea — we'll append to box right after textarea
+        textarea._draftBadge = draftBadge;
+      }
       const aiActions = document.createElement("div");
       aiActions.className = "ticket-reply-ai-actions";
       const improveButton = document.createElement("button");
       improveButton.type = "button";
       improveButton.className = "btn-secondary";
-      improveButton.textContent = "✦ Improve with AI";
+      improveButton.textContent = "✨ Improve with AI";
       const undoAiButton = document.createElement("button");
       undoAiButton.type = "button";
       undoAiButton.className = "btn-secondary";
@@ -6880,7 +7026,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           reportError(error);
         } finally {
           improveButton.disabled = false;
-          improveButton.textContent = "✦ Improve with AI";
+          improveButton.textContent = "✨ Improve with AI";
         }
       });
       undoAiButton.addEventListener("click", () => {
@@ -6899,10 +7045,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       pre.id = "ticket-email-preview";
       preview.append(pre);
       textarea.addEventListener("input", updateTicketEmailPreview);
-      box.append(label, imagePicker, textarea, preview, aiActions, aiStatus);
+      box.append(label, imagePicker, textarea, ...(textarea._draftBadge ? [textarea._draftBadge] : []), preview, aiActions, aiStatus);
       section.append(box);
       updateTicketEmailPreview();
-    });
+    }, replyPane);
 
     const resolvedBtn = byId("ticket-mark-resolved");
     resolvedBtn.textContent = canonicalTicketStatus(ticket.status) === "Resolved" ? "Already resolved" : "Mark resolved";
@@ -7014,7 +7160,88 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   byId("ticket-detail-close")?.addEventListener("click", () => byId("ticket-detail-dialog").close());
   byId("ticket-detail-done")?.addEventListener("click", () => byId("ticket-detail-dialog").close());
 
-  // ── Admin: create a ticket on behalf of a customer ──────────────────────
+  // -- Save to Draft: Ticket Reply -----------------------------------------
+  // Saves the typed reply text to Firestore so it can be resumed any time.
+  async function saveTicketReplyDraft() {
+    if (!activeTicket) return;
+    const replyText = String(byId("ticket-reply-input")?.value || "").trim();
+    const btn = byId("ticket-save-draft");
+    const prevText = btn?.textContent || "Save Draft";
+    if (btn) { btn.disabled = true; btn.textContent = "Saving…"; }
+    try {
+      await db.collection("tickets").doc(activeTicket.id).update({
+        draft_reply: replyText,
+        draft_saved_at: firebase.firestore.FieldValue.serverTimestamp(),
+        draft_saved_by: firebase.auth().currentUser?.email || "admin"
+      });
+      window.showAdminToast?.("Reply draft saved. It will be restored next time you open this ticket.", "success");
+      flashDraftSaved("ticket-save-draft");
+    } catch (err) {
+      window.showAdminToast?.("Could not save draft: " + (err.message || err), "danger");
+      reportError(err);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = prevText; }
+    }
+  }
+  byId("ticket-save-draft")?.addEventListener("click", saveTicketReplyDraft);
+
+  // -- Save to Draft: Create Ticket dialog --------------------------------
+  // Uses localStorage so the draft is immediately available even offline.
+  const TICKET_CREATE_DRAFT_KEY = "admin_ticket_create_draft";
+  function saveTicketCreateDraft() {
+    const draft = {
+      order: byId("tc-order")?.value || "",
+      name: byId("tc-name")?.value || "",
+      email: byId("tc-email")?.value || "",
+      phone: byId("tc-phone")?.value || "",
+      address: byId("tc-address")?.value || "",
+      productExtra: byId("tc-product-extra")?.value || "",
+      issue: byId("tc-issue")?.value || "",
+      savedAt: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(TICKET_CREATE_DRAFT_KEY, JSON.stringify(draft));
+      window.showAdminToast?.("Ticket draft saved. Fields will be pre-filled next time you open Create Ticket.", "success");
+    } catch (e) {
+      window.showAdminToast?.("Draft saved in memory only (storage may be full).", "info");
+    }
+    // Dialog stays open so the admin can continue editing or submit
+  }
+  function restoreTicketCreateDraft() {
+    try {
+      const raw = localStorage.getItem(TICKET_CREATE_DRAFT_KEY);
+      if (!raw) return false;
+      const draft = JSON.parse(raw);
+      if (!draft || (!draft.issue && !draft.email && !draft.name)) return false;
+      const ageMs = new Date() - new Date(draft.savedAt || 0);
+      if (ageMs > 7 * 24 * 60 * 60 * 1000) { localStorage.removeItem(TICKET_CREATE_DRAFT_KEY); return false; }
+      if (byId("tc-order")) byId("tc-order").value = draft.order || "";
+      if (byId("tc-name")) byId("tc-name").value = draft.name || "";
+      if (byId("tc-email")) byId("tc-email").value = draft.email || "";
+      if (byId("tc-phone")) byId("tc-phone").value = draft.phone || "";
+      if (byId("tc-address")) byId("tc-address").value = draft.address || "";
+      if (byId("tc-product-extra")) byId("tc-product-extra").value = draft.productExtra || "";
+      if (byId("tc-issue")) byId("tc-issue").value = draft.issue || "";
+      if (draft.order && findOrderByInput(draft.order)) applyTicketCreateOrder();
+      const savedTime = new Date(draft.savedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      window.showAdminToast?.(`📝 Draft restored from ${savedTime}. Clear it once submitted.`, "info");
+      return true;
+    } catch { return false; }
+  }
+  // Helper: flash a Save Draft button green for 2 seconds to confirm save
+  function flashDraftSaved(btnId) {
+    const btn = byId(btnId);
+    if (!btn) return;
+    btn.classList.add("draft-saved");
+    setTimeout(() => btn.classList.remove("draft-saved"), 2000);
+  }
+
+  function clearTicketCreateDraft() {
+    try { localStorage.removeItem(TICKET_CREATE_DRAFT_KEY); } catch {}
+  }
+  byId("ticket-create-draft")?.addEventListener("click", saveTicketCreateDraft);
+
+  // -- Admin: create a ticket on behalf of a customer ----------------------
   const ticketCreateDialog = byId("ticket-create-dialog");
   let ticketCreateOrder = null; // { id, data } of the matched order, if any
 
@@ -7079,7 +7306,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         item.colour && `Colour: ${item.colour}`,
         item.size && `Size: ${item.size}`,
         `Qty: ${Number(item.quantity || 0)}`
-      ].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(" — ");
       text.append(title, meta);
       label.append(checkbox, img, text);
       list.append(label);
@@ -7098,7 +7325,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       return;
     }
     const order = ticketCreateOrder.data;
-    hint.textContent = `Order found — ${order.name || "Customer"} · ${order.status || "Order Placed"}`;
+    hint.textContent = `Order found — ${order.name || "Customer"} — ${order.status || "Order Placed"}`;
     byId("tc-name").value = order.name || "";
     byId("tc-email").value = order.email || "";
     byId("tc-phone").value = order.phone || "";
@@ -7120,7 +7347,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const data = doc.data();
       const option = document.createElement("option");
       option.value = data.order_id || doc.id;
-      option.label = [data.name, data.email].filter(Boolean).join(" · ");
+      option.label = [data.name, data.email].filter(Boolean).join(" — ");
       options.append(option);
     });
     if (prefillOrder) {
@@ -7225,10 +7452,16 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   }
 
-  byId("create-ticket-btn")?.addEventListener("click", () => openTicketCreateDialog());
+  byId("create-ticket-btn")?.addEventListener("click", () => {
+    openTicketCreateDialog();
+    requestAnimationFrame(() => restoreTicketCreateDraft());
+  });
   byId("tc-order")?.addEventListener("change", applyTicketCreateOrder);
   byId("tc-order")?.addEventListener("input", () => { if (findOrderByInput(byId("tc-order").value)) applyTicketCreateOrder(); });
-  byId("ticket-create-save")?.addEventListener("click", saveAdminTicket);
+  byId("ticket-create-save")?.addEventListener("click", () => {
+    clearTicketCreateDraft();
+    saveAdminTicket();
+  });
   setupTicketMediaPicker(byId("tc-media"), byId("tc-media-preview"), byId("tc-media-dropzone"));
   byId("ticket-create-cancel")?.addEventListener("click", () => ticketCreateDialog.close());
   byId("ticket-create-close")?.addEventListener("click", () => ticketCreateDialog.close());
@@ -7357,9 +7590,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   }
   initAdminPhotoLightboxListeners();
 
-  // ══════════════════════════════════════════════════════════════════════════
+  // --------------------------------------------------------------------------
   // WALLET & REFUNDS MANAGEMENT MODULE
-  // ══════════════════════════════════════════════════════════════════════════
+  // --------------------------------------------------------------------------
   let activeRefundOrder = null;
   let activeWalletCustomer = null;
   let customerWalletHistoryData = [];
@@ -7386,7 +7619,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const orderTotal = Number(order.total || 0);
 
     if (emailEl) emailEl.textContent = activeRefundOrder.email || `Customer: ${order.name || "Unknown"} (No email provided)`;
-    if (orderTagEl) orderTagEl.textContent = `Order: #${orderNum} · Total: ${formatOrderMoney(orderTotal)}`;
+    if (orderTagEl) orderTagEl.textContent = `Order: #${orderNum} — Total: ${formatOrderMoney(orderTotal)}`;
     if (amountInput) amountInput.value = orderTotal;
     if (reasonInput) reasonInput.value = `Refund for Order #${orderNum}`;
 
@@ -7585,7 +7818,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     await batch.commit();
   }
 
-  // ── Load Wallets Section ───────────────────────────────────────────────
+  // -- Load Wallets Section -----------------------------------------------
   async function loadWalletsSection() {
     // If orders haven't been loaded yet (e.g. navigated directly to wallets
     // before the concurrent loadOrders() resolved), fetch them now so the
@@ -7656,7 +7889,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (kpiUsersEl) kpiUsersEl.textContent = totalUsers;
   }
 
-  // ── Wallet Customer Autocomplete Search ───────────────────────────────
+  // -- Wallet Customer Autocomplete Search -------------------------------
   // Keeps the hidden <select> in sync for JS compat but drives UX via
   // a live suggestion panel rendered under the search input.
 
@@ -7733,7 +7966,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const opt = document.createElement("option");
       opt.value = c.email;
       const orderTag = c.orderCount > 0 ? ` (${c.orderCount} order${c.orderCount === 1 ? "" : "s"})` : "";
-      opt.textContent = `${c.name} · ${c.email}${orderTag}`;
+      opt.textContent = `${c.name} — ${c.email}${orderTag}`;
       if (activeWalletCustomer && c.email === activeWalletCustomer) opt.selected = true;
       select.appendChild(opt);
     });
@@ -7779,7 +8012,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         <div class="wallet-suggestion-avatar">${initials}</div>
         <div class="wallet-suggestion-info">
           <div class="wallet-suggestion-name">${highlightMatch(c.name || "Unknown", q)}</div>
-          <div class="wallet-suggestion-sub">${highlightMatch(c.email, q)}${c.phone ? ` · ${highlightMatch(c.phone, q)}` : ""}</div>
+          <div class="wallet-suggestion-sub">${highlightMatch(c.email, q)}${c.phone ? ` — ${highlightMatch(c.phone, q)}` : ""}</div>
         </div>
         <div class="wallet-suggestion-meta">
           ${orderTag}
@@ -7826,7 +8059,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     loadCustomerWallet(email);
   }
 
-  // ── Search input wiring ────────────────────────────────────────────
+  // -- Search input wiring --------------------------------------------
   const _walletSearchInput = byId("wallet-customer-search");
   if (_walletSearchInput) {
     _walletSearchInput.addEventListener("input", e => {
@@ -7964,7 +8197,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   });
 
-  // ── Load Customer Wallet Profile ───────────────────────────────────────
+  // -- Load Customer Wallet Profile ---------------------------------------
   async function loadCustomerWallet(email) {
     const cleanEmail = String(email || "").trim().toLowerCase();
     if (!cleanEmail) return;
@@ -8151,13 +8384,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const submitBtn = byId("wallet-action-submit-btn");
 
     if (mode === "points") {
-      if (amtLabel) amtLabel.textContent = "Points to Adjust (★)";
+      if (amtLabel) amtLabel.textContent = "Points to Adjust (?)";
       if (amtInput) {
         amtInput.placeholder = "e.g. 50";
         amtInput.step = "1";
       }
     } else {
-      if (amtLabel) amtLabel.textContent = "Amount (₹)";
+      if (amtLabel) amtLabel.textContent = "Amount (?)";
       if (amtInput) {
         amtInput.placeholder = "e.g. 150";
         amtInput.step = "any";
@@ -8221,8 +8454,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         : `✓ Process Credit / Refund`;
     } else if (mode === "debit") {
       submitBtn.textContent = amt > 0
-        ? `⚠ Debit ₹${amt.toFixed(2)} from ${custEmail}`
-        : `⚠ Process Debit Deduction`;
+        ? `− Debit ₹${amt.toFixed(2)} from ${custEmail}`
+        : `− Process Debit Deduction`;
     } else if (mode === "points") {
       submitBtn.textContent = amt > 0
         ? `★ Credit ${Math.round(amt)} Reward Points to ${custEmail}`
@@ -8278,7 +8511,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const amount = Number(tx.amount || 0);
       const tr = document.createElement("tr");
 
-      let dateStr = "—";
+      let dateStr = "…";
       if (tx.createdAt) {
         const d = tx.createdAt.toDate ? tx.createdAt.toDate() : new Date(tx.createdAt);
         if (!isNaN(d.getTime())) {
@@ -8287,14 +8520,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       }
 
       const badgeHtml = isPoints
-        ? `<span class="wallet-status-badge wallet-badge-points">★ Points (${isCredit ? "+" : "−"})</span>`
+        ? `<span class="wallet-status-badge wallet-badge-points">★ Points (${isCredit ? "+" : "-"})</span>`
         : isCredit
           ? `<span class="wallet-status-badge wallet-badge-credit">↑ Credit (+)</span>`
-          : `<span class="wallet-status-badge wallet-badge-debit">↓ Debit (−)</span>`;
+          : `<span class="wallet-status-badge wallet-badge-debit">↓ Debit (-)</span>`;
 
       const amountFormatted = isPoints
-        ? `<strong style="color: #b45309;">${isCredit ? "+" : "−"}${Math.round(amount)} pts</strong>`
-        : `<strong style="color: ${isCredit ? '#047857;' : '#b91c1c;'}">${isCredit ? "+" : "−"}₹${amount.toFixed(2)}</strong>`;
+        ? `<strong style="color: #b45309;">${isCredit ? "+" : "-"}${Math.round(amount)} pts</strong>`
+        : `<strong style="color: ${isCredit ? '#047857;' : '#b91c1c;'}">${isCredit ? "+" : "-"}₹${amount.toFixed(2)}</strong>`;
 
       tr.innerHTML = `
         <td><span style="font-size: 0.8rem; color: var(--text-2); white-space: nowrap;">${dateStr}</span></td>
@@ -8424,7 +8657,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   });
 
-  // ── Load Global Storewide Wallet Audit Logs ────────────────────────────
+  // -- Load Global Storewide Wallet Audit Logs ----------------------------
   async function loadGlobalWalletLogs() {
     const tbody = byId("wallet-global-logs-tbody");
     if (!tbody) return;
@@ -8510,7 +8743,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const amount = Number(log.amount || 0);
       const tr = document.createElement("tr");
 
-      let dateStr = "—";
+      let dateStr = "…";
       if (log.createdAt) {
         const d = log.createdAt.toDate ? log.createdAt.toDate() : new Date(log.createdAt);
         if (!isNaN(d.getTime())) {
@@ -8519,14 +8752,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       }
 
       const badgeHtml = isPoints
-        ? `<span class="wallet-status-badge wallet-badge-points">★ Points (${isCredit ? "+" : "−"})</span>`
+        ? `<span class="wallet-status-badge wallet-badge-points">★ Points (${isCredit ? "+" : "-"})</span>`
         : isCredit
           ? `<span class="wallet-status-badge wallet-badge-credit">↑ Credit (+)</span>`
-          : `<span class="wallet-status-badge wallet-badge-debit">↓ Debit (−)</span>`;
+          : `<span class="wallet-status-badge wallet-badge-debit">↓ Debit (-)</span>`;
 
       const amountFormatted = isPoints
-        ? `<strong style="color: #b45309;">${isCredit ? "+" : "−"}${Math.round(amount)} pts</strong>`
-        : `<strong style="color: ${isCredit ? '#047857;' : '#b91c1c;'}">${isCredit ? "+" : "−"}₹${amount.toFixed(2)}</strong>`;
+        ? `<strong style="color: #b45309;">${isCredit ? "+" : "-"}${Math.round(amount)} pts</strong>`
+        : `<strong style="color: ${isCredit ? '#047857;' : '#b91c1c;'}">${isCredit ? "+" : "-"}₹${amount.toFixed(2)}</strong>`;
 
       tr.innerHTML = `
         <td><span style="font-size: 0.8rem; color: var(--text-2); white-space: nowrap;">${dateStr}</span></td>
@@ -8600,7 +8833,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     byId("wallet-workspace-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // ── Load catalog when section is activated ──────────────────────────────
+  // -- Load catalog when section is activated ------------------------------
   const _origNavigateTo = window.navigateTo;
   window.navigateTo = function(id, options) {
     const sectionId = _origNavigateTo(id, options);
@@ -8610,6 +8843,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (sectionId === "feedback") loadCustomerFeedback();
     if (isAdmin && sectionId === "wallets") loadWalletsSection();
     if (isAdmin && sectionId === "calculator") window.RateCalculator?.init?.();
+    if (isAdmin && sectionId === "batchprint") window.BatchOrderPrint?.init?.();
     return sectionId;
   };
 
@@ -8624,6 +8858,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (document.querySelector("#section-products.active")) loadCatalogProducts();
       if (document.querySelector("#section-wallets.active")) loadWalletsSection();
       if (document.querySelector("#section-calculator.active")) window.RateCalculator?.init?.();
+      if (document.querySelector("#section-batchprint.active")) window.BatchOrderPrint?.init?.();
     } else if (user) {
       identity.textContent = `Signed in as ${user.email}. This account is not authorized for the admin dashboard.`;
       status.textContent = "Access denied.";

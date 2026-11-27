@@ -262,7 +262,7 @@
         Share Product
       </button>
 
-      <p class="product-description" id="product-description"></p>
+      <div class="product-description" id="product-description"></div>
 
       <div id="product-customization-wrap" class="product-customization" hidden>
         <label for="product-customization"><strong>Customization details</strong><span>Tell us the name, text, colors, or other changes you’d like.</span></label>
@@ -422,7 +422,11 @@
 
     function setProductShareMetadata(product) {
       const name = product.productName || "Creative Souls 3D Product";
-      const description = String(product.description || "Personalized 3D printed creation from Creative Souls 3D.").replace(/\s+/g, " ").trim().slice(0, 300);
+      const rawDescription = product.description || "Personalized 3D printed creation from Creative Souls 3D.";
+      const plainDescription = typeof window.productDescriptionToPlainText === "function"
+        ? window.productDescriptionToPlainText(rawDescription)
+        : String(rawDescription);
+      const description = (plainDescription || "Personalized 3D printed creation from Creative Souls 3D.").slice(0, 300);
       const image = productImages[0] || "logo_creativesouls.jpg";
       const absoluteImage = new URL(image, window.location.href).href;
       const canonicalUrl = window.location.href;
@@ -947,7 +951,13 @@
           setProductShareMetadata(data);
           document.getElementById("product-name").textContent = data.productName || "Untitled product";
           updateDisplayedPrice();
-          document.getElementById("product-description").textContent = data.description || "Custom handcrafted 3D printed piece by Creative Souls 3D.";
+          const rawDescription = data.description || "Custom handcrafted 3D printed piece by Creative Souls 3D.";
+          const descriptionEl = document.getElementById("product-description");
+          if (typeof window.sanitizeProductDescription === "function") {
+            descriptionEl.innerHTML = window.sanitizeProductDescription(rawDescription);
+          } else {
+            descriptionEl.textContent = rawDescription;
+          }
           document.getElementById("product-customization-wrap").hidden = !isCustomizable(data);
           document.getElementById("product-category").textContent = data.category || "Custom 3D Print";
           document.getElementById("breadcrumb-name").textContent = data.productName || "Product";
@@ -1042,7 +1052,10 @@
 
     shareProductBtn.addEventListener("click", async () => {
       const title = document.getElementById("product-name").textContent;
-      const description = String(currentProduct?.description || "A custom handcrafted 3D printed piece by Creative Souls 3D.").replace(/\s+/g, " ").trim();
+      const rawDescription = currentProduct?.description || "A custom handcrafted 3D printed piece by Creative Souls 3D.";
+      const description = typeof window.productDescriptionToPlainText === "function"
+        ? window.productDescriptionToPlainText(rawDescription) || "A custom handcrafted 3D printed piece by Creative Souls 3D."
+        : String(rawDescription).replace(/\s+/g, " ").trim();
       const teaser = description.length > 150 ? `${description.slice(0, 147).trimEnd()}…` : description;
       const imageUrl = productImages[0] || "";
       const shareUrl = new URL(window.location.href);

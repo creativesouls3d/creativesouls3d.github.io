@@ -92,6 +92,7 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -1445,8 +1446,6 @@ header:not(.site-header) {
 .product-trust-strip strong { color: var(--text-primary); font-size: 0.98rem; }
 .product-trust-strip span { color: var(--text-muted); font-size: 0.88rem; }
 
-.product-description { white-space: pre-line; }
-
 .product-customization { display: grid; gap: 8px; }
 .product-customization[hidden] { display: none !important; }
 .product-customization label,
@@ -1510,6 +1509,44 @@ header:not(.site-header) {
   color: var(--text-secondary);
   font-size: 1.05rem;
   line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.product-description > :first-child { margin-top: 0; }
+.product-description > :last-child { margin-bottom: 0; }
+.product-description p,
+.product-description div { margin: 0.55em 0; }
+.product-description h2 {
+  margin: 0.8em 0 0.35em;
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.product-description h3 {
+  margin: 0.7em 0 0.3em;
+  font-size: 1.12em;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.product-description ul,
+.product-description ol {
+  margin: 0.55em 0;
+  padding-left: 1.6em;
+}
+.product-description ul { list-style: disc; }
+.product-description ol { list-style: decimal; }
+.product-description li { margin: 0.25em 0; }
+.product-description blockquote {
+  margin: 0.65em 0;
+  padding: 0.5em 0.9em;
+  border-left: 3px solid var(--border);
+  color: var(--text-muted);
+}
+.product-description a {
+  color: var(--brand-dark);
+  text-decoration: underline;
 }
 
 .product-perks {

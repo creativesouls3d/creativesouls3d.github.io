@@ -79,10 +79,6 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4"/></svg>
         Products
       </button>
-      <button class="admin-bottom-nav-item" data-section="calculator" aria-label="Rate Calculator">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"/></svg>
-        Rate Calc
-      </button>
       <button class="admin-bottom-nav-item" data-section="analytics" aria-label="Analytics">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         Analytics
@@ -131,6 +127,17 @@
             <span class="admin-nav-label">Needs Attention</span>
             <span class="nav-badge" id="nav-attention-badge">0</span>
           </button>
+          <button class="admin-nav-item" data-section="batchprint" data-tip="Batch Order Print">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+            </span>
+            <span class="admin-nav-label">Batch Order Print</span>
+            <span class="nav-badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-weight: 700; font-size: 0.65rem;">Print</span>
+          </button>
           <button class="admin-nav-item" data-section="tickets" data-tip="Support Tickets">
             <span class="admin-nav-icon">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -174,24 +181,12 @@
         <div class="admin-nav-divider"></div>
 
         <div class="admin-nav-group">
-          <div class="admin-nav-group-label">Catalog &amp; Production</div>
+          <div class="admin-nav-group-label">Catalog</div>
           <button class="admin-nav-item" data-section="products" data-tip="Product Catalog">
             <span class="admin-nav-icon">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4"/></svg>
             </span>
             <span class="admin-nav-label">Products Catalog</span>
-          </button>
-          <button class="admin-nav-item" data-section="calculator" data-tip="3D Print Rate Calculator">
-            <span class="admin-nav-icon">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
-                <line x1="8" y1="6" x2="16" y2="6"></line>
-                <line x1="16" y1="14" x2="16" y2="18"></line>
-                <path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"></path>
-              </svg>
-            </span>
-            <span class="admin-nav-label">Rate Calculator</span>
-            <span class="nav-badge" style="background: rgba(245, 158, 11, 0.2); color: var(--accent-dark); font-weight: 700; font-size: 0.65rem;">Cost</span>
           </button>
         </div>
 
@@ -241,15 +236,20 @@
         </div>
 
         <div class="admin-topbar-right">
-          <div class="admin-status-pill">
+          <button type="button" class="admin-topbar-search-btn" id="topbar-command-btn" title="Quick Jump &amp; Search (Ctrl+K)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span class="admin-topbar-search-text">Quick Jump…</span>
+            <kbd class="admin-kbd">Ctrl K</kbd>
+          </button>
+          <div class="admin-status-pill" title="Connection status">
             <span class="admin-status-dot"></span>
             <span id="admin-status">Connected</span>
           </div>
-          <button type="button" class="admin-topbar-btn" id="topbar-refresh-btn" onclick="document.getElementById('refresh-orders').click()">
+          <button type="button" class="admin-topbar-btn" id="topbar-refresh-btn" onclick="document.getElementById('refresh-orders').click()" title="Refresh orders">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
             <span>Refresh</span>
           </button>
-          <button type="button" class="admin-topbar-btn" id="topbar-new-product-btn" onclick="document.getElementById('create-product').click()">
+          <button type="button" class="admin-topbar-btn admin-topbar-hide-sm" id="topbar-new-product-btn" onclick="document.getElementById('create-product').click()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             <span>New Product</span>
           </button>
@@ -277,7 +277,7 @@
 
           <!-- Stat Cards -->
           <div class="admin-stats-grid" aria-label="Order overview">
-            <article class="admin-stat-card blue">
+            <article class="admin-stat-card blue is-clickable" role="button" tabindex="0" onclick="navigateTo('orders')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateTo('orders');}">
               <div class="admin-stat-card-top">
                 <div class="admin-stat-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
@@ -288,10 +288,10 @@
                 <div class="admin-stat-label">Total Orders</div>
                 <div class="admin-stat-value" id="stat-total-orders">—</div>
               </div>
-              <div class="admin-stat-sub">Cumulative recorded customer orders</div>
+              <div class="admin-stat-sub"><span>Cumulative recorded orders</span><span class="admin-stat-link">View →</span></div>
             </article>
 
-            <article class="admin-stat-card amber">
+            <article class="admin-stat-card amber is-clickable" role="button" tabindex="0" onclick="navigateTo('attention')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateTo('attention');}">
               <div class="admin-stat-card-top">
                 <div class="admin-stat-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -302,10 +302,10 @@
                 <div class="admin-stat-label">Needs Action</div>
                 <div class="admin-stat-value" id="stat-open-orders">—</div>
               </div>
-              <div class="admin-stat-sub">Pending production, dispatch &amp; approval</div>
+              <div class="admin-stat-sub"><span>Pending production &amp; dispatch</span><span class="admin-stat-link">Triage →</span></div>
             </article>
 
-            <article class="admin-stat-card green">
+            <article class="admin-stat-card green is-clickable" role="button" tabindex="0" onclick="navigateTo('orders')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateTo('orders');}">
               <div class="admin-stat-card-top">
                 <div class="admin-stat-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -313,13 +313,13 @@
                 <span class="admin-stat-tag">FULFILLED</span>
               </div>
               <div>
-                <div class="admin-stat-label">Delivered / Picked Up</div>
+                <div class="admin-stat-label">Product Delivered</div>
                 <div class="admin-stat-value" id="stat-delivered-orders">—</div>
               </div>
-              <div class="admin-stat-sub">Successfully fulfilled to customers</div>
+              <div class="admin-stat-sub"><span>Successfully fulfilled orders</span><span class="admin-stat-link">Orders →</span></div>
             </article>
 
-            <article class="admin-stat-card purple">
+            <article class="admin-stat-card purple is-clickable" role="button" tabindex="0" onclick="navigateTo('analytics')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateTo('analytics');}">
               <div class="admin-stat-card-top">
                 <div class="admin-stat-icon">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
@@ -330,7 +330,7 @@
                 <div class="admin-stat-label">Gross Order Value</div>
                 <div class="admin-stat-value" id="stat-order-value">—</div>
               </div>
-              <div class="admin-stat-sub">Combined value of placed orders</div>
+              <div class="admin-stat-sub"><span>Combined value of placed orders</span><span class="admin-stat-link">Charts →</span></div>
             </article>
           </div>
 
@@ -338,56 +338,68 @@
           <div class="admin-action-grid">
             <div class="admin-action-card" role="button" tabindex="0" onclick="navigateTo('orders')" onkeydown="if(event.key==='Enter')navigateTo('orders')">
               <div class="admin-action-card-icon" style="background:#eff6ff; color:#2563eb">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
               </div>
-              <h3>Order Fulfillment</h3>
-              <p>Filter, edit, update fulfillment status, and generate invoices</p>
-              <div class="admin-action-card-arrow">Open orders table →</div>
+              <div class="admin-action-card-body">
+                <h3>Order Fulfillment</h3>
+                <p>Filter, update status &amp; invoices</p>
+              </div>
+              <span class="admin-action-card-arrow">→</span>
             </div>
 
-            <div class="admin-action-card" role="button" tabindex="0" onclick="navigateTo('analytics')" onkeydown="if(event.key==='Enter')navigateTo('analytics')">
+            <div class="admin-action-card" role="button" tabindex="0" onclick="navigateTo('batchprint')" onkeydown="if(event.key==='Enter')navigateTo('batchprint')">
               <div class="admin-action-card-icon" style="background:#ecfdf5; color:#059669">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
               </div>
-              <h3>Sales Analytics</h3>
-              <p>Explore revenue trends, top-selling models, and status shares</p>
-              <div class="admin-action-card-arrow">View analytics →</div>
+              <div class="admin-action-card-body">
+                <h3>Batch Order Print</h3>
+                <p>Multi-up labels, slips &amp; invoices</p>
+              </div>
+              <span class="admin-action-card-arrow">→</span>
             </div>
 
             <div class="admin-action-card" role="button" tabindex="0" onclick="navigateTo('attention')" onkeydown="if(event.key==='Enter')navigateTo('attention')">
               <div class="admin-action-card-icon" style="background:#fffbeb; color:#d97706">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
               </div>
-              <h3>Needs Attention</h3>
-              <p>Resolve orders open 3+ days or missing delivery contact info</p>
-              <div class="admin-action-card-arrow">Triage queue →</div>
-            </div>
-
-            <div class="admin-action-card" role="button" tabindex="0" onclick="navigateTo('explorer')" onkeydown="if(event.key==='Enter')navigateTo('explorer')">
-              <div class="admin-action-card-icon" style="background:#f5f3ff; color:#7c3aed">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              <div class="admin-action-card-body">
+                <h3>Needs Attention</h3>
+                <p>Overdue or missing contact info</p>
               </div>
-              <h3>Database Explorer</h3>
-              <p>Directly browse, query, and edit Firestore collections &amp; docs</p>
-              <div class="admin-action-card-arrow">Open database →</div>
-            </div>
-
-            <div class="admin-action-card" role="button" tabindex="0" onclick="document.getElementById('create-product').click()" onkeydown="if(event.key==='Enter')document.getElementById('create-product').click()">
-              <div class="admin-action-card-icon" style="background:#fdf2f8; color:#db2777">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4"/></svg>
-              </div>
-              <h3>Create Product</h3>
-              <p>Add a new catalog product with pricing, images, variants, and tags</p>
-              <div class="admin-action-card-arrow">New product →</div>
+              <span class="admin-action-card-arrow">→</span>
             </div>
 
             <div class="admin-action-card" role="button" tabindex="0" onclick="navigateTo('tickets')" onkeydown="if(event.key==='Enter')navigateTo('tickets')">
               <div class="admin-action-card-icon" style="background:#fff7ed; color:#c2410c">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               </div>
-              <h3>Support Tickets</h3>
-              <p>Review customer issues, inspect photos, and reply through Gmail</p>
-              <div class="admin-action-card-arrow">Open tickets →</div>
+              <div class="admin-action-card-body">
+                <h3>Support Tickets</h3>
+                <p>Inspect photos &amp; reply in Gmail</p>
+              </div>
+              <span class="admin-action-card-arrow">→</span>
+            </div>
+
+            <div class="admin-action-card" role="button" tabindex="0" onclick="document.getElementById('create-product').click()" onkeydown="if(event.key==='Enter')document.getElementById('create-product').click()">
+              <div class="admin-action-card-icon" style="background:#fdf2f8; color:#db2777">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4"/></svg>
+              </div>
+              <div class="admin-action-card-body">
+                <h3>Create Product</h3>
+                <p>Add catalog item, photos &amp; price</p>
+              </div>
+              <span class="admin-action-card-arrow">→</span>
+            </div>
+
+            <div class="admin-action-card" role="button" tabindex="0" onclick="navigateTo('wallets')" onkeydown="if(event.key==='Enter')navigateTo('wallets')">
+              <div class="admin-action-card-icon" style="background:#f5f3ff; color:#7c3aed">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path></svg>
+              </div>
+              <div class="admin-action-card-body">
+                <h3>Wallets &amp; Refunds</h3>
+                <p>Credit refunds &amp; reward points</p>
+              </div>
+              <span class="admin-action-card-arrow">→</span>
             </div>
           </div>
           <article class="admin-panel" style="margin-top: 18px;">
@@ -434,7 +446,7 @@
               <div class="admin-date-tools">
                 <label>From<input id="orders-date-from" type="date" aria-label="Filter orders from date"/></label>
                 <label>To<input id="orders-date-to" type="date" aria-label="Filter orders to date"/></label>
-                <button id="clear-order-dates" type="button">Reset</button>
+                <button id="clear-order-dates" type="button" class="btn-secondary">Reset</button>
               </div>
             </div>
 
@@ -603,6 +615,16 @@
               <h1>All Customer Orders</h1>
               <p class="sub">Search, inspect, update status, issue invoices, and manage dispatch.</p>
             </div>
+            <div class="admin-page-hdr-right">
+              <button type="button" class="btn btn-secondary" onclick="navigateTo('batchprint')" title="Batch Print Shipping Labels, Invoices &amp; Slips">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                <span>Batch Print Orders</span>
+              </button>
+            </div>
           </div>
 
           <article class="admin-panel">
@@ -610,14 +632,10 @@
           <div class="admin-quick-filters" id="orders-quick-filters" role="group" aria-label="Quick status filters">
             <button type="button" class="admin-filter-pill active" data-quick-status="all">All Orders</button>
             <button type="button" class="admin-filter-pill" data-quick-status="action">⚠️ Needs Action</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Order Placed">Order Placed</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Order Approved">Order Approved</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Printing Product">Printing Product</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Ready for Pickup">Ready for Pickup</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Order Picked Up">Order Picked Up</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Order Dispatched">Order Dispatched</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Out For Delivery">Out For Delivery</button>
-            <button type="button" class="admin-filter-pill" data-quick-status="Product Delivered">Product Delivered</button>
+            <button type="button" class="admin-filter-pill" data-quick-status="In Production">⚙️ In Production</button>
+            <button type="button" class="admin-filter-pill" data-quick-status="Ready for Dispatch">📦 Ready for Dispatch</button>
+            <button type="button" class="admin-filter-pill" data-quick-status="Shipped">🚚 Shipped</button>
+            <button type="button" class="admin-filter-pill" data-quick-status="Delivered">✅ Delivered</button>
           </div>
 
           <div class="admin-toolbar-row">
@@ -649,7 +667,7 @@
 
                 <button id="create-order" type="button" class="btn btn-primary">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  + Create Order
+                  New Order
                 </button>
               </div>
             </div>
@@ -660,7 +678,19 @@
               <button id="select-all-matching-orders" class="admin-secondary-action" type="button">Select all matching</button>
               <button id="clear-order-selection" class="admin-secondary-action" type="button" disabled>Clear selection</button>
               <div class="admin-bulk-status">
-                <input type="text" id="bulk-order-status" aria-label="New status for selected orders" placeholder="Type new status…" />
+                <input type="text" id="bulk-order-status" list="bulk-status-suggestions" aria-label="New status for selected orders" placeholder="Choose or type status…" />
+                <datalist id="bulk-status-suggestions">
+                  <option value="Order Placed"></option>
+                  <option value="Confirmed"></option>
+                  <option value="In Production"></option>
+                  <option value="Ready for Dispatch"></option>
+                  <option value="Shipped"></option>
+                  <option value="Out for Delivery"></option>
+                  <option value="Delivered"></option>
+                  <option value="Ready for Pickup"></option>
+                  <option value="Picked Up"></option>
+                  <option value="Cancelled"></option>
+                </datalist>
                 <button id="apply-bulk-status" class="admin-status-action" type="button" disabled>Update status</button>
               </div>
               <button id="delete-selected-orders" type="button" disabled>Delete (0)</button>
@@ -1125,7 +1155,7 @@
               <div class="catalog-toolbar-actions">
                 <button type="button" class="btn-primary" onclick="document.getElementById('create-product').click()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  + Add Product
+                  Add Product
                 </button>
                 <button id="catalog-refresh" type="button" class="btn-secondary">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
@@ -1169,721 +1199,426 @@
 
             <div class="admin-toolbar admin-explorer-toolbar">
               <input id="collection-name" value="products" aria-label="Firestore collection path" placeholder="Collection path (e.g. products, orders)"/>
-              <button id="browse-collection" type="button">Browse Collection</button>
-              <button id="create-document" type="button">+ New Document</button>
-              <button id="create-product" type="button">+ New Product</button>
+              <button id="browse-collection" type="button" class="btn btn-primary">Browse Collection</button>
+              <button id="create-document" type="button" class="btn btn-secondary">+ New Document</button>
+              <button id="create-product" type="button" class="btn btn-secondary">+ New Product</button>
             </div>
             <div id="collection-list"></div>
           </article>
         </section>
 
-        <!-- ════════════════════════════════════════════════════════════════
-             3D PRINT RATE CALCULATOR
-        ════════════════════════════════════════════════════════════════ -->
-        <section class="admin-section" id="section-calculator">
+        <!-- ══════════════════════════════════════════════════════════
+             BATCH ORDER PRINT SECTION
+        ══════════════════════════════════════════════════════════ -->
+        <section class="admin-section" id="section-batchprint">
           <div class="admin-page-hdr">
             <div class="admin-page-hdr-left">
-              <p class="eyebrow">Manufacturing &amp; Cost Estimation</p>
-              <h1>3D Print Rate Calculator</h1>
-              <p class="sub">Calculate exact production cost, machine depreciation, maintenance wear, power &amp; commercial quotation for 3D printed products.</p>
+              <p class="eyebrow">Dispatch &amp; Fulfillment Operations</p>
+              <h1>Batch Order Print &amp; Multi-Up Packer</h1>
+              <p class="sub">Enter order IDs (comma or newline separated), select paper format, auto-pack multiple orders per sheet to maximum capacity, and print or export labels, invoices &amp; packing slips.</p>
             </div>
-            <div class="admin-page-hdr-right calc-hdr-actions">
-              <button id="calc-copy-quote-btn" type="button" class="btn btn-secondary" title="Copy formatted quote for WhatsApp or Email">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                Copy Client Quote
+            <div class="admin-page-hdr-right batch-hdr-actions">
+              <button id="batch-open-print-window-btn" type="button" class="btn btn-secondary" title="Open Clean Print Window">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                <span>Clean Print Tab</span>
               </button>
-              <button id="calc-print-quote-btn" type="button" class="btn btn-secondary" title="Print Job Card / Quotation Slip">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                Print Job Slip
+              <button id="batch-download-html-btn" type="button" class="btn btn-secondary" title="Download Standalone Printable HTML File">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Download HTML</span>
               </button>
-              <button id="calc-save-preset-btn" type="button" class="btn btn-secondary" title="Save current settings as a reusable preset">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-                Save Preset
+              <button id="batch-print-btn" type="button" class="btn btn-primary" title="Print All Pages Now (Ctrl + P)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                  <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                <span>Print All Pages</span>
               </button>
-              <button id="calc-reset-btn" type="button" class="btn btn-secondary" title="Reset all fields to defaults">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                Reset
-              </button>
-            </div>
-          </div>
-
-          <!-- ── MODE SWITCHER & PRESET BAR ────────────────────────── -->
-          <div class="calc-toolbar-strip">
-            <div class="calc-mode-switch" role="tablist" aria-label="Calculator Mode">
-              <button type="button" class="calc-mode-btn active" data-mode="beginner" role="tab" aria-selected="true">
-                <span class="calc-mode-icon">⚡</span>
-                <div class="calc-mode-label">
-                  <strong>Beginner Mode</strong>
-                  <span>Quick quote &amp; standard rates</span>
-                </div>
-              </button>
-              <button type="button" class="calc-mode-btn" data-mode="complex" role="tab" aria-selected="false">
-                <span class="calc-mode-icon">⚙️</span>
-                <div class="calc-mode-label">
-                  <strong>Complex Mode</strong>
-                  <span>Full engineering &amp; cost precision</span>
-                </div>
-              </button>
-            </div>
-
-            <div class="calc-toolbar-right">
-              <div class="calc-preset-wrap">
-                <label for="calc-preset-select" class="calc-mini-label">Saved Presets:</label>
-                <select id="calc-preset-select" class="calc-select-sm">
-                  <option value="">-- Load Saved Preset --</option>
-                </select>
-              </div>
             </div>
           </div>
 
-          <!-- ── CALCULATOR MAIN WORKSPACE ─────────────────────────── -->
-          <div class="calc-workspace-grid">
+          <div class="batch-workspace-grid">
+            <!-- LEFT COLUMN: CONTROLS & SETTINGS -->
+            <div class="batch-controls-col">
 
-            <!-- LEFT COLUMN: MODE VIEWS -->
-            <div class="calc-inputs-column">
-
-              <!-- ═════════════════════════════════════════════════════
-                   BEGINNER MODE VIEW
-              ═════════════════════════════════════════════════════ -->
-              <div id="calc-beginner-view" class="calc-view-panel active">
-
-                <!-- Step 1: Select 3D Printer -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-step-badge">1</div>
+              <!-- CARD 1: ORDER SELECTION & IDS -->
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">1</span>
                     <div>
-                      <h3>Select Your 3D Printer</h3>
-                      <p class="calc-card-sub">Choose among your workshop machines. Base price, depreciation rate, and maintenance wear are applied automatically.</p>
+                      <strong>Order Selection &amp; IDs</strong>
+                      <span>Enter order numbers separated by commas or new lines</span>
                     </div>
                   </div>
-
-                  <div class="calc-printer-grid">
-                    <!-- Kobra 2 Neo -->
-                    <div class="calc-printer-card selected" data-printer-id="kobra2neo" tabindex="0" role="button">
-                      <div class="calc-printer-radio">
-                        <input type="radio" name="calc-b-printer-choice" id="calc-p-kobra2" value="kobra2neo" checked>
-                      </div>
-                      <div class="calc-printer-info">
-                        <div class="calc-printer-title-row">
-                          <strong>Anycubic Kobra 2 Neo</strong>
-                          <span class="calc-tag green">₹16,000</span>
-                        </div>
-                        <p class="calc-printer-desc">Rapid bed-slinger (250mm/s). Low hourly power draw &amp; economical wear.</p>
-                        <div class="calc-printer-metrics">
-                          <span title="Depreciation per hour">📉 Depr: <strong>₹5.33/hr</strong></span>
-                          <span title="Maintenance wear per hour">🔧 Maint: <strong>₹6.00/hr</strong></span>
-                          <span title="Power consumption">⚡ Power: <strong>180W</strong></span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Kobra X -->
-                    <div class="calc-printer-card" data-printer-id="kobrax" tabindex="0" role="button">
-                      <div class="calc-printer-radio">
-                        <input type="radio" name="calc-b-printer-choice" id="calc-p-kobrax" value="kobrax">
-                      </div>
-                      <div class="calc-printer-info">
-                        <div class="calc-printer-title-row">
-                          <strong>Anycubic Kobra X</strong>
-                          <span class="calc-tag purple">₹40,000</span>
-                        </div>
-                        <p class="calc-printer-desc">Heavy-duty large-format workhorse with high wattage bed heater &amp; rigid linear rails.</p>
-                        <div class="calc-printer-metrics">
-                          <span title="Depreciation per hour">📉 Depr: <strong>₹10.00/hr</strong></span>
-                          <span title="Maintenance wear per hour">🔧 Maint: <strong>₹12.00/hr</strong></span>
-                          <span title="Power consumption">⚡ Power: <strong>350W</strong></span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <span class="batch-pill-badge" id="batch-parsed-count-pill">0 Order IDs</span>
                 </div>
 
-                <!-- Step 2: Print Specifications -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-step-badge">2</div>
-                    <div>
-                      <h3>Print Duration &amp; Material Weight</h3>
-                      <p class="calc-card-sub">Enter slicing estimate from Cura, PrusaSlicer, OrcaSlicer, or Anycubic Studio.</p>
-                    </div>
-                  </div>
-
-                  <div class="calc-grid-2">
-                    <!-- Print Time (Hours & Minutes) -->
-                    <div class="calc-field-group">
-                      <label class="calc-label">
-                        <span>Print Duration (Hours &amp; Min)</span>
-                        <span class="calc-helper-pill" id="calc-b-time-helper">Total: 3h 45m (3.75 hrs)</span>
-                      </label>
-                      <div class="calc-time-inputs">
-                        <div class="calc-time-field">
-                          <input type="number" id="calc-b-hours" min="0" max="999" value="3" class="calc-input">
-                          <span class="calc-time-unit">Hours</span>
-                        </div>
-                        <span class="calc-time-sep">:</span>
-                        <div class="calc-time-field">
-                          <input type="number" id="calc-b-minutes" min="0" max="59" value="45" class="calc-input">
-                          <span class="calc-time-unit">Mins</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Print Weight in Grams -->
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-b-weight">
-                        <span>Filament Weight (Grams)</span>
-                        <span class="calc-helper-pill" id="calc-b-rate-per-gram">₹0.85/g</span>
-                      </label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-b-weight" min="1" max="99999" value="65" class="calc-input">
-                        <span class="calc-addon-tag">grams (g)</span>
-                      </div>
-                    </div>
-                  </div>
+                <div class="batch-input-group">
+                  <textarea id="batch-order-ids-input" class="batch-textarea" rows="4" placeholder="Paste or type Order IDs here...&#10;e.g.&#10;#CS-100281, #CS-100282&#10;or&#10;100283&#10;100284" spellcheck="false"></textarea>
                 </div>
 
-                <!-- Step 3: Filament Details & Price -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-step-badge">3</div>
-                    <div>
-                      <h3>Filament Details &amp; Spool Price</h3>
-                      <p class="calc-card-sub">Select material preset or adjust your actual spool purchase rate.</p>
-                    </div>
-                  </div>
-
-                  <div class="calc-grid-2">
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-b-filament">Filament Material</label>
-                      <select id="calc-b-filament" class="calc-select">
-                        <option value="pla_std">PLA Standard (₹850 / 1kg)</option>
-                        <option value="pla_plus">PLA+ / Tough High-Speed (₹1,050 / 1kg)</option>
-                        <option value="petg">PETG Functional (₹950 / 1kg)</option>
-                        <option value="abs">ABS / ASA Technical (₹1,150 / 1kg)</option>
-                        <option value="tpu">TPU 95A Flexible (₹1,450 / 1kg)</option>
-                        <option value="silk">Silk / Dual-Tone PLA (₹1,250 / 1kg)</option>
-                        <option value="cf">Carbon Fiber PLA-CF (₹1,850 / 1kg)</option>
-                        <option value="custom">Custom Filament Price...</option>
-                      </select>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-b-spool-price">Spool Cost (₹ per 1kg)</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹</span>
-                        <input type="number" id="calc-b-spool-price" min="100" max="20000" value="850" class="calc-input">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Step 4: Profit Margin / Markup -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-step-badge">4</div>
-                    <div>
-                      <h3>Target Profit Margin / Markup</h3>
-                      <p class="calc-card-sub">Choose your target return above direct manufacturing costs.</p>
-                    </div>
-                  </div>
-
-                  <div class="calc-markup-chips-row">
-                    <button type="button" class="calc-markup-chip" data-markup="30">
-                      <strong>30%</strong>
-                      <span>Budget / Friends</span>
-                    </button>
-                    <button type="button" class="calc-markup-chip active" data-markup="50">
-                      <strong>50%</strong>
-                      <span>Standard Commercial</span>
-                    </button>
-                    <button type="button" class="calc-markup-chip" data-markup="80">
-                      <strong>80%</strong>
-                      <span>Custom / Bespoke</span>
-                    </button>
-                    <button type="button" class="calc-markup-chip" data-markup="120">
-                      <strong>120%</strong>
-                      <span>Artisan / Novelty</span>
-                    </button>
-                    <div class="calc-custom-markup-box">
-                      <label for="calc-b-markup-custom">Custom %</label>
-                      <input type="number" id="calc-b-markup-custom" min="0" max="1000" value="50" class="calc-input-mini">
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Beginner Auto-Calculated Cost Badges -->
-                <div class="calc-breakdown-strip">
-                  <div class="calc-badge-item">
-                    <span class="calc-badge-icon">🧵</span>
-                    <div class="calc-badge-text">
-                      <span>Filament (incl. 5% waste)</span>
-                      <strong id="calc-b-breakdown-material">₹58.01</strong>
-                    </div>
-                  </div>
-                  <div class="calc-badge-item">
-                    <span class="calc-badge-icon">📉</span>
-                    <div class="calc-badge-text">
-                      <span>Depreciation Cost</span>
-                      <strong id="calc-b-breakdown-depr">₹19.99</strong>
-                    </div>
-                  </div>
-                  <div class="calc-badge-item">
-                    <span class="calc-badge-icon">🔧</span>
-                    <div class="calc-badge-text">
-                      <span>Maintenance Wear</span>
-                      <strong id="calc-b-breakdown-maint">₹22.50</strong>
-                    </div>
-                  </div>
-                  <div class="calc-badge-item">
-                    <span class="calc-badge-icon">⚡</span>
-                    <div class="calc-badge-text">
-                      <span>Electricity Cost</span>
-                      <strong id="calc-b-breakdown-power">₹6.08</strong>
-                    </div>
-                  </div>
-                  <div class="calc-badge-item">
-                    <span class="calc-badge-icon">🛡️</span>
-                    <div class="calc-badge-text">
-                      <span>Print Failure Buffer</span>
-                      <strong id="calc-b-breakdown-buffer">₹5.33</strong>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-              <!-- ═════════════════════════════════════════════════════
-                   COMPLEX MODE VIEW
-              ═════════════════════════════════════════════════════ -->
-              <div id="calc-complex-view" class="calc-view-panel" hidden>
-
-                <!-- Card 1: Machine & Capital Economics -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-section-icon">🖨️</div>
-                    <div>
-                      <h3>Printer Hardware &amp; Capital Economics</h3>
-                      <p class="calc-card-sub">Granular depreciation rate, maintenance wear budget, wattage &amp; electrical tariffs.</p>
-                    </div>
-                  </div>
-
-                  <div class="calc-grid-3">
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-printer">Selected Machine</label>
-                      <select id="calc-c-printer" class="calc-select">
-                        <option value="kobra2neo">Anycubic Kobra 2 Neo (₹16,000)</option>
-                        <option value="kobrax">Anycubic Kobra X (₹40,000)</option>
-                        <option value="custom">Custom 3D Printer</option>
-                      </select>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-machine-cost">Machine Purchase Cost (₹)</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹</span>
-                        <input type="number" id="calc-c-machine-cost" min="1000" value="16000" class="calc-input">
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-lifespan">Service Lifespan (Hours)</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-lifespan" min="500" value="3000" class="calc-input">
-                        <span class="calc-addon-tag">hrs</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-depr-rate">Hourly Depreciation (₹/hr)</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹/hr</span>
-                        <input type="number" id="calc-c-depr-rate" step="0.01" value="5.33" class="calc-input">
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-maint-rate">Hourly Maintenance Wear (₹/hr)</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹/hr</span>
-                        <input type="number" id="calc-c-maint-rate" step="0.5" value="6.00" class="calc-input">
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-watts">Average Power Draw (Watts)</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-watts" min="10" value="180" class="calc-input">
-                        <span class="calc-addon-tag">W</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-power-rate">Electricity Rate (₹/kWh / Unit)</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹/kWh</span>
-                        <input type="number" id="calc-c-power-rate" step="0.5" value="9.00" class="calc-input">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Card 2: Material & Slicer Precision -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-section-icon">🧵</div>
-                    <div>
-                      <h3>Filament Material &amp; Waste Engineering</h3>
-                      <p class="calc-card-sub">Spool pricing, model weight, purge towers, brims, support scrap buffer.</p>
-                    </div>
-                  </div>
-
-                  <div class="calc-grid-3">
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-filament">Material Type</label>
-                      <select id="calc-c-filament" class="calc-select">
-                        <option value="pla_std">PLA Standard (₹850 / 1kg)</option>
-                        <option value="pla_plus">PLA+ / Tough High-Speed (₹1,050 / 1kg)</option>
-                        <option value="petg">PETG Functional (₹950 / 1kg)</option>
-                        <option value="abs">ABS / ASA Technical (₹1,150 / 1kg)</option>
-                        <option value="tpu">TPU 95A Flexible (₹1,450 / 1kg)</option>
-                        <option value="silk">Silk / Dual-Tone PLA (₹1,250 / 1kg)</option>
-                        <option value="cf">Carbon Fiber PLA-CF (₹1,850 / 1kg)</option>
-                        <option value="custom">Custom Filament Price...</option>
-                      </select>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-spool-price">Spool Cost (₹)</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹</span>
-                        <input type="number" id="calc-c-spool-price" value="850" class="calc-input">
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-spool-grams">Spool Net Weight (g)</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-spool-grams" value="1000" class="calc-input">
-                        <span class="calc-addon-tag">g</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-weight">
-                        <span>Model Net Weight</span>
-                        <span class="calc-helper-pill" id="calc-c-rate-per-gram">₹0.85/g</span>
-                      </label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-weight" min="1" value="65" class="calc-input">
-                        <span class="calc-addon-tag">g</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-waste">
-                        <span>Support / Waste Overhead</span>
-                        <span class="calc-helper-pill" id="calc-c-gross-grams">~70.2g gross</span>
-                      </label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-waste" min="0" max="100" value="8" class="calc-input">
-                        <span class="calc-addon-tag">%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Card 3: Time, Labor & Post-Processing -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-section-icon">⏱️</div>
-                    <div>
-                      <h3>Print Duration, Labor &amp; Finishing</h3>
-                      <p class="calc-card-sub">CAD/slicing prep, support removal, sanding, inserts, hardware &amp; packaging.</p>
-                    </div>
-                  </div>
-
-                  <div class="calc-grid-3">
-                    <!-- Print Time -->
-                    <div class="calc-field-group">
-                      <label class="calc-label">
-                        <span>Print Duration</span>
-                        <span class="calc-helper-pill" id="calc-c-time-helper">3h 45m</span>
-                      </label>
-                      <div class="calc-time-inputs">
-                        <div class="calc-time-field">
-                          <input type="number" id="calc-c-hours" min="0" value="3" class="calc-input">
-                          <span class="calc-time-unit">Hrs</span>
-                        </div>
-                        <span class="calc-time-sep">:</span>
-                        <div class="calc-time-field">
-                          <input type="number" id="calc-c-minutes" min="0" max="59" value="45" class="calc-input">
-                          <span class="calc-time-unit">Mins</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-prep-mins">Prep &amp; Slicing Time</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-prep-mins" min="0" value="10" class="calc-input">
-                        <span class="calc-addon-tag">mins</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-post-mins">Post-Processing / Cleanup</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-post-mins" min="0" value="15" class="calc-input">
-                        <span class="calc-addon-tag">mins</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-labor-rate">Technician Labor Rate</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹/hr</span>
-                        <input type="number" id="calc-c-labor-rate" min="0" value="120" class="calc-input">
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-hardware">Hardware &amp; Inserts (₹)</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹</span>
-                        <input type="number" id="calc-c-hardware" min="0" value="0" placeholder="Magnets, bolts..." class="calc-input">
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-packaging">Protective Box &amp; Packaging</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹</span>
-                        <input type="number" id="calc-c-packaging" min="0" value="20" class="calc-input">
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Card 4: Commercial Overheads, Tax & Batches -->
-                <div class="calc-card">
-                  <div class="calc-card-hdr">
-                    <div class="calc-section-icon">📈</div>
-                    <div>
-                      <h3>Commercial Overheads, Taxes &amp; Multi-Quantity</h3>
-                      <p class="calc-card-sub">Studio rent overhead, scrap failure risk, markup vs margin, GST &amp; wholesale tier.</p>
-                    </div>
-                  </div>
-
-                  <div class="calc-grid-3">
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-failure">Print Failure Risk Buffer</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-failure" min="0" max="50" value="8" class="calc-input">
-                        <span class="calc-addon-tag">%</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-overhead">Studio Overhead Rate</label>
-                      <div class="calc-input-addon">
-                        <span class="calc-addon-tag">₹/hr</span>
-                        <input type="number" id="calc-c-overhead" min="0" value="15" class="calc-input">
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-strategy">Pricing Strategy</label>
-                      <select id="calc-c-strategy" class="calc-select">
-                        <option value="markup">Markup on Cost (%)</option>
-                        <option value="margin">Gross Profit Margin (%)</option>
-                      </select>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-markup">Target Profit Rate (%)</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-markup" min="0" max="1000" value="50" class="calc-input">
-                        <span class="calc-addon-tag">%</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-tax">Applicable Tax / GST (%)</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-tax" min="0" max="28" value="0" class="calc-input">
-                        <span class="calc-addon-tag">%</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-qty">Order Batch Quantity</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-qty" min="1" max="1000" value="1" class="calc-input">
-                        <span class="calc-addon-tag">units</span>
-                      </div>
-                    </div>
-
-                    <div class="calc-field-group">
-                      <label class="calc-label" for="calc-c-wholesale">Wholesale Discount (%)</label>
-                      <div class="calc-input-addon">
-                        <input type="number" id="calc-c-wholesale" min="0" max="70" value="15" class="calc-input">
-                        <span class="calc-addon-tag">%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-
-            <!-- RIGHT COLUMN: STICKY COMMERCIAL STATION & QUOTE -->
-            <aside class="calc-summary-column">
-
-              <!-- Hero Quotation Card -->
-              <div class="calc-hero-card">
-                <div class="calc-hero-top">
-                  <span class="calc-hero-eyebrow">Recommended Retail Price</span>
-                  <span class="calc-hero-badge" id="calc-summary-margin">33.3% margin</span>
-                </div>
-                <div class="calc-hero-price-wrap">
-                  <span class="calc-hero-currency">₹</span>
-                  <strong class="calc-hero-price" id="calc-summary-hero-price">0</strong>
-                </div>
-                <div class="calc-hero-sub">
-                  <span>Direct Cost: <strong id="calc-summary-cost">₹0</strong></span>
-                  <span>Profit: <strong id="calc-summary-profit" class="text-green">+₹0</strong></span>
-                </div>
-                <div class="calc-hero-rate-pill">
-                  <span>Machine Hourly Return: <strong id="calc-summary-machine-hr">₹0/hr</strong></span>
-                </div>
-
-                <!-- Stacked Cost Breakdown Bar -->
-                <div class="calc-dist-section">
-                  <div class="calc-dist-bar-header">
-                    <span>Cost Distribution Breakdown</span>
-                  </div>
-                  <div class="calc-dist-bar" role="progressbar" aria-label="Cost distribution">
-                    <div class="calc-bar-segment mat" id="calc-bar-mat" style="width: 25%;" title="Material"></div>
-                    <div class="calc-bar-segment depr" id="calc-bar-depr" style="width: 15%;" title="Depreciation"></div>
-                    <div class="calc-bar-segment maint" id="calc-bar-maint" style="width: 15%;" title="Maintenance"></div>
-                    <div class="calc-bar-segment power" id="calc-bar-power" style="width: 8%;" title="Electricity"></div>
-                    <div class="calc-bar-segment labor" id="calc-bar-labor" style="width: 12%;" title="Labor"></div>
-                    <div class="calc-bar-segment buffer" id="calc-bar-buffer" style="width: 10%;" title="Buffer &amp; Overheads"></div>
-                    <div class="calc-bar-segment profit" id="calc-bar-profit" style="width: 15%;" title="Profit"></div>
-                  </div>
-                  <div class="calc-dist-legend">
-                    <span><i class="dot mat"></i> Material</span>
-                    <span><i class="dot depr"></i> Depr</span>
-                    <span><i class="dot maint"></i> Maint</span>
-                    <span><i class="dot power"></i> Power</span>
-                    <span><i class="dot labor"></i> Labor</span>
-                    <span><i class="dot buffer"></i> Buffer</span>
-                    <span><i class="dot profit"></i> Profit</span>
-                  </div>
-                </div>
-
-                <!-- Ledger Table -->
-                <div class="calc-ledger-table">
-                  <div class="calc-ledger-row">
-                    <span>🧵 Filament Material</span>
-                    <strong id="calc-c-cost-material">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row">
-                    <span>📉 Machine Depreciation</span>
-                    <strong id="calc-c-cost-depr">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row">
-                    <span>🔧 Maintenance &amp; Wear</span>
-                    <strong id="calc-c-cost-maint">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row">
-                    <span>⚡ Electricity (Power)</span>
-                    <strong id="calc-c-cost-power">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row sub">
-                    <span>Machine Run Cost Subtotal</span>
-                    <strong id="calc-c-cost-machine-sub">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row">
-                    <span>🛡️ Scrap Risk Buffer</span>
-                    <strong id="calc-c-cost-failure">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row">
-                    <span>⏱️ Labor &amp; Finishing</span>
-                    <strong id="calc-c-cost-labor">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row">
-                    <span>📦 Hardware &amp; Packaging</span>
-                    <strong id="calc-c-cost-hardware">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row">
-                    <span>🏢 Studio Overhead</span>
-                    <strong id="calc-c-cost-overhead">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-divider"></div>
-                  <div class="calc-ledger-row highlight">
-                    <span>Total Unit Cost (COGS)</span>
-                    <strong id="calc-c-cogs">₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row profit">
-                    <span>Net Cash Profit / Unit</span>
-                    <strong id="calc-c-unit-profit" class="text-green">+₹0.00</strong>
-                  </div>
-                  <div class="calc-ledger-row wholesale">
-                    <span>Wholesale Rate (Bulk 5+)</span>
-                    <strong id="calc-c-wholesale">₹0.00</strong>
-                  </div>
-                </div>
-
-                <!-- 1-Click Action to Catalog -->
-                <button type="button" id="calc-apply-to-catalog-btn" class="btn btn-primary calc-apply-btn">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7m8 4v10M4 7v10l8 4"/></svg>
-                  Apply Price to Products Catalog
-                </button>
-              </div>
-
-              <!-- Client Quotation Station -->
-              <div class="calc-quote-card">
-                <div class="calc-card-hdr">
-                  <div class="calc-section-icon">💬</div>
-                  <div>
-                    <h3>Customer Quotation Card</h3>
-                    <p class="calc-card-sub">Instant WhatsApp &amp; Email quotation text ready to copy.</p>
-                  </div>
-                </div>
-
-                <div class="calc-quote-fields">
-                  <div class="calc-field-group">
-                    <label class="calc-label" for="calc-quote-product">Job / Product Title</label>
-                    <input type="text" id="calc-quote-product" value="Custom 3D Print" class="calc-input">
-                  </div>
-                  <div class="calc-field-group">
-                    <label class="calc-label" for="calc-quote-customer">Client Name (Optional)</label>
-                    <input type="text" id="calc-quote-customer" placeholder="e.g. John Doe" class="calc-input">
-                  </div>
-                  <div class="calc-field-group">
-                    <label class="calc-label" for="calc-quote-turnaround">Delivery Turnaround</label>
-                    <input type="text" id="calc-quote-turnaround" value="1-2 business days" class="calc-input">
-                  </div>
-                </div>
-
-                <div class="calc-quote-preview-wrap">
-                  <pre class="calc-quote-preview-text" id="calc-quote-preview-text"></pre>
-                </div>
-
-                <div class="calc-quote-actions">
-                  <button type="button" class="btn btn-secondary calc-quote-copy-btn" onclick="RateCalculator.copyQuotationToClipboard?.() || document.getElementById('calc-copy-quote-btn')?.click()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                    Copy WhatsApp Quote
+                <div class="batch-action-buttons-row">
+                  <button type="button" id="batch-select-live-orders-btn" class="batch-btn-compact" title="Pick from live Firestore orders">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                    <span>Select Live Orders...</span>
+                  </button>
+                  <button type="button" id="batch-load-demo-btn" class="batch-btn-compact accent" title="Load sample Creative Souls 3D orders to test preview">
+                    <span>✨ Load Demo Orders</span>
+                  </button>
+                  <button type="button" id="batch-paste-ids-btn" class="batch-btn-compact" title="Paste from clipboard">
+                    <span>📋 Paste</span>
+                  </button>
+                  <button type="button" id="batch-clear-ids-btn" class="batch-btn-compact danger" title="Clear entered IDs">
+                    <span>Clear</span>
                   </button>
                 </div>
+
+                <!-- Quick Status Loaders -->
+                <div class="batch-quick-status-wrap">
+                  <span class="batch-quick-label">Quick Load by Status:</span>
+                  <button type="button" class="batch-status-tag" id="batch-load-recent-pickup">📍 Ready for Pickup</button>
+                  <button type="button" class="batch-status-tag" id="batch-load-recent-printing">🖨️ Printing</button>
+                  <button type="button" class="batch-status-tag" id="batch-load-recent-approved">✅ Approved</button>
+                </div>
+
+                <!-- Summary bar of parsed orders -->
+                <div id="batch-tags-summary-wrap" class="batch-summary-wrap">
+                  <span class="batch-helper-text">No order IDs entered yet. Type or paste order numbers above.</span>
+                </div>
+              </article>
+
+              <!-- CARD 2: PAPER SIZE & ORIENTATION -->
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">2</span>
+                    <div>
+                      <strong>Paper Format &amp; Margins</strong>
+                      <span>Choose standard sheet or thermal label dimensions</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="batch-settings-grid">
+                  <div class="batch-field">
+                    <label for="batch-paper-size-select">Paper Size</label>
+                    <select id="batch-paper-size-select" class="batch-select">
+                      <optgroup label="Standard Sheets">
+                        <option value="a4" selected>A4 Standard (210 × 297 mm)</option>
+                        <option value="a5">A5 Half Sheet (148 × 210 mm)</option>
+                        <option value="letter">US Letter (8.5 × 11 in / 216 × 279 mm)</option>
+                      </optgroup>
+                      <optgroup label="Thermal Roll / Courier Labels">
+                        <option value="thermal4x6">Thermal 4" × 6" (102 × 152 mm - Courier Standard)</option>
+                        <option value="thermal4x4">Thermal 4" × 4" (102 × 102 mm - Square Box Label)</option>
+                        <option value="thermal3x2">Thermal 3" × 2" (76 × 51 mm - Compact Tag)</option>
+                      </optgroup>
+                      <optgroup label="Custom">
+                        <option value="custom">Custom Dimensions (mm)</option>
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  <div class="batch-field">
+                    <label for="batch-margins-select">Page Margins</label>
+                    <select id="batch-margins-select" class="batch-select">
+                      <option value="none">Zero (0 mm - Borderless Thermal)</option>
+                      <option value="compact" selected>Compact (5 mm - Maximum Usable Space)</option>
+                      <option value="standard">Standard (10 mm - Regular Margin)</option>
+                      <option value="generous">Generous (15 mm - Wide Margin)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Custom Paper Dimensions row (hidden by default) -->
+                <div id="batch-custom-paper-wrap" class="batch-custom-paper-row" hidden>
+                  <div class="batch-field">
+                    <label for="batch-custom-w">Width (mm)</label>
+                    <input type="number" id="batch-custom-w" class="batch-input" value="210" min="30" max="600"/>
+                  </div>
+                  <div class="batch-field">
+                    <label for="batch-custom-h">Height (mm)</label>
+                    <input type="number" id="batch-custom-h" class="batch-input" value="297" min="30" max="600"/>
+                  </div>
+                </div>
+
+                <!-- Orientation radio buttons -->
+                <div class="batch-field" style="margin-top:12px;">
+                  <label>Page Orientation</label>
+                  <div class="batch-radio-segmented">
+                    <label class="batch-radio-segment">
+                      <input type="radio" name="batch-orientation" value="portrait" checked/>
+                      <span>Portrait (Vertical)</span>
+                    </label>
+                    <label class="batch-radio-segment">
+                      <input type="radio" name="batch-orientation" value="landscape"/>
+                      <span>Landscape (Horizontal)</span>
+                    </label>
+                    <label class="batch-radio-segment">
+                      <input type="radio" name="batch-orientation" value="auto"/>
+                      <span>Auto (Optimal)</span>
+                    </label>
+                  </div>
+                </div>
+              </article>
+
+              <!-- CARD 3: COMBINE ON ONE PAGE AS PER MAXIMUM CAPACITY -->
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">3</span>
+                    <div>
+                      <strong>Page Combination &amp; Maximum Capacity</strong>
+                      <span>Combine multiple orders on one page or break per order</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="batch-field">
+                  <label>Sheet Packing Strategy</label>
+                  <div class="batch-packing-cards">
+                    <label class="batch-packing-card">
+                      <input type="radio" name="batch-packing-mode" value="auto" checked/>
+                      <div class="batch-packing-card-body">
+                        <div class="batch-card-title">
+                          <span class="batch-card-icon">⚡</span>
+                          <strong>Auto Max Capacity (Recommended)</strong>
+                        </div>
+                        <p>Automatically combines and fits the maximum number of orders per page possible without clipping, minimizing paper waste.</p>
+                      </div>
+                    </label>
+
+                    <label class="batch-packing-card">
+                      <input type="radio" name="batch-packing-mode" value="single"/>
+                      <div class="batch-packing-card-body">
+                        <div class="batch-card-title">
+                          <span class="batch-card-icon">📄</span>
+                          <strong>1 Order Per Page (Always Break)</strong>
+                        </div>
+                        <p>Each order gets its own dedicated sheet. A page break is placed after every order.</p>
+                      </div>
+                    </label>
+
+                    <label class="batch-packing-card">
+                      <input type="radio" name="batch-packing-mode" value="custom"/>
+                      <div class="batch-packing-card-body">
+                        <div class="batch-card-title">
+                          <span class="batch-card-icon">🔲</span>
+                          <strong>Custom Fixed Grid</strong>
+                        </div>
+                        <p>Specify an exact number of orders per sheet (e.g. 2, 4, 6, or 8-up layout).</p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Custom Per Sheet Selector (hidden unless custom mode selected) -->
+                <div id="batch-custom-per-sheet-wrap" class="batch-field" style="margin-top:10px;" hidden>
+                  <label for="batch-custom-per-sheet-select">Orders Per Sheet</label>
+                  <select id="batch-custom-per-sheet-select" class="batch-select">
+                    <option value="1">1 order per sheet (Full Page)</option>
+                    <option value="2">2 orders per sheet (Half Page - 1×2)</option>
+                    <option value="4" selected>4 orders per sheet (Quad - 2×2 Grid)</option>
+                    <option value="6">6 orders per sheet (3×2 Grid)</option>
+                    <option value="8">8 orders per sheet (High Density - 4×2 Grid)</option>
+                  </select>
+                </div>
+
+                <!-- Cut Lines / Separation -->
+                <div class="batch-field" style="margin-top:12px;">
+                  <label for="batch-cut-guides-select">Cut Lines &amp; Grid Dividers</label>
+                  <select id="batch-cut-guides-select" class="batch-select">
+                    <option value="dashed" selected>Dashed Scissor Cut Line (✂ - - -)</option>
+                    <option value="solid">Thin Solid Border</option>
+                    <option value="subtle">Subtle Card Shading</option>
+                    <option value="none">None (Clean Whitespace Gap)</option>
+                  </select>
+                </div>
+
+                <!-- Dynamic Packing Calculation Callout -->
+                <div id="batch-packing-info-callout" class="batch-packing-callout">
+                  <div class="batch-info-icon">💡</div>
+                  <div class="batch-info-text">
+                    <strong>Capacity: 4 slips per A4 sheet (2 cols × 2 rows)</strong>
+                    <div class="batch-info-sub">4 orders will pack onto 1 sheet in portrait mode.</div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- CARD 4: DOCUMENT TYPE & CONTENT TOGGLES -->
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">4</span>
+                    <div>
+                      <strong>Document Type &amp; Elements</strong>
+                      <span>Select slip style, branding, barcode, and data fields</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Template Selector -->
+                <div class="batch-field">
+                  <label>Document Layout Template</label>
+                  <div class="batch-template-grid">
+                    <label class="batch-template-option">
+                      <input type="radio" name="batch-template-type" value="shipping_label" checked/>
+                      <div class="batch-template-card">
+                        <span class="batch-tpl-icon">🚚</span>
+                        <strong>Shipping Label &amp; Slip</strong>
+                        <span>Courier parcel label with To/From address, barcode &amp; package snippet</span>
+                      </div>
+                    </label>
+
+                    <label class="batch-template-option">
+                      <input type="radio" name="batch-template-type" value="invoice"/>
+                      <div class="batch-template-card">
+                        <span class="batch-tpl-icon">🧾</span>
+                        <strong>Invoice &amp; Receipt</strong>
+                        <span>Full customer bill with itemized pricing, discounts &amp; total</span>
+                      </div>
+                    </label>
+
+                    <label class="batch-template-option">
+                      <input type="radio" name="batch-template-type" value="packing_slip"/>
+                      <div class="batch-template-card">
+                        <span class="batch-tpl-icon">📋</span>
+                        <strong>Warehouse Pick Slip</strong>
+                        <span>Checklist with [✓] boxes, color specs, quantity, and QA sign-off</span>
+                      </div>
+                    </label>
+
+                    <label class="batch-template-option">
+                      <input type="radio" name="batch-template-type" value="compact_tag"/>
+                      <div class="batch-template-card">
+                        <span class="batch-tpl-icon">🏷️</span>
+                        <strong>Compact Parcel Tag</strong>
+                        <span>High-density thermal sticker with address &amp; barcode</span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Content Toggles -->
+                <div class="batch-field" style="margin-top:14px;">
+                  <label>Content Visibility &amp; Features</label>
+                  <div class="batch-toggles-grid">
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-barcode" checked/>
+                      <span>Code 128 Barcode</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-qrcode" checked/>
+                      <span>QR Code (Tracking Link)</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-logo" checked/>
+                      <span>Store Logo &amp; Header</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-return" checked/>
+                      <span>Sender / Return Address</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-contact" checked/>
+                      <span>Customer Phone &amp; Email</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-items" checked/>
+                      <span>Itemized Product Specs</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-prices" checked/>
+                      <span>Pricing &amp; Grand Total</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-notes" checked/>
+                      <span>Order Notes / Instructions</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-timestamp" checked/>
+                      <span>Order Date &amp; Timestamp</span>
+                    </label>
+                    <label class="batch-checkbox-row">
+                      <input type="checkbox" id="batch-toggle-fragile" checked/>
+                      <span>Fragile 3D Print Warning</span>
+                    </label>
+                    <label class="batch-checkbox-row" style="grid-column: 1 / -1;">
+                      <input type="checkbox" id="batch-toggle-ink-saver"/>
+                      <span><strong>Ink Saver / Pure Monochrome Mode</strong> (removes backgrounds to save printer toner)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- Return Address Textarea -->
+                <div class="batch-field" style="margin-top:12px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <label for="batch-return-address-input">Sender / Return Address on Slips</label>
+                    <span id="batch-address-saved-indicator" style="font-size:0.72rem;color:#10b981;font-weight:600;opacity:0;transition:opacity 0.25s ease;">✓ Saved automatically</span>
+                  </div>
+                  <textarea id="batch-return-address-input" class="batch-textarea" rows="3" placeholder="Enter return address..."></textarea>
+                </div>
+              </article>
+
+              <!-- CARD 5: BATCH STATUS UPDATE -->
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">5</span>
+                    <div>
+                      <strong>Batch Status Update (Optional)</strong>
+                      <span>Quickly mark all printed orders in Firestore</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="batch-batch-update-row">
+                  <select id="batch-target-status-select" class="batch-select">
+                    <option value="Order Approved">Set to: Order Approved</option>
+                    <option value="Printing Product" selected>Set to: Printing Product</option>
+                    <option value="Ready for Pickup">Set to: Ready for Pickup</option>
+                    <option value="Order Dispatched">Set to: Order Dispatched</option>
+                    <option value="Out For Delivery">Set to: Out For Delivery</option>
+                  </select>
+                  <button type="button" id="batch-status-update-btn" class="btn btn-secondary">
+                    <span>Update All Selected</span>
+                  </button>
+                </div>
+              </article>
+
+            </div>
+
+            <!-- RIGHT COLUMN: STICKY LIVE SHEET PREVIEW -->
+            <div class="batch-preview-col">
+              <div class="batch-preview-sticky-wrap">
+                <!-- Preview Toolbar -->
+                <div class="batch-preview-toolbar">
+                  <div class="batch-toolbar-left">
+                    <span class="batch-preview-title">Live Print Preview</span>
+                    <span class="batch-pill-badge" id="batch-preview-total-sheets-pill">1 Sheet Total</span>
+                  </div>
+                  <div class="batch-toolbar-right">
+                    <div class="batch-zoom-controls">
+                      <button type="button" class="batch-zoom-btn" data-zoom="50">50%</button>
+                      <button type="button" class="batch-zoom-btn" data-zoom="75">75%</button>
+                      <button type="button" class="batch-zoom-btn active" data-zoom="100">100%</button>
+                      <button type="button" class="batch-zoom-btn" data-zoom="fit">Fit</button>
+                    </div>
+                    <button type="button" class="btn btn-primary batch-quick-print-btn" onclick="document.getElementById('batch-print-btn').click()">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                      <span>Print</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Preview Viewport -->
+                <div id="batch-preview-sheets-viewport" class="batch-preview-viewport">
+                  <!-- Sheets will be dynamically rendered here -->
+                </div>
               </div>
-
-            </aside>
-
+            </div>
           </div>
-
         </section>
 
       </main>
@@ -1893,6 +1628,27 @@
   <!-- ════════════════════════════════════════════════════════════════
        MODALS & DIALOGS
   ════════════════════════════════════════════════════════════════ -->
+  <!-- Live Orders Selection Modal for Batch Print -->
+  <dialog id="batch-live-orders-modal" class="admin-dialog" aria-labelledby="batch-modal-title">
+    <div class="admin-dialog-head">
+      <div>
+        <p class="eyebrow">Batch Order Print</p>
+        <h2 id="batch-modal-title">Select Orders to Print</h2>
+      </div>
+      <button type="button" id="batch-modal-close-btn" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="admin-modal-body">
+      <p class="admin-helper" style="margin-bottom:12px;">Check all orders you wish to include in this print batch. Selected orders will be added to the Order IDs list.</p>
+      <div id="batch-modal-orders-list" class="batch-modal-orders-list">
+        <!-- populated dynamically -->
+      </div>
+    </div>
+    <div class="admin-dialog-foot">
+      <button type="button" class="btn btn-secondary" onclick="document.getElementById('batch-live-orders-modal').classList.remove('active')">Cancel</button>
+      <button type="button" id="batch-modal-apply-btn" class="btn btn-primary">Apply Selected Orders</button>
+    </div>
+  </dialog>
+
   <dialog id="document-editor" class="admin-dialog" aria-labelledby="editor-title">
     <div class="admin-dialog-head">
       <div>
@@ -2059,6 +1815,10 @@
     <div class="admin-actions">
       <button type="button" id="editor-duplicate" class="btn-secondary" hidden>Duplicate</button>
       <button type="button" id="editor-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="editor-save-draft" class="btn-secondary" title="Save as draft — won't be visible in the store until published (Ctrl+S)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save Draft
+      </button>
       <button type="button" id="editor-save">Save Changes</button>
     </div>
   </dialog>
@@ -2114,7 +1874,7 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
               Rotate ↺
             </button>
-            <button type="button" id="pie-rotate-cw" class="btn-secondary pie-tool-btn" title="Rotate 90° clockwise">
+            <button type="button" id="pie-rotate-right" class="btn-secondary pie-tool-btn" title="Rotate 90° clockwise">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
               Rotate ↻
             </button>
@@ -2192,6 +1952,10 @@
         <button type="button" id="order-detail-invoice" class="btn-secondary">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
           Download Invoice
+        </button>
+        <button type="button" id="order-detail-feedback-link" class="btn-secondary">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+          Copy Feedback Link
         </button>
         <button type="button" id="order-detail-refund" class="btn-secondary" style="color:var(--brand-dark); font-weight:700;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
@@ -2272,6 +2036,10 @@
     <div id="ticket-detail-content" class="admin-modal-body"></div>
     <div class="admin-actions">
       <button type="button" id="ticket-mark-resolved" class="btn-secondary">Mark resolved</button>
+      <button type="button" id="ticket-save-draft" class="btn-secondary" title="Save reply as draft — resume it next time you open this ticket (Ctrl+S)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save Draft
+      </button>
       <button type="button" id="ticket-open-gmail" class="btn-primary">Open reply in Gmail</button>
       <button type="button" id="ticket-detail-done" class="btn-secondary">Done</button>
     </div>
@@ -2306,9 +2074,9 @@
       <button type="button" class="btn-secondary" id="ticket-image-revert">Revert to original</button>
     </div>
     <div class="ticket-image-stage" id="ticket-image-stage">
-      <button type="button" class="ticket-image-stage-arrow ticket-image-stage-prev" id="ticket-image-stage-prev" aria-label="Previous image">‹</button>
+      <button type="button" class="ticket-image-stage-arrow stage-prev" id="ticket-image-stage-prev" aria-label="Previous image">‹</button>
       <canvas id="ticket-image-canvas" aria-label="Image annotation canvas"></canvas>
-      <button type="button" class="ticket-image-stage-arrow ticket-image-stage-next" id="ticket-image-stage-next" aria-label="Next image">›</button>
+      <button type="button" class="ticket-image-stage-arrow stage-next" id="ticket-image-stage-next" aria-label="Next image">›</button>
       <div id="ticket-image-loading" class="ticket-image-loading" hidden>Loading image…</div>
     </div>
     <div class="ticket-image-footer">
@@ -2317,28 +2085,23 @@
     </div>
   </dialog>
 
-  <!-- Admin Photo Lightbox Dialog (for final product photos & media viewing) -->
-  <dialog id="admin-photo-lightbox" class="admin-dialog admin-photo-lightbox" aria-label="Photo viewer">
-    <div class="admin-lightbox-header">
-      <div class="admin-lightbox-info">
-        <span id="admin-lightbox-title" class="admin-lightbox-title">Photo</span>
-        <span id="admin-lightbox-counter" class="admin-lightbox-counter"></span>
+  <!-- Admin Photo Lightbox Dialog -->
+  <dialog id="admin-photo-lightbox" class="admin-dialog admin-photo-lightbox" aria-labelledby="admin-lightbox-title">
+    <div class="admin-dialog-head">
+      <div>
+        <p class="eyebrow" id="admin-lightbox-eyebrow">Product Photo</p>
+        <h2 id="admin-lightbox-title">Photo Preview</h2>
       </div>
-      <div class="admin-lightbox-actions">
-        <a id="admin-lightbox-external" class="btn-secondary admin-lightbox-external" href="#" target="_blank" rel="noopener noreferrer" title="Open full resolution in new tab">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-          <span>Open Full</span>
-        </a>
-        <button type="button" id="admin-lightbox-close" class="admin-lightbox-close" aria-label="Close photo viewer">✕</button>
-      </div>
+      <button type="button" id="admin-lightbox-close" aria-label="Close photo preview">✕</button>
     </div>
-    <div class="admin-lightbox-body" id="admin-lightbox-body">
-      <button type="button" class="admin-lightbox-arrow admin-lightbox-prev" id="admin-lightbox-prev" aria-label="Previous image">‹</button>
-      <div class="admin-lightbox-media-wrap">
-        <img id="admin-lightbox-img" class="admin-lightbox-img" src="" alt="Photo" />
-        <div id="admin-lightbox-loading" class="admin-lightbox-loading" hidden>Loading image…</div>
-      </div>
-      <button type="button" class="admin-lightbox-arrow admin-lightbox-next" id="admin-lightbox-next" aria-label="Next image">›</button>
+    <div class="admin-photo-lightbox-stage">
+      <button type="button" class="admin-lightbox-arrow arrow-prev" id="admin-lightbox-prev" aria-label="Previous photo">‹</button>
+      <img id="admin-lightbox-img" src="" alt="Product Photo" />
+      <button type="button" class="admin-lightbox-arrow arrow-next" id="admin-lightbox-next" aria-label="Next photo">›</button>
+    </div>
+    <div class="admin-photo-lightbox-foot">
+      <span id="admin-lightbox-caption"></span>
+      <span id="admin-lightbox-counter"></span>
     </div>
   </dialog>
 
@@ -2355,62 +2118,68 @@
     <div class="admin-modal-body">
       <p class="admin-helper" style="margin:0 0 12px; color:var(--text-2); font-size:0.86rem;">Enter an order ID to auto-fill the customer's details and pick the affected products, or fill in the details manually.</p>
 
-      <div class="admin-field-grid">
-        <div class="admin-field" style="grid-column:1 / -1;">
-          <div class="admin-field-label"><label for="tc-order">Order ID (optional)</label></div>
-          <input id="tc-order" list="tc-order-options" placeholder="e.g. #123456" autocomplete="off" />
-          <datalist id="tc-order-options"></datalist>
-          <span id="tc-order-hint" class="admin-field-help" style="font-size:0.74rem; color:var(--text-3);"></span>
-        </div>
-        <div class="admin-field">
-          <div class="admin-field-label"><label for="tc-name">Customer name</label></div>
-          <input id="tc-name" placeholder="Customer name" autocomplete="off" />
-        </div>
-        <div class="admin-field">
-          <div class="admin-field-label"><label for="tc-email">Customer email *</label></div>
-          <input id="tc-email" type="email" placeholder="customer@example.com" autocomplete="off" />
-        </div>
-        <div class="admin-field">
-          <div class="admin-field-label"><label for="tc-phone">Phone</label></div>
-          <input id="tc-phone" type="tel" placeholder="Phone number" autocomplete="off" />
-        </div>
-        <div class="admin-field">
-          <div class="admin-field-label"><label for="tc-address">Address</label></div>
-          <input id="tc-address" placeholder="Delivery / pickup address" autocomplete="off" />
-        </div>
-      </div>
+      <div class="ticket-create-layout">
+        <div class="ticket-create-col">
+          <div class="admin-field-grid">
+            <div class="admin-field" style="grid-column:1 / -1;">
+              <div class="admin-field-label"><label for="tc-order">Order ID (optional)</label></div>
+              <input id="tc-order" list="tc-order-options" placeholder="e.g. #123456" autocomplete="off" />
+              <datalist id="tc-order-options"></datalist>
+              <span id="tc-order-hint" class="admin-field-help" style="font-size:0.74rem; color:var(--text-3);"></span>
+            </div>
+            <div class="admin-field">
+              <div class="admin-field-label"><label for="tc-name">Customer name</label></div>
+              <input id="tc-name" placeholder="Customer name" autocomplete="off" />
+            </div>
+            <div class="admin-field">
+              <div class="admin-field-label"><label for="tc-email">Customer email *</label></div>
+              <input id="tc-email" type="email" placeholder="customer@example.com" autocomplete="off" />
+            </div>
+            <div class="admin-field">
+              <div class="admin-field-label"><label for="tc-phone">Phone</label></div>
+              <input id="tc-phone" type="tel" placeholder="Phone number" autocomplete="off" />
+            </div>
+            <div class="admin-field">
+              <div class="admin-field-label"><label for="tc-address">Address</label></div>
+              <input id="tc-address" placeholder="Delivery / pickup address" autocomplete="off" />
+            </div>
+          </div>
 
-      <div id="tc-products-wrap" class="admin-detail-section" style="margin-top:12px;" hidden>
-        <h3>Products affected</h3>
-        <div id="tc-products" class="ticket-create-products"></div>
-      </div>
+          <div id="tc-products-wrap" class="admin-detail-section" hidden>
+            <h3>Products affected</h3>
+            <div id="tc-products" class="ticket-create-products"></div>
+          </div>
 
-      <div class="admin-field" style="margin-top:12px;">
-        <div class="admin-field-label"><label for="tc-product-extra">Other product (optional)</label></div>
-        <input id="tc-product-extra" placeholder="Product name, if not part of an order" autocomplete="off" />
-      </div>
-
-      <div class="admin-field" style="margin-top:12px;">
-        <div class="admin-field-label"><label for="tc-issue">Issue / description *</label></div>
-        <textarea id="tc-issue" style="min-height:110px;" placeholder="Describe the customer's issue (e.g. reported by phone / WhatsApp / Instagram)…"></textarea>
-      </div>
-
-      <label class="ticket-create-check">
-        <input type="checkbox" id="tc-send-email" checked />
-        <span>Pre-fill a confirmation reply with the ticket ID (send it from Gmail on the next screen)</span>
-      </label>
-
-      <div class="admin-field" style="margin-top:12px;">
-        <div class="admin-field-label"><label for="tc-media">Photos &amp; videos (optional)</label></div>
-        <div id="tc-media-dropzone" class="ticket-media-dropzone">
-          <span class="ticket-media-upload-icon" aria-hidden="true">＋</span>
-          <strong>Drop photos or videos here</strong>
-          <span>or</span>
-          <label class="btn-secondary ticket-media-browse" for="tc-media">Choose files</label>
-          <input id="tc-media" type="file" accept="image/*,video/*" multiple class="ticket-media-input" aria-describedby="tc-media-help" />
+          <div class="admin-field">
+            <div class="admin-field-label"><label for="tc-product-extra">Other product (optional)</label></div>
+            <input id="tc-product-extra" placeholder="Product name, if not part of an order" autocomplete="off" />
+          </div>
         </div>
-        <span id="tc-media-help" class="admin-field-help">JPG, PNG, GIF, MP4 and more · Up to 25 MB each · Stored securely in ImageKit</span>
-        <div id="tc-media-preview" class="ticket-media-selection" aria-live="polite"></div>
+
+        <div class="ticket-create-col">
+          <div class="admin-field">
+            <div class="admin-field-label"><label for="tc-issue">Issue / description *</label></div>
+            <textarea id="tc-issue" style="min-height:96px;" placeholder="Describe the customer's issue (e.g. reported by phone / WhatsApp / Instagram)…"></textarea>
+          </div>
+
+          <div class="admin-field">
+            <div class="admin-field-label"><label for="tc-media">Photos &amp; videos (optional)</label></div>
+            <div id="tc-media-dropzone" class="ticket-media-dropzone">
+              <span class="ticket-media-upload-icon" aria-hidden="true">＋</span>
+              <strong>Drop photos or videos here</strong>
+              <span>or</span>
+              <label class="btn-secondary ticket-media-browse" for="tc-media">Choose files</label>
+              <input id="tc-media" type="file" accept="image/*,video/*" multiple class="ticket-media-input" aria-describedby="tc-media-help" />
+            </div>
+            <span id="tc-media-help" class="admin-field-help">JPG, PNG, GIF, MP4 and more · Up to 25 MB each · Stored securely in ImageKit</span>
+            <div id="tc-media-preview" class="ticket-media-selection" aria-live="polite"></div>
+          </div>
+
+          <label class="ticket-create-check">
+            <input type="checkbox" id="tc-send-email" checked />
+            <span>Pre-fill a confirmation reply with the ticket ID (send it from Gmail on the next screen)</span>
+          </label>
+        </div>
       </div>
 
       <p id="tc-error" class="admin-status" role="alert"></p>
@@ -2418,6 +2187,10 @@
 
     <div class="admin-actions">
       <button type="button" id="ticket-create-cancel" class="btn-secondary">Cancel</button>
+      <button type="button" id="ticket-create-draft" class="btn-secondary" title="Save form as draft — fields will be restored next time (Ctrl+S)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save Draft
+      </button>
       <button type="button" id="ticket-create-save" class="btn-primary">Create Ticket</button>
     </div>
   </dialog>
@@ -2636,6 +2409,21 @@
     </div>
   </dialog>
 
+  <!-- Quick Jump / Command Palette -->
+  <dialog id="admin-command-palette" class="admin-cmd-dialog" aria-label="Quick jump and search">
+    <div class="admin-cmd-head">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input id="admin-cmd-input" type="search" autocomplete="off" spellcheck="false" placeholder="Jump to section, action, or search orders by ID / customer…" aria-label="Quick jump search" />
+      <kbd class="admin-kbd">Esc</kbd>
+    </div>
+    <div id="admin-cmd-results" class="admin-cmd-results" role="listbox" aria-label="Quick jump results"></div>
+    <div class="admin-cmd-foot">
+      <span><kbd class="admin-kbd">↑↓</kbd> Navigate</span>
+      <span><kbd class="admin-kbd">Enter</kbd> Open</span>
+      <span><kbd class="admin-kbd">/</kbd> or <kbd class="admin-kbd">Ctrl K</kbd> Quick Jump</span>
+    </div>
+  </dialog>
+
   <!-- Toast Notification Container -->
   <div id="admin-toast-container" class="admin-toast-container"></div>
 
@@ -2763,7 +2551,7 @@
         wallets:   { title: 'Wallets & Refunds',  sub: 'Search client wallets, credit refunds, issue goodwill points & audit logs' },
         products:  { title: 'Products Catalog',  sub: 'Browse, manage & export your product catalog PDF' },
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
-        calculator:{ title: '3D Print Rate Calculator', sub: 'Manufacturing cost estimation, depreciation & pricing quotation' },
+        batchprint:{ title: 'Batch Order Print & Packer', sub: 'Enter order IDs, select paper size, auto-pack sheets & print shipping labels or invoices' },
       };
 
       const sectionFromURL = () => {
@@ -2822,7 +2610,163 @@
     })();
   </script>
 
-  <script src="rate-calculator.js"></script>
+  <!-- Quick Jump / Command Palette -->
+  <script>
+    (function () {
+      // Quick Jump / Command Palette (Ctrl+K or /)
+      const cmdDlg = document.getElementById('admin-command-palette');
+      const cmdInput = document.getElementById('admin-cmd-input');
+      const cmdResults = document.getElementById('admin-cmd-results');
+      const cmdBtn = document.getElementById('topbar-command-btn');
+
+      if (cmdDlg && cmdInput && cmdResults) {
+        const COMMANDS = [
+          { group: 'Sections', label: 'Dashboard', hint: 'Overview & recent activity', run: () => navigateTo('dashboard') },
+          { group: 'Sections', label: 'All Orders', hint: 'Search, filter & update orders', run: () => navigateTo('orders') },
+          { group: 'Sections', label: 'Needs Attention', hint: 'Overdue or missing details', run: () => navigateTo('attention') },
+          { group: 'Sections', label: 'Batch Order Print', hint: 'Labels, invoices & packing slips', run: () => navigateTo('batchprint') },
+          { group: 'Sections', label: 'Support Tickets', hint: 'Customer issues & Gmail replies', run: () => navigateTo('tickets') },
+          { group: 'Sections', label: 'Customer Feedback', hint: 'Post-purchase ratings & reviews', run: () => navigateTo('feedback') },
+          { group: 'Sections', label: 'Wallets & Refunds', hint: 'Balances, refunds & reward points', run: () => navigateTo('wallets') },
+          { group: 'Sections', label: 'Sales Analytics', hint: 'Revenue, volume & status charts', run: () => navigateTo('analytics') },
+          { group: 'Sections', label: 'Products Catalog', hint: 'Manage products & export PDF', run: () => navigateTo('products') },
+          { group: 'Sections', label: 'Data Explorer', hint: 'Browse Firestore collections', run: () => navigateTo('explorer') },
+          { group: 'Quick Actions', label: 'New Order', hint: 'Create a customer order', run: () => document.getElementById('create-order')?.click() },
+          { group: 'Quick Actions', label: 'New Product', hint: 'Add a product to catalog', run: () => document.getElementById('create-product')?.click() },
+          { group: 'Quick Actions', label: 'Create Support Ticket', hint: 'Raise a ticket for a customer', run: () => { navigateTo('tickets'); document.getElementById('create-ticket-btn')?.click(); } },
+          { group: 'Quick Actions', label: 'Refresh Orders', hint: 'Reload latest orders from Firestore', run: () => document.getElementById('refresh-orders')?.click() },
+          { group: 'Quick Actions', label: 'Export Orders CSV', hint: 'Download filtered orders spreadsheet', run: () => document.getElementById('export-orders')?.click() },
+          { group: 'Quick Actions', label: 'Open Live Store', hint: 'View storefront in new tab', run: () => window.open('index.html', '_blank') },
+        ];
+
+        let activeIdx = 0;
+        let currentItems = [];
+
+        const getOrderMatches = (q) => {
+          if (!q || q.length < 2) return [];
+          const docs = Array.isArray(window.orderDocuments) ? window.orderDocuments : [];
+          const matches = [];
+          for (let i = 0; i < docs.length && matches.length < 6; i++) {
+            const doc = docs[i];
+            const d = doc?.data || doc || {};
+            const id = String(doc?.id || d.orderId || '');
+            const name = String(d.customerName || d.name || '');
+            const email = String(d.customerEmail || d.email || '');
+            const phone = String(d.phone || d.customerPhone || '');
+            const hay = `${id} ${name} ${email} ${phone}`.toLowerCase();
+            if (hay.includes(q)) {
+              matches.push({
+                group: 'Orders',
+                label: `${id.startsWith('#') ? id : '#' + id}${name ? ' · ' + name : ''}`,
+                hint: [d.status || 'Order', email || phone].filter(Boolean).join(' · '),
+                run: () => {
+                  navigateTo('orders');
+                  const searchEl = document.getElementById('order-search');
+                  if (searchEl) {
+                    searchEl.value = id;
+                    searchEl.dispatchEvent(new Event('input', { bubbles: true }));
+                  }
+                }
+              });
+            }
+          }
+          return matches;
+        };
+
+        const renderCmdResults = () => {
+          const q = cmdInput.value.trim().toLowerCase();
+          const base = q
+            ? COMMANDS.filter(c => `${c.group} ${c.label} ${c.hint}`.toLowerCase().includes(q))
+            : COMMANDS;
+          const orders = getOrderMatches(q);
+          currentItems = [...orders, ...base];
+          activeIdx = 0;
+
+          if (!currentItems.length) {
+            cmdResults.innerHTML = `<div class="admin-cmd-empty">No matching sections, actions, or orders found.</div>`;
+            return;
+          }
+
+          let html = '';
+          let lastGroup = '';
+          currentItems.forEach((item, idx) => {
+            if (item.group !== lastGroup) {
+              lastGroup = item.group;
+              html += `<div class="admin-cmd-group">${item.group}</div>`;
+            }
+            html += `<button type="button" class="admin-cmd-item${idx === 0 ? ' active' : ''}" data-cmd-idx="${idx}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}">
+              <span class="admin-cmd-item-label">${item.label.replace(/</g, '&lt;')}</span>
+              <span class="admin-cmd-item-hint">${item.hint.replace(/</g, '&lt;')}</span>
+            </button>`;
+          });
+          cmdResults.innerHTML = html;
+        };
+
+        const setActiveCmd = (idx) => {
+          if (!currentItems.length) return;
+          activeIdx = (idx + currentItems.length) % currentItems.length;
+          cmdResults.querySelectorAll('.admin-cmd-item').forEach((el, i) => {
+            const on = i === activeIdx;
+            el.classList.toggle('active', on);
+            el.setAttribute('aria-selected', on ? 'true' : 'false');
+            if (on) el.scrollIntoView({ block: 'nearest' });
+          });
+        };
+
+        const openCmd = () => {
+          cmdInput.value = '';
+          renderCmdResults();
+          if (!cmdDlg.open) cmdDlg.showModal();
+          requestAnimationFrame(() => cmdInput.focus());
+        };
+
+        cmdBtn?.addEventListener('click', openCmd);
+        cmdInput.addEventListener('input', renderCmdResults);
+
+        cmdResults.addEventListener('click', (e) => {
+          const btn = e.target.closest('.admin-cmd-item');
+          if (!btn) return;
+          const item = currentItems[Number(btn.dataset.cmdIdx)];
+          if (item) {
+            cmdDlg.close();
+            item.run();
+          }
+        });
+
+        cmdInput.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setActiveCmd(activeIdx + 1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveCmd(activeIdx - 1); }
+          else if (e.key === 'Enter' && currentItems[activeIdx]) {
+            e.preventDefault();
+            const item = currentItems[activeIdx];
+            cmdDlg.close();
+            item.run();
+          }
+        });
+
+        cmdDlg.addEventListener('click', (e) => {
+          const rect = cmdDlg.getBoundingClientRect();
+          if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+            cmdDlg.close();
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          const shellVisible = !document.getElementById('admin-shell')?.hidden;
+          if (!shellVisible) return;
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            cmdDlg.open ? cmdDlg.close() : openCmd();
+          } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && !document.querySelector('dialog[open]')) {
+            e.preventDefault();
+            openCmd();
+          }
+        });
+      }
+    })();
+  </script>
+
+  <script src="batch-order-print.js"></script>
   <script src="rich-text.js"></script>
   <script src="admin.js"></script>
 
