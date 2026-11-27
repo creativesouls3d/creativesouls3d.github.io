@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   function initQuickStatusFilters() {
     const filterWrap = byId("orders-quick-filters");
     if (!filterWrap) return;
@@ -264,6 +264,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       renderProductMedia();
     }
     byId("product-media-builder").hidden = !isProduct;
+    byId("product-scad-builder").hidden = !isProduct;
+    if (isProduct) initScadBuilder(data);
     if (isOrder) {
       const orderDateVal = parseOrderDate(data?.timestamp || data?.createdAt || data?.created_at || data?.date || editorModel.timestamp) || new Date();
       editorModel.timestamp = { __firestoreType: "timestamp", value: orderDateVal.toISOString() };
@@ -660,6 +662,49 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (typeof showAdminToast === "function") showAdminToast("Image removed.", "info");
   }
 
+  function convertGalleryItemToPngInBackground(item) {
+    if (!item || !canConvertImagesToPng()) return null;
+    const task = (async () => {
+      try {
+        let pngFile;
+        if (item.type === "file" && item.file) {
+          pngFile = await convertImageBlobToPngFile(item.file, item.name || item.file.name);
+        } else if (item.type === "url" && item.url) {
+          pngFile = await convertImageUrlToPngFile(item.url, item.name);
+        } else {
+          return;
+        }
+        validateProductMedia([pngFile]);
+        if (!productImageItems.includes(item)) return;
+        const oldPreview = item.type === "file" ? item.previewUrl : "";
+        let newPreview = oldPreview;
+        if (pngFile !== item.file && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+          try { newPreview = URL.createObjectURL(pngFile); } catch (_) {}
+          if (oldPreview && oldPreview !== newPreview) {
+            try { URL.revokeObjectURL(oldPreview); } catch (_) {}
+          }
+        }
+        item.type = "file";
+        item.file = pngFile;
+        item.previewUrl = newPreview || item.previewUrl;
+        item.name = pngFile.name || toPngFileName(item.name);
+        item.size = pngFile.size || item.size;
+        item.needsPngConversion = false;
+        delete item.url;
+        syncProductImageUrls();
+        renderProductMedia();
+      } catch (err) {
+        if (typeof showAdminToast === "function") {
+          showAdminToast(err?.message || "Could not convert image to PNG.", "error");
+        }
+      } finally {
+        delete item.conversionPromise;
+      }
+    })();
+    item.conversionPromise = task;
+    return task;
+  }
+
   function addProductImageFiles(files) {
     const fileList = [...(files || [])];
     if (!fileList.length) return;
@@ -673,25 +718,34 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (typeof productImageItems === "undefined" || !Array.isArray(productImageItems)) {
       productImageItems = [];
     }
+    const addedItems = [];
     fileList.forEach(file => {
       let previewUrl = "";
       if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
         try { previewUrl = URL.createObjectURL(file); } catch (_) {}
       }
-      productImageItems.push({
+      const item = {
         id: "file_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
         type: "file",
         file,
         previewUrl,
         name: file.name,
         size: file.size
-      });
+      };
+      productImageItems.push(item);
+      addedItems.push(item);
     });
     const input = typeof byId === "function" ? byId("product-image-files") : null;
     if (input) input.value = "";
     syncProductImageUrls();
     renderProductMedia();
-    if (typeof showAdminToast === "function") {
+    const needsConvert = addedItems.filter(it => String(it.file?.type || "").toLowerCase() !== "image/png" || !/\.png$/i.test(it.name || ""));
+    if (needsConvert.length && canConvertImagesToPng()) {
+      needsConvert.forEach(it => convertGalleryItemToPngInBackground(it));
+      if (typeof showAdminToast === "function") {
+        showAdminToast(`${fileList.length} image${fileList.length === 1 ? "" : "s"} added and converting to PNG…`, "info");
+      }
+    } else if (typeof showAdminToast === "function") {
       showAdminToast(`${fileList.length} image${fileList.length === 1 ? "" : "s"} added.`, "success");
     }
   }
@@ -712,17 +766,24 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (typeof showAdminToast === "function") showAdminToast("That image is already in this product gallery.", "info");
       return;
     }
-    productImageItems.push({
+    const item = {
       id: "url_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
       type: "url",
       url: trimmed,
       previewUrl: trimmed,
       name: (trimmed.split("/").pop() || "Custom URL Image").split("?")[0],
-      size: 0
-    });
+      size: 0,
+      needsPngConversion: true
+    };
+    productImageItems.push(item);
     syncProductImageUrls();
     renderProductMedia();
-    if (typeof showAdminToast === "function") showAdminToast("Image URL added.", "success");
+    if (canConvertImagesToPng()) {
+      convertGalleryItemToPngInBackground(item);
+      if (typeof showAdminToast === "function") showAdminToast("Image URL added and converting to PNG…", "info");
+    } else if (typeof showAdminToast === "function") {
+      showAdminToast("Image URL added.", "success");
+    }
   }
 
   function renderProductGifPreview() {
@@ -782,11 +843,15 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   let imageEditorOffset = { x: 0, y: 0 };
   let imageEditorOrientedDim = { width: 0, height: 0 };
 
-  function openProductImageEditor(index) {
+  async function openProductImageEditor(index) {
     if (typeof productImageItems === "undefined" || !productImageItems[index]) return;
     const loadToken = ++imageEditorLoadToken;
     activeEditingImageIndex = index;
     const item = productImageItems[index];
+    if (item.conversionPromise) {
+      try { await item.conversionPromise; } catch (_) {}
+      if (loadToken !== imageEditorLoadToken || productImageItems[index] !== item) return;
+    }
 
     imageEditorState = {
       rotation: 0,
@@ -827,16 +892,35 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       });
     };
 
+    if (item.type === "file" && item.file && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      try {
+        const loaded = await loadImageElementFromBlob(item.file);
+        showLoadedImage(loaded);
+        return;
+      } catch (_) {}
+    }
+
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (!/^blob:|^data:/i.test(item.previewUrl || item.url || "")) {
+      img.crossOrigin = "anonymous";
+    }
     img.onload = () => showLoadedImage(img);
-    img.onerror = () => {
+    img.onerror = async () => {
+      const sourceUrl = item.previewUrl || item.url;
+      if (sourceUrl && /^https?:\/\//i.test(sourceUrl) && typeof fetchImageUrlAsBlob === "function") {
+        try {
+          const blob = await fetchImageUrlAsBlob(sourceUrl);
+          const loaded = await loadImageElementFromBlob(blob);
+          showLoadedImage(loaded);
+          return;
+        } catch (_) {}
+      }
       const fallbackImg = new Image();
       fallbackImg.onload = () => showLoadedImage(fallbackImg);
       fallbackImg.onerror = () => {
         if (typeof showAdminToast === "function") showAdminToast("Unable to load picture for editing.", "error");
       };
-      fallbackImg.src = item.previewUrl || item.url;
+      fallbackImg.src = sourceUrl;
     };
     img.src = item.previewUrl || item.url;
   }
@@ -1007,10 +1091,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           if (!blob) throw new Error("The browser could not process this image.");
           if (applyToken !== imageEditorLoadToken) return;
           if (productImageItems[editingIndex] !== item) throw new Error("This gallery image changed while it was being edited. Reopen the editor and try again.");
-          const rawName = item.name || "product-image.jpg";
+          const rawName = item.name || "product-image.png";
           const cleanBase = rawName.replace(/\.[^/.]+$/, "").replace(/-edited(-\d+)?$/, "");
-          const newFileName = `${cleanBase}-edited.jpg`;
-          const editedFile = new File([blob], newFileName, { type: "image/jpeg" });
+          const newFileName = `${cleanBase}-edited.png`;
+          const editedFile = new File([blob], newFileName, { type: "image/png" });
           const previewUrl = typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
             ? URL.createObjectURL(blob)
             : "";
@@ -1038,7 +1122,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         } finally {
           if (applyButton) applyButton.disabled = false;
         }
-      }, "image/jpeg", 0.92);
+      }, "image/png");
     } catch (error) {
       if (applyButton) applyButton.disabled = false;
       if (typeof showAdminToast === "function") showAdminToast("This image cannot be edited because its host does not allow image processing.", "error");
@@ -1048,11 +1132,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   function applyProductImageEdit(index, newFileOrBlob, newName) {
     if (typeof productImageItems === "undefined" || !productImageItems[index]) return;
     const item = productImageItems[index];
-    const fileName = newName || (newFileOrBlob.name ? newFileOrBlob.name : `${item.name || "product"}-edited.jpg`);
+    const fileName = newName || (newFileOrBlob.name ? newFileOrBlob.name : `${item.name || "product"}-edited.png`);
     const file = (typeof File !== "undefined" && newFileOrBlob instanceof File)
       ? newFileOrBlob
       : (typeof File !== "undefined"
-          ? new File([newFileOrBlob], fileName, { type: newFileOrBlob.type || "image/jpeg" })
+          ? new File([newFileOrBlob], fileName, { type: newFileOrBlob.type || "image/png" })
           : Object.assign(newFileOrBlob, { name: fileName }));
 
     const previewUrl = typeof URL !== "undefined" && typeof URL.createObjectURL === "function"
@@ -1168,6 +1252,122 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     cropBox.addEventListener("pointerdown", onPointerDown);
   }
 
+  function toPngFileName(name) {
+    const raw = String(name || "product-image").split("?")[0].trim() || "product-image";
+    const base = raw.replace(/\.[^/.]+$/, "") || "product-image";
+    return `${base}.png`;
+  }
+
+  function canConvertImagesToPng() {
+    return (
+      typeof document !== "undefined" &&
+      typeof document.createElement === "function" &&
+      typeof Image !== "undefined" &&
+      typeof URL !== "undefined" &&
+      typeof URL.createObjectURL === "function"
+    );
+  }
+
+  function loadImageElementFromBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+        resolve(img);
+      };
+      img.onerror = () => {
+        try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+        reject(new Error("Could not decode this image."));
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  async function convertImageBlobToPngFile(blob, originalName = "product-image.png") {
+    if (!blob) throw new Error("No image data to convert.");
+    const pngName = toPngFileName(originalName || blob.name || "product-image.png");
+    if (String(blob.type || "").toLowerCase() === "image/png") {
+      if (typeof File !== "undefined" && blob instanceof File && /\.png$/i.test(blob.name || "")) {
+        return blob;
+      }
+      return typeof File !== "undefined"
+        ? new File([blob], pngName, { type: "image/png" })
+        : Object.assign(blob, { name: pngName, type: "image/png" });
+    }
+    if (!canConvertImagesToPng()) {
+      return blob;
+    }
+    const img = await loadImageElementFromBlob(blob);
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (!width || !height) {
+      throw new Error(`${originalName || "Image"} has invalid dimensions.`);
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("Could not initialize image converter canvas.");
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+    const pngBlob = await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        result => (result ? resolve(result) : reject(new Error("Could not encode image as PNG."))),
+        "image/png"
+      );
+    });
+    return typeof File !== "undefined"
+      ? new File([pngBlob], pngName, { type: "image/png" })
+      : Object.assign(pngBlob, { name: pngName, type: "image/png" });
+  }
+
+  async function fetchImageUrlAsBlob(url) {
+    if (typeof fetch !== "function") {
+      throw new Error("Image link conversion is not supported in this environment.");
+    }
+    let directError = null;
+    try {
+      const directResponse = await fetch(url, { mode: "cors", cache: "no-store" });
+      if (directResponse.ok) {
+        const blob = await directResponse.blob();
+        if (!blob.type || blob.type.startsWith("image/") || blob.type === "application/octet-stream") {
+          return blob;
+        }
+        directError = new Error("The link did not return an image.");
+      } else {
+        directError = new Error(`Image link returned HTTP ${directResponse.status}.`);
+      }
+    } catch (err) {
+      directError = err;
+    }
+
+    const workerUrl = typeof window !== "undefined" ? window.PRODUCT_MARKETING_WORKER_URL : "";
+    const user = (typeof auth !== "undefined" && auth?.currentUser) || (typeof firebase !== "undefined" && firebase.auth?.().currentUser);
+    if (workerUrl && user && typeof user.getIdToken === "function") {
+      const idToken = await user.getIdToken();
+      const proxyResponse = await fetch(`${workerUrl}/fetch-image`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+        body: JSON.stringify({ url })
+      });
+      if (!proxyResponse.ok) {
+        const payload = await proxyResponse.json().catch(() => ({}));
+        throw new Error(payload.error || `Could not fetch image from link (HTTP ${proxyResponse.status}).`);
+      }
+      return await proxyResponse.blob();
+    }
+
+    throw new Error(directError?.message || "Could not fetch image from link. The host may block direct access (CORS).");
+  }
+
+  async function convertImageUrlToPngFile(url, originalName) {
+    const blob = await fetchImageUrlAsBlob(url);
+    const fallbackName = (String(url || "").split("/").pop() || "product-image").split("?")[0] || "product-image";
+    return convertImageBlobToPngFile(blob, originalName || fallbackName);
+  }
+
   function validateProductMedia(files, gif = false) {
     for (const file of files) {
       if (gif ? file.type !== "image/gif" : !file.type.startsWith("image/")) throw new Error(`${file.name}: choose ${gif ? "a GIF" : "an image"} file.`);
@@ -1232,20 +1432,43 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     };
 
     const finalUrls = [];
-    const filesToUpload = productImageItems.filter(item => item && item.type === "file");
+    const itemsToUpload = productImageItems.filter(
+      item => item && (item.type === "file" || (item.type === "url" && item.needsPngConversion && canConvertImagesToPng()))
+    );
     let uploadCount = 0;
 
     for (let i = 0; i < productImageItems.length; i++) {
       const item = productImageItems[i];
       if (!item) continue;
+      if (item.conversionPromise) {
+        await item.conversionPromise;
+      }
       if (item.type === "url") {
-        if (item.url && String(item.url).trim()) finalUrls.push(String(item.url).trim());
+        const trimmedUrl = String(item.url || "").trim();
+        if (!trimmedUrl) continue;
+        if (item.needsPngConversion && canConvertImagesToPng()) {
+          uploadCount++;
+          if (button) button.textContent = `Converting & uploading image ${uploadCount} of ${itemsToUpload.length}…`;
+          const pngFile = await convertImageUrlToPngFile(trimmedUrl, item.name);
+          validateProductMedia([pngFile]);
+          const uploadedUrl = await upload(pngFile);
+          item.type = "url";
+          item.url = uploadedUrl;
+          item.name = pngFile.name;
+          item.needsPngConversion = false;
+          finalUrls.push(uploadedUrl);
+        } else {
+          finalUrls.push(trimmedUrl);
+        }
       } else if (item.type === "file") {
         uploadCount++;
-        if (button) button.textContent = `Uploading image ${uploadCount} of ${filesToUpload.length}…`;
-        const uploadedUrl = await upload(item.file);
+        if (button) button.textContent = `Converting & uploading image ${uploadCount} of ${itemsToUpload.length}…`;
+        const pngFile = await convertImageBlobToPngFile(item.file, item.name || item.file?.name);
+        validateProductMedia([pngFile]);
+        const uploadedUrl = await upload(pngFile);
         item.type = "url";
         item.url = uploadedUrl;
+        item.name = pngFile.name;
         finalUrls.push(uploadedUrl);
       }
     }
@@ -1984,7 +2207,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const isProduct = collection === "products";
     const variantKeys = new Set(["colourOptions", "colorOptions", "colours", "colors", "colourPrices", "colorPrices", "colour_prices", "color_prices", "pricesByColour", "pricesByColor", "sizes", "sizeOptions", "size_options", "availableSizes", "available_sizes", "sizePrices", "size_prices", "pricesBySize", "prices_by_size"]);
     const mediaKeys = new Set(["imageUrl", "image_url", "image", "gifUrl"]);
-    const entries = Object.entries(editorModel).filter(([key]) => !(isOrder && key === "items") && !(isProduct && (variantKeys.has(key) || mediaKeys.has(key))));
+    const scadKeys = new Set(["scadCode", "scadParams"]);
+    const entries = Object.entries(editorModel).filter(([key]) => !(isOrder && key === "items") && !(isProduct && (variantKeys.has(key) || mediaKeys.has(key) || scadKeys.has(key))));
     if (!isOrder && !isProduct) {
       entries.forEach(([key, value]) => fields.append(displayField(key, value)));
       return;
@@ -2103,6 +2327,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         data.stock = stock;
         data.productId = String(activeDocument.id);
         if (!advancedEditorUsed) applyProductVariants(data);
+        if (!advancedEditorUsed && typeof applyScadData === "function") applyScadData(data);
         saveButton.disabled = true;
         byId("product-image-files").disabled = true;
         byId("product-gif-file").disabled = true;
@@ -8867,4 +9092,179 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       status.textContent = "Not signed in.";
     }
   });
+
+  // ══════════════════════════════════════════════════════════════════
+  //  SCAD PARAMETRIC CUSTOMIZATION BUILDER
+  // ══════════════════════════════════════════════════════════════════
+  let scadParamsDraft = [];   // array of { varName, type, defaultVal, label, hint, enabled }
+
+  /**
+   * Parse OpenSCAD source and return extracted variable definitions.
+   * Handles:
+   *   varName = value;        (number, bool, string)
+   *   varName = value; // Comment used as default label
+   */
+  function parseScadVariables(src) {
+    const results = [];
+    const seen = new Set();
+    const stripped = src.replace(/\/\*[\s\S]*?\*\//g, '');
+    const lines = stripped.split(/\r?\n/);
+    const VAR_RE = /^\s*([A-Za-z_]\w*)\s*=\s*(.+?)(?:;)?\s*(?:\/\/\s*(.*))?$/;
+    const SKIP_KEYWORDS = new Set([
+      'if','else','for','let','module','function','use','include','echo','assert',
+      'translate','rotate','scale','mirror','color','sphere','cube','cylinder',
+      'polyhedron','polygon','circle','square','linear_extrude','rotate_extrude',
+      'hull','minkowski','union','difference','intersection','offset','projection',
+      'import','surface','text','resize','render'
+    ]);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('//') || line.startsWith('#')) continue;
+      const m = VAR_RE.exec(line);
+      if (!m) continue;
+      const [, varName, rawValue, inlineComment] = m;
+      if (SKIP_KEYWORDS.has(varName)) continue;
+      if (seen.has(varName)) continue;
+      seen.add(varName);
+      const val = rawValue.trim().replace(/;$/, '').trim();
+      let type = 'text', defaultVal = val;
+      if (/^(true|false)$/i.test(val)) { type = 'boolean'; defaultVal = val.toLowerCase(); }
+      else if (/^-?\d+(\.\d+)?$/.test(val)) { type = 'number'; defaultVal = val; }
+      else if (/^"([^"]*)"$/.test(val)) { type = 'text'; defaultVal = val.slice(1, -1); }
+      else if (/^\[.*\]$/.test(val)) { type = 'array'; defaultVal = val; }
+      else { type = 'text'; defaultVal = val.replace(/^"|"$/g, ''); }
+      const autoLabel = varName.replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).trim();
+      results.push({ varName, type, defaultVal, label: autoLabel, hint: inlineComment ? inlineComment.trim() : '', enabled: false });
+    }
+    return results;
+  }
+
+  function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function renderScadVarsTable(params) {
+    const tbody = byId('scad-vars-tbody');
+    if (!tbody) return;
+    tbody.replaceChildren();
+    if (!params || !params.length) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td colspan="6" style="text-align:center;color:var(--text-3);padding:20px 16px;">No variables found. Make sure your SCAD has top-level assignments like <code>width = 50;</code></td>';
+      tbody.append(tr); return;
+    }
+    params.forEach((p, i) => {
+      const tr = document.createElement('tr');
+      tr.className = p.enabled ? 'scad-var-row enabled' : 'scad-var-row';
+      tr.dataset.index = String(i);
+      const hintCell = p.type === 'boolean' ? '<span class="scad-hint-note">Yes / No toggle</span>'
+        : p.type === 'array' ? '<span class="scad-hint-note">Vector value</span>'
+        : '<input type="text" class="scad-hint-input" data-idx="' + i + '" value="' + escHtml(p.hint) + '" placeholder="' + (p.type === 'number' ? 'e.g. 1–100 (mm)' : 'e.g. comma options') + '" />';
+      tr.innerHTML =
+        '<td class="col-enable"><label class="scad-toggle" title="' + (p.enabled ? 'Disable' : 'Enable') + ' for client"><input type="checkbox" class="scad-var-enabled" data-idx="' + i + '" ' + (p.enabled ? 'checked' : '') + '/><span class="scad-toggle-track"><span class="scad-toggle-thumb"></span></span></label></td>' +
+        '<td class="col-var"><code class="scad-var-name">' + escHtml(p.varName) + '</code></td>' +
+        '<td class="col-type"><span class="scad-type-badge scad-type-' + p.type + '">' + p.type + '</span></td>' +
+        '<td class="col-default"><span class="scad-default-val" title="' + escHtml(p.defaultVal) + '">' + (String(p.defaultVal).length > 20 ? String(p.defaultVal).slice(0,20) + '\u2026' : escHtml(p.defaultVal)) + '</span></td>' +
+        '<td class="col-label"><input type="text" class="scad-label-input" data-idx="' + i + '" value="' + escHtml(p.label) + '" placeholder="Client-facing label" /></td>' +
+        '<td class="col-hint">' + hintCell + '</td>';
+      tbody.append(tr);
+    });
+    tbody.querySelectorAll('.scad-var-enabled').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const idx = Number(cb.dataset.idx);
+        scadParamsDraft[idx].enabled = cb.checked;
+        const row = cb.closest('tr');
+        if (row) row.className = cb.checked ? 'scad-var-row enabled' : 'scad-var-row';
+        updateScadBadge();
+      });
+    });
+    tbody.querySelectorAll('.scad-label-input').forEach(inp => inp.addEventListener('input', () => { scadParamsDraft[Number(inp.dataset.idx)].label = inp.value; }));
+    tbody.querySelectorAll('.scad-hint-input').forEach(inp => inp.addEventListener('input', () => { scadParamsDraft[Number(inp.dataset.idx)].hint = inp.value; }));
+  }
+
+  function updateScadBadge() {
+    const badge = byId('scad-var-count-badge');
+    if (!badge) return;
+    const enabled = scadParamsDraft.filter(p => p.enabled).length;
+    const total = scadParamsDraft.length;
+    if (total === 0) { badge.hidden = true; return; }
+    badge.hidden = false;
+    badge.textContent = enabled > 0 ? (enabled + '/' + total + ' enabled') : (total + ' variable' + (total !== 1 ? 's' : ''));
+  }
+
+  function initScadBuilder(data) {
+    const codeEl = byId('product-scad-code');
+    const statusEl = byId('scad-parse-status');
+    const varsWrap = byId('product-scad-vars-wrap');
+    if (!codeEl) return;
+    const existingCode = String(data && data.scadCode ? data.scadCode : '');
+    codeEl.value = existingCode;
+    scadParamsDraft = [];
+    if (existingCode.trim() && Array.isArray(data && data.scadParams)) {
+      scadParamsDraft = data.scadParams.map(p => Object.assign({}, p));
+      if (varsWrap) varsWrap.hidden = false;
+      renderScadVarsTable(scadParamsDraft);
+      if (statusEl) statusEl.textContent = scadParamsDraft.length + ' variable' + (scadParamsDraft.length !== 1 ? 's' : '') + ' loaded from saved data.';
+    } else if (existingCode.trim()) {
+      scadParamsDraft = parseScadVariables(existingCode);
+      if (varsWrap) varsWrap.hidden = false;
+      renderScadVarsTable(scadParamsDraft);
+      if (statusEl) statusEl.textContent = scadParamsDraft.length + ' variable' + (scadParamsDraft.length !== 1 ? 's' : '') + ' extracted.';
+    } else {
+      if (varsWrap) varsWrap.hidden = true;
+      if (statusEl) statusEl.textContent = '';
+    }
+    updateScadBadge();
+  }
+
+  function applyScadData(data) {
+    const codeEl = byId('product-scad-code');
+    if (!codeEl) return;
+    const code = codeEl.value.trim();
+    if (code) { data.scadCode = code; data.scadParams = scadParamsDraft.map(p => Object.assign({}, p)); }
+    else { delete data.scadCode; delete data.scadParams; }
+  }
+
+  function mergeScadParse(src) {
+    const existingMap = new Map(scadParamsDraft.map(p => [p.varName, p]));
+    const freshParams = parseScadVariables(src);
+    return freshParams.map(p => { const ex = existingMap.get(p.varName); return ex ? Object.assign({}, p, { enabled: ex.enabled, label: ex.label || p.label, hint: ex.hint || p.hint }) : p; });
+  }
+
+  byId('scad-parse-btn') && byId('scad-parse-btn').addEventListener('click', () => {
+    const codeEl = byId('product-scad-code');
+    const statusEl = byId('scad-parse-status');
+    const varsWrap = byId('product-scad-vars-wrap');
+    if (!codeEl) return;
+    const src = codeEl.value.trim();
+    if (!src) { if (statusEl) statusEl.textContent = 'Paste your SCAD code first.'; return; }
+    scadParamsDraft = mergeScadParse(src);
+    if (varsWrap) varsWrap.hidden = false;
+    renderScadVarsTable(scadParamsDraft);
+    if (statusEl) statusEl.textContent = scadParamsDraft.length + ' variable' + (scadParamsDraft.length !== 1 ? 's' : '') + ' extracted.';
+    updateScadBadge();
+  });
+
+  byId('scad-clear-btn') && byId('scad-clear-btn').addEventListener('click', () => {
+    const codeEl = byId('product-scad-code'); const varsWrap = byId('product-scad-vars-wrap'); const statusEl = byId('scad-parse-status');
+    if (codeEl) codeEl.value = ''; scadParamsDraft = [];
+    if (varsWrap) varsWrap.hidden = true; if (statusEl) statusEl.textContent = ''; updateScadBadge();
+  });
+
+  byId('scad-enable-all-btn') && byId('scad-enable-all-btn').addEventListener('click', () => { scadParamsDraft.forEach(p => { p.enabled = true; }); renderScadVarsTable(scadParamsDraft); updateScadBadge(); });
+  byId('scad-disable-all-btn') && byId('scad-disable-all-btn').addEventListener('click', () => { scadParamsDraft.forEach(p => { p.enabled = false; }); renderScadVarsTable(scadParamsDraft); updateScadBadge(); });
+
+  let scadAutoParseTimer = null;
+  byId('product-scad-code') && byId('product-scad-code').addEventListener('input', () => {
+    clearTimeout(scadAutoParseTimer);
+    scadAutoParseTimer = setTimeout(() => {
+      const codeEl = byId('product-scad-code'); const statusEl = byId('scad-parse-status'); const varsWrap = byId('product-scad-vars-wrap');
+      if (!codeEl) return;
+      const src = codeEl.value.trim();
+      if (!src) { scadParamsDraft = []; if (varsWrap) varsWrap.hidden = true; if (statusEl) statusEl.textContent = ''; updateScadBadge(); return; }
+      scadParamsDraft = mergeScadParse(src);
+      if (varsWrap) varsWrap.hidden = false;
+      renderScadVarsTable(scadParamsDraft);
+      if (statusEl) statusEl.textContent = scadParamsDraft.length + ' variable' + (scadParamsDraft.length !== 1 ? 's' : '') + ' extracted.';
+      updateScadBadge();
+    }, 600);
+  });
+  // ── end SCAD builder ─────────────────────────────────────────────
 })();

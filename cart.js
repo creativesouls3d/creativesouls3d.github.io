@@ -1,5 +1,8 @@
 let cart = JSON.parse(localStorage.getItem("cart")) || [];
 let userData = null;
+let authReady = false;
+let checkoutLoadError = false;
+let qrCodeLoadPromise = null;
 let standardDeliveryCharge = 20;
 let fulfillmentType = localStorage.getItem("fulfillment_type") === "pickup" ? "pickup" : "delivery";
 let deliveryCharge = fulfillmentType === "pickup" ? 0 : standardDeliveryCharge;
@@ -35,6 +38,60 @@ function escapeHTML(value = "") {
   })[character]);
 }
 
+function decodeCartText(value = "") {
+  const decoder = document.createElement("textarea");
+  decoder.innerHTML = String(value);
+  return decoder.value;
+}
+
+function loadQrCodeLibrary() {
+  if (window.QRCode) return Promise.resolve(window.QRCode);
+  if (!qrCodeLoadPromise) {
+    qrCodeLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+      script.async = true;
+      script.onload = () => window.QRCode ? resolve(window.QRCode) : reject(new Error("QR library did not initialize."));
+      script.onerror = () => reject(new Error("Could not load the QR library."));
+      document.head.appendChild(script);
+    });
+  }
+  return qrCodeLoadPromise;
+}
+
+function getCartCustomizationText(item) {
+  return decodeCartText(item.customization || "")
+    .replace(/(?:^|\s*\|\s*)3D Custom:\s*[\s\S]*$/i, "")
+    .trim();
+}
+
+function renderScadCartSummary(values) {
+  if (!values || typeof values !== "object") return "";
+  const getValue = key => values[key] ?? values[Object.keys(values).find(name => name.toLowerCase() === key.toLowerCase())];
+  const textLines = [getValue("text_line_1"), getValue("text_line_2")]
+    .map(value => decodeCartText(String(value ?? "")).trim())
+    .filter(Boolean);
+  const customFontSelected = String(getValue("use_custom_font")).toLowerCase() === "true";
+  const fontValue = customFontSelected ? getValue("custom_font") : getValue("preset_font");
+  const font = fontValue == null ? "" : decodeCartText(String(fontValue)).trim().split(":")[0];
+  const twoColors = String(getValue("use_two_colors")).toLowerCase() === "true";
+  const colorValues = twoColors
+    ? [["Base", getValue("base_color")], ["Text", getValue("text_color")]]
+    : [["Color", getValue("single_color")]];
+  const colors = colorValues.filter(([, value]) => value != null && String(value).trim());
+  if (!textLines.length && !font && !colors.length) return "";
+
+  const colorMarkup = colors.map(([label, value]) => {
+    const color = decodeCartText(String(value)).trim();
+    const safeSwatch = CSS.supports("color", color)
+      ? `<span class="cart-scad-swatch" style="background:${escapeHTML(color)}" aria-hidden="true"></span>`
+      : "";
+    return `<span class="cart-scad-color">${safeSwatch}<span>${escapeHTML(label)}</span></span>`;
+  }).join("");
+
+  return `<div class="cart-scad-summary"><strong class="cart-scad-summary-title">3D personalization</strong>${textLines.length ? `<span class="cart-scad-summary-text">${textLines.map(escapeHTML).join(" &middot; ")}</span>` : ""}${font ? `<span class="cart-scad-summary-font">Font: ${escapeHTML(font)}</span>` : ""}${colorMarkup ? `<div class="cart-scad-colors">${colorMarkup}</div>` : ""}</div>`;
+}
+
 function generateRandom6Digit() {
   if (window.crypto && window.crypto.getRandomValues) {
     const buffer = new Uint32Array(1);
@@ -68,34 +125,32 @@ async function generateUniqueOrderId() {
   return `#${Math.floor(100000 + Math.random() * 900000)}`;
 }
 
+renderCart();
+
 firebase.auth().onAuthStateChanged(async (user) => {
   if (!user) {
-    cartSummary.innerHTML = `
-      <h2>Order Summary</h2>
-      <div style="padding: 16px; background: var(--warning-bg); border: 1px solid #fde68a; border-radius: var(--radius-md); text-align: center;">
-        <p style="color: #92400e; font-weight: 700; margin-bottom: 10px;">Please login to complete your order and review saved addresses.</p>
-        <button onclick="loginUser()" class="add-card-btn" style="max-width: 180px; margin: 0 auto;">Login with Google</button>
-      </div>
-    `;
+    authReady = true;
     renderCart();
     return;
   }
 
   try {
-    const doc = await db.collection("users").doc(user.email).get();
+    const [doc, chargeDoc, modesDoc] = await Promise.all([
+      db.collection("users").doc(user.email).get(),
+      db.collection("shopping app").doc("charges").get(),
+      db.collection("shopping app").doc("payment_modes").get()
+    ]);
     if (doc.exists) {
       userData = doc.data();
     } else {
       userData = { email: user.email, name: user.displayName || "User" };
     }
 
-    const chargeDoc = await db.collection("shopping app").doc("charges").get();
     if (chargeDoc.exists) {
       standardDeliveryCharge = Number(chargeDoc.data().delivery_charge ?? 20);
     }
     deliveryCharge = fulfillmentType === "pickup" ? 0 : standardDeliveryCharge;
 
-    const modesDoc = await db.collection("shopping app").doc("payment_modes").get();
     if (modesDoc.exists) {
       const modes = modesDoc.data();
       paymentModes = {
@@ -107,10 +162,14 @@ firebase.auth().onAuthStateChanged(async (user) => {
     paymentModes.upi = paymentModes.upi && Boolean(paymentModes.upiID);
     paymentMode = paymentModes.cod ? "cod" : paymentModes.upi ? "upi" : "";
 
+    authReady = true;
     renderCart();
   } catch (err) {
     console.error("Error fetching user/charges:", err);
-    cartSummary.innerHTML = "<p style='color:var(--danger);font-weight:800;'>Error loading cart data.</p>";
+    userData = { email: user.email, name: user.displayName || "User" };
+    authReady = true;
+    checkoutLoadError = true;
+    renderCart();
   }
 });
 
@@ -286,17 +345,20 @@ function renderCart() {
   cart.forEach((item, index) => {
     const total = Number(item.price || 0) * Number(item.quantity || 0);
     itemTotal += total;
+    const customizationText = getCartCustomizationText(item);
+    const scadSummary = renderScadCartSummary(item.scadValues);
 
     const div = document.createElement("div");
     div.className = "cart-item";
     div.innerHTML = `
-      <img src="${escapeHTML(String(item.imageUrl || '').split(',').map(url => url.trim()).find(Boolean) || 'logo_creativesouls.jpg')}" alt="${escapeHTML(item.productName || 'Product')}" class="cart-item-img" />
+      <img src="${escapeHTML(String(item.imageUrl || '').split(',').map(url => url.trim()).find(Boolean) || 'logo_creativesouls.jpg')}" alt="${escapeHTML(decodeCartText(item.productName || 'Product'))}" class="cart-item-img" loading="lazy" decoding="async" />
       <div class="cart-item-info">
-        <span class="cart-item-title">${item.productName || "Untitled product"}</span>
-        ${item.colour ? `<span class="cart-item-colour">Colour: ${escapeHTML(item.colour)}</span>` : ""}
-        ${item.size ? `<span class="cart-item-colour">Size: ${escapeHTML(item.size)}</span>` : ""}
+        <span class="cart-item-title">${escapeHTML(decodeCartText(item.productName || "Untitled product"))}</span>
+        ${item.colour ? `<span class="cart-item-colour">Colour: ${escapeHTML(decodeCartText(item.colour))}</span>` : ""}
+        ${item.size ? `<span class="cart-item-colour">Size: ${escapeHTML(decodeCartText(item.size))}</span>` : ""}
         <span class="cart-item-unit-price">${formatPrice(item.price)} each</span>
-        ${item.customizable ? `<label class="cart-customization-field">Customization details<textarea data-cart-customization="${index}" rows="2" maxlength="500" placeholder="Name, text, colors, or other details">${escapeHTML(item.customization || "")}</textarea></label>` : item.customization ? `<span class="cart-item-colour">Customization: ${escapeHTML(item.customization)}</span>` : ""}
+        ${item.customizable ? `<label class="cart-customization-field">Customization details<textarea data-cart-customization="${index}" rows="2" maxlength="500" placeholder="Name, text, colors, or other details">${escapeHTML(customizationText)}</textarea></label>` : customizationText ? `<span class="cart-item-colour">Customization: ${escapeHTML(customizationText)}</span>` : ""}
+        ${scadSummary}
       </div>
       <div class="qty-stepper" style="padding: 2px;">
         <button type="button" onclick="changeQuantity(${index}, -1)" aria-label="Decrease quantity" style="width: 28px; height: 28px; font-size: 0.95rem;">−</button>
@@ -318,10 +380,30 @@ function renderCart() {
     input.addEventListener("input", () => {
       const index = Number(input.dataset.cartCustomization);
       if (!cart[index]) return;
-      cart[index].customization = input.value;
+      const scadSuffix = String(cart[index].customization || "").match(/(?:^|\s*\|\s*)3D Custom:\s*[\s\S]*$/i)?.[0] || "";
+      cart[index].customization = [input.value.trim(), scadSuffix.trim()].filter(Boolean).join(" | ");
       localStorage.setItem("cart", JSON.stringify(cart));
     });
   });
+
+  const placeOrderButton = document.getElementById("place-order");
+  if (!authReady || !userData || checkoutLoadError) {
+    if (!authReady) {
+      cartSummary.innerHTML = `<h2>Order Summary</h2><p style="color:var(--text-muted);font-size:.92rem;">Loading checkout…</p>`;
+    } else if (!userData) {
+      cartSummary.innerHTML = `
+        <h2>Order Summary</h2>
+        <div style="padding:16px;background:var(--warning-bg);border:1px solid #fde68a;border-radius:var(--radius-md);text-align:center;">
+          <p style="color:#92400e;font-weight:700;margin-bottom:10px;">Please log in to complete your order.</p>
+          <button onclick="loginUser()" class="add-card-btn" style="max-width:180px;margin:0 auto;">Login with Google</button>
+        </div>`;
+    } else {
+      cartSummary.innerHTML = `<h2>Order Summary</h2><p style="color:var(--danger);font-weight:700;">Checkout details couldn’t load. Please refresh to try again.</p>`;
+    }
+    placeOrderButton.disabled = true;
+    placeOrderButton.textContent = !authReady ? "Loading checkout…" : "Place Order";
+    return;
+  }
 
   const userWalletBalance = Math.max(0, Number(userData?.wallet_balance || 0));
   const preWalletTotal = Math.max(itemTotal + deliveryCharge - discountAmount, 0);
@@ -339,8 +421,14 @@ function renderCart() {
       const upiUrl = `upi://pay?pa=${encodeURIComponent(paymentModes.upiID)}&pn=${encodeURIComponent("Creative Souls 3D")}&am=${finalTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent("Creative Souls 3D order")}`;
       amountNode.textContent = `Amount: ${formatPrice(finalTotal)} · UPI ID: ${paymentModes.upiID}`;
       qrNode.replaceChildren();
-      if (window.QRCode) new QRCode(qrNode, { text: upiUrl, width: 200, height: 200, correctLevel: QRCode.CorrectLevel.M });
-      else qrNode.textContent = "QR generator unavailable. Please refresh the page.";
+      qrNode.textContent = "Preparing payment QR…";
+      loadQrCodeLibrary().then(QRCodeCtor => {
+        if (qrWrap.hidden || !qrNode.isConnected) return;
+        qrNode.replaceChildren();
+        new QRCodeCtor(qrNode, { text: upiUrl, width: 200, height: 200, correctLevel: QRCodeCtor.CorrectLevel.M });
+      }).catch(() => {
+        if (!qrWrap.hidden) qrNode.textContent = "Could not load payment QR. Please try again.";
+      });
     }
   }
 

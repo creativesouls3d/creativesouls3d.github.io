@@ -188,6 +188,12 @@
             </span>
             <span class="admin-nav-label">Products Catalog</span>
           </button>
+          <button class="admin-nav-item" data-section="calculator" data-tip="3D Print Rate Calculator">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="12" y1="10" x2="14" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="12" y1="14" x2="14" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="10" y2="18"/><line x1="12" y1="18" x2="16" y2="18"/></svg>
+            </span>
+            <span class="admin-nav-label">Rate Calculator</span>
+          </button>
         </div>
 
         <div class="admin-nav-divider"></div>
@@ -1621,6 +1627,427 @@
           </div>
         </section>
 
+        <!-- ── 3D PRINT RATE CALCULATOR ────────────────────────────── -->
+        <section id="section-calculator" class="admin-section">
+          <div class="admin-section-header">
+            <div>
+              <h2>3D Print Rate Calculator</h2>
+              <p class="admin-section-sub">Compute true print cost, machine Depreciation, Maintenance, electricity &amp; client-ready quotes.</p>
+            </div>
+            <div class="calc-hdr-actions">
+              <button type="button" id="calc-reset-btn" class="btn-secondary">Reset</button>
+              <button type="button" id="calc-print-quote-btn" class="btn-secondary">Print Quote</button>
+              <button type="button" id="calc-copy-quote-btn" class="btn-primary">Copy Quote</button>
+            </div>
+          </div>
+
+          <div class="calc-toolbar-strip">
+            <div class="calc-mode-switch" role="group" aria-label="Calculator Mode">
+              <button type="button" class="calc-mode-btn active" data-mode="beginner" aria-pressed="true">
+                <span class="calc-mode-icon">⚡</span>
+                <span class="calc-mode-label">
+                  <strong>Quick Quote (Beginner)</strong>
+                  <span>Fast pricing with smart defaults</span>
+                </span>
+              </button>
+              <button type="button" class="calc-mode-btn" data-mode="complex" aria-pressed="false">
+                <span class="calc-mode-icon">🔬</span>
+                <span class="calc-mode-label">
+                  <strong>Pro Studio (Complex)</strong>
+                  <span>Full cost ledger, labor, tax &amp; batch</span>
+                </span>
+              </button>
+            </div>
+
+            <div class="calc-toolbar-right">
+              <div class="calc-preset-wrap">
+                <label for="calc-preset-select" class="calc-mini-label">Presets:</label>
+                <select id="calc-preset-select" class="calc-select-sm"></select>
+                <button type="button" id="calc-save-preset-btn" class="btn-secondary">Save Preset</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-workspace-grid">
+            <div class="calc-inputs-column">
+              <!-- BEGINNER VIEW -->
+              <div id="calc-beginner-view" class="calc-view-panel">
+                <div class="calc-card">
+                  <div class="calc-card-hdr">
+                    <span class="calc-step-badge">1</span>
+                    <div>
+                      <h3>Select 3D Printer</h3>
+                      <p class="calc-card-sub">Auto-fills machine Depreciation, Maintenance &amp; power wattage</p>
+                    </div>
+                  </div>
+                  <div class="calc-printer-grid">
+                    <label class="calc-printer-card selected" data-printer-id="kobra2neo">
+                      <span class="calc-printer-radio">
+                        <input type="radio" name="calc-b-printer" value="kobra2neo" checked />
+                      </span>
+                      <div class="calc-printer-info">
+                        <div class="calc-printer-title-row">
+                          <strong>Anycubic Kobra 2 Neo</strong>
+                          <span class="calc-tag green">₹16,000</span>
+                        </div>
+                        <p class="calc-printer-desc">High-speed direct drive printer</p>
+                        <div class="calc-printer-metrics">
+                          <span>Depreciation: <strong>₹8/hr</strong></span>
+                          <span>Maintenance: <strong>₹5/hr</strong></span>
+                          <span>Power: <strong>180W</strong></span>
+                        </div>
+                      </div>
+                    </label>
+                    <label class="calc-printer-card" data-printer-id="kobrax">
+                      <span class="calc-printer-radio">
+                        <input type="radio" name="calc-b-printer" value="kobrax" />
+                      </span>
+                      <div class="calc-printer-info">
+                        <div class="calc-printer-title-row">
+                          <strong>Anycubic Kobra X</strong>
+                          <span class="calc-tag purple">₹40,000</span>
+                        </div>
+                        <p class="calc-printer-desc">Large-format multi-color flagship</p>
+                        <div class="calc-printer-metrics">
+                          <span>Depreciation: <strong>₹16/hr</strong></span>
+                          <span>Maintenance: <strong>₹10/hr</strong></span>
+                          <span>Power: <strong>280W</strong></span>
+                        </div>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="calc-card">
+                  <div class="calc-card-hdr">
+                    <span class="calc-step-badge">2</span>
+                    <div>
+                      <h3>Print Time &amp; Filament</h3>
+                      <p class="calc-card-sub">Enter slicer duration and filament weight</p>
+                    </div>
+                  </div>
+                  <div class="calc-grid-2">
+                    <div class="calc-field-group">
+                      <label class="calc-label">Print Duration <span id="calc-b-time-helper" class="calc-helper-pill">Total: 2h 0m (2 hrs)</span></label>
+                      <div class="calc-time-inputs">
+                        <div class="calc-time-field">
+                          <input type="number" id="calc-b-hours" class="calc-input" min="0" step="1" value="2" />
+                          <span class="calc-time-unit">hrs</span>
+                        </div>
+                        <span class="calc-time-sep">:</span>
+                        <div class="calc-time-field">
+                          <input type="number" id="calc-b-minutes" class="calc-input" min="0" max="59" step="1" value="0" />
+                          <span class="calc-time-unit">min</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-b-weight" class="calc-label">Net Model Weight <span id="calc-b-rate-per-gram" class="calc-helper-pill">₹1.00/g</span></label>
+                      <div class="calc-input-addon">
+                        <input type="number" id="calc-b-weight" class="calc-input" min="0" step="1" value="45" />
+                        <span class="calc-addon-tag">grams</span>
+                      </div>
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-b-filament" class="calc-label">Filament Type</label>
+                      <select id="calc-b-filament" class="calc-select"></select>
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-b-spool-price" class="calc-label">Spool Price (1 kg)</label>
+                      <div class="calc-input-addon">
+                        <span class="calc-addon-tag">₹</span>
+                        <input type="number" id="calc-b-spool-price" class="calc-input" min="0" step="10" value="1000" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="calc-card">
+                  <div class="calc-card-hdr">
+                    <span class="calc-step-badge">3</span>
+                    <div>
+                      <h3>Profit Markup</h3>
+                      <p class="calc-card-sub">Choose a target markup percentage (includes 5% failure buffer)</p>
+                    </div>
+                  </div>
+                  <div class="calc-markup-chips-row">
+                    <button type="button" class="calc-markup-chip" data-markup="30"><strong>30%</strong><span>Budget</span></button>
+                    <button type="button" class="calc-markup-chip active" data-markup="50"><strong>50%</strong><span>Standard</span></button>
+                    <button type="button" class="calc-markup-chip" data-markup="80"><strong>80%</strong><span>Custom</span></button>
+                    <button type="button" class="calc-markup-chip" data-markup="120"><strong>120%</strong><span>Premium</span></button>
+                    <div class="calc-custom-markup-box">
+                      <label for="calc-b-markup-custom">Custom %</label>
+                      <input type="number" id="calc-b-markup-custom" class="calc-input-mini" min="0" step="5" value="50" />
+                    </div>
+                  </div>
+
+                  <div class="calc-breakdown-strip">
+                    <div class="calc-badge-item"><span class="calc-badge-icon">🧵</span><div class="calc-badge-text"><span>Material</span><strong id="calc-b-breakdown-material">₹0</strong></div></div>
+                    <div class="calc-badge-item"><span class="calc-badge-icon">⚙️</span><div class="calc-badge-text"><span>Depreciation</span><strong id="calc-b-breakdown-depr">₹0</strong></div></div>
+                    <div class="calc-badge-item"><span class="calc-badge-icon">🔧</span><div class="calc-badge-text"><span>Maintenance</span><strong id="calc-b-breakdown-maint">₹0</strong></div></div>
+                    <div class="calc-badge-item"><span class="calc-badge-icon">⚡</span><div class="calc-badge-text"><span>Electricity</span><strong id="calc-b-breakdown-power">₹0</strong></div></div>
+                    <div class="calc-badge-item"><span class="calc-badge-icon">🛡️</span><div class="calc-badge-text"><span>5% Buffer</span><strong id="calc-b-breakdown-buffer">₹0</strong></div></div>
+                  </div>
+
+                  <div class="calc-ledger-table" style="margin-top: 14px;">
+                    <div class="calc-ledger-row"><span>Production Cost</span><strong id="calc-b-result-cost">₹0</strong></div>
+                    <div class="calc-ledger-row profit"><span>Estimated Profit</span><strong id="calc-b-result-profit">+₹0</strong></div>
+                    <div class="calc-ledger-row highlight"><span>Recommended Quote</span><strong id="calc-b-result-price">₹0</strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- COMPLEX VIEW -->
+              <div id="calc-complex-view" class="calc-view-panel" hidden>
+                <div class="calc-card">
+                  <div class="calc-card-hdr">
+                    <span class="calc-step-badge">1</span>
+                    <div>
+                      <h3>Machine &amp; Power Parameters</h3>
+                      <p class="calc-card-sub">Fine-tune Depreciation, Maintenance &amp; electricity rates</p>
+                    </div>
+                  </div>
+                  <div class="calc-grid-3">
+                    <div class="calc-field-group">
+                      <label for="calc-c-printer" class="calc-label">Printer Preset</label>
+                      <select id="calc-c-printer" class="calc-select">
+                        <option value="kobra2neo">Anycubic Kobra 2 Neo (₹16,000)</option>
+                        <option value="kobrax">Anycubic Kobra X (₹40,000)</option>
+                      </select>
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-machine-cost" class="calc-label">Printer Cost (₹)</label>
+                      <input type="number" id="calc-c-machine-cost" class="calc-input" min="0" step="500" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-lifespan" class="calc-label">Lifespan (hrs)</label>
+                      <input type="number" id="calc-c-lifespan" class="calc-input" min="100" step="100" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-depr-rate" class="calc-label">Depreciation (₹/hr)</label>
+                      <input type="number" id="calc-c-depr-rate" class="calc-input" min="0" step="0.5" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-maint-rate" class="calc-label">Maintenance (₹/hr)</label>
+                      <input type="number" id="calc-c-maint-rate" class="calc-input" min="0" step="0.5" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-watts" class="calc-label">Power Draw (W)</label>
+                      <input type="number" id="calc-c-watts" class="calc-input" min="0" step="10" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-power-rate" class="calc-label">Electricity (₹/kWh)</label>
+                      <input type="number" id="calc-c-power-rate" class="calc-input" min="0" step="0.5" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="calc-card">
+                  <div class="calc-card-hdr">
+                    <span class="calc-step-badge">2</span>
+                    <div>
+                      <h3>Print Time &amp; Material</h3>
+                      <p class="calc-card-sub"><span id="calc-c-time-helper">Total: 2h 0m</span> · <span id="calc-c-rate-per-gram">₹1.00/g</span> · <span id="calc-c-gross-grams">~45g with waste</span></p>
+                    </div>
+                  </div>
+                  <div class="calc-grid-3">
+                    <div class="calc-field-group">
+                      <label for="calc-c-hours" class="calc-label">Hours</label>
+                      <input type="number" id="calc-c-hours" class="calc-input" min="0" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-minutes" class="calc-label">Minutes</label>
+                      <input type="number" id="calc-c-minutes" class="calc-input" min="0" max="59" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-weight" class="calc-label">Net Weight (g)</label>
+                      <input type="number" id="calc-c-weight" class="calc-input" min="0" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-filament" class="calc-label">Filament Type</label>
+                      <select id="calc-c-filament" class="calc-select"></select>
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-spool-price" class="calc-label">Spool Price (₹)</label>
+                      <input type="number" id="calc-c-spool-price" class="calc-input" min="0" step="10" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-spool-grams" class="calc-label">Spool Weight (g)</label>
+                      <input type="number" id="calc-c-spool-grams" class="calc-input" min="100" step="50" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-waste" class="calc-label">Support/Purge Waste %</label>
+                      <input type="number" id="calc-c-waste" class="calc-input" min="0" step="1" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="calc-card">
+                  <div class="calc-card-hdr">
+                    <span class="calc-step-badge">3</span>
+                    <div>
+                      <h3>Labor, Extras, Overheads &amp; Batch</h3>
+                      <p class="calc-card-sub">Post-processing, hardware, GST, and batch discounts</p>
+                    </div>
+                  </div>
+                  <div class="calc-grid-3">
+                    <div class="calc-field-group">
+                      <label for="calc-c-prep-mins" class="calc-label">Prep / Slicing (min)</label>
+                      <input type="number" id="calc-c-prep-mins" class="calc-input" min="0" step="5" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-post-mins" class="calc-label">Post-Processing (min)</label>
+                      <input type="number" id="calc-c-post-mins" class="calc-input" min="0" step="5" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-labor-rate" class="calc-label">Labor Rate (₹/hr)</label>
+                      <input type="number" id="calc-c-labor-rate" class="calc-input" min="0" step="10" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-hardware" class="calc-label">Hardware / Magnets (₹)</label>
+                      <input type="number" id="calc-c-hardware" class="calc-input" min="0" step="5" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-packaging" class="calc-label">Packaging (₹)</label>
+                      <input type="number" id="calc-c-packaging" class="calc-input" min="0" step="5" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-failure" class="calc-label">Failure Buffer %</label>
+                      <input type="number" id="calc-c-failure" class="calc-input" min="0" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-overhead" class="calc-label">Shop Overhead (₹/hr)</label>
+                      <input type="number" id="calc-c-overhead" class="calc-input" min="0" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-markup" class="calc-label">Markup %</label>
+                      <input type="number" id="calc-c-markup" class="calc-input" min="0" step="5" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-tax" class="calc-label">GST / Tax %</label>
+                      <input type="number" id="calc-c-tax" class="calc-input" min="0" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-qty" class="calc-label">Batch Quantity</label>
+                      <input type="number" id="calc-c-qty" class="calc-input" min="1" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-wholesale" class="calc-label">Bulk Discount %</label>
+                      <input type="number" id="calc-c-wholesale" class="calc-input" min="0" step="1" />
+                    </div>
+                    <div class="calc-field-group">
+                      <label for="calc-c-strategy" class="calc-label">Rounding Strategy</label>
+                      <select id="calc-c-strategy" class="calc-select">
+                        <option value="exact">Exact (₹1)</option>
+                        <option value="nearest5">Nearest ₹5</option>
+                        <option value="nearest10">Nearest ₹10</option>
+                        <option value="charm9">Charm (ends in 9)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="calc-card">
+                  <div class="calc-card-hdr">
+                    <span class="calc-step-badge">4</span>
+                    <div>
+                      <h3>Detailed Cost &amp; Batch Ledger</h3>
+                      <p class="calc-card-sub">Full unit &amp; batch breakdown</p>
+                    </div>
+                  </div>
+                  <div class="calc-ledger-table">
+                    <div class="calc-ledger-row"><span>Material (incl. waste)</span><strong id="calc-c-cost-material">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Depreciation</span><strong id="calc-c-cost-depr">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Maintenance</span><strong id="calc-c-cost-maint">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Electricity</span><strong id="calc-c-cost-power">₹0</strong></div>
+                    <div class="calc-ledger-row sub"><span>Machine Run Subtotal</span><strong id="calc-c-cost-machine-sub">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Failure Buffer</span><strong id="calc-c-cost-failure">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Labor (<span id="calc-c-cost-prep">₹0</span> prep + <span id="calc-c-cost-post">₹0</span> post)</span><strong id="calc-c-cost-labor">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Hardware / Inserts</span><strong id="calc-c-cost-hardware">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Packaging</span><strong id="calc-c-cost-packaging">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Shop Overhead</span><strong id="calc-c-cost-overhead">₹0</strong></div>
+                    <div class="calc-ledger-divider"></div>
+                    <div class="calc-ledger-row"><span>Unit Production Cost (COGS)</span><strong id="calc-c-cogs">₹0</strong></div>
+                    <div class="calc-ledger-row profit"><span>Unit Profit (<span id="calc-c-margin-pct">0%</span> margin)</span><strong id="calc-c-unit-profit">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Pre-Tax Selling Price</span><strong id="calc-c-pre-tax">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Tax / GST</span><strong id="calc-c-tax-amount">₹0</strong></div>
+                    <div class="calc-ledger-row highlight"><span>Final Unit Price</span><strong id="calc-c-final-unit">₹0</strong></div>
+                    <div class="calc-ledger-row wholesale"><span>Bulk Unit Price</span><strong id="calc-c-wholesale">₹0</strong></div>
+                    <div class="calc-ledger-divider"></div>
+                    <div class="calc-ledger-row"><span>Batch Total Cost</span><strong id="calc-c-batch-cost">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Batch Total Revenue</span><strong id="calc-c-batch-rev">₹0</strong></div>
+                    <div class="calc-ledger-row profit"><span>Batch Total Profit</span><strong id="calc-c-batch-profit">₹0</strong></div>
+                    <div class="calc-ledger-row"><span>Effective Hourly Earnings</span><strong id="calc-c-hourly-rate">₹0/hr</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT SUMMARY COLUMN -->
+            <div class="calc-summary-column">
+              <div class="calc-hero-card">
+                <div class="calc-hero-top">
+                  <span class="calc-hero-eyebrow">Recommended Unit Price</span>
+                  <span class="calc-hero-badge">Live Quote</span>
+                </div>
+                <div class="calc-hero-price-wrap">
+                  <span class="calc-hero-currency">₹</span>
+                  <span id="calc-summary-hero-price" class="calc-hero-price">0</span>
+                </div>
+                <div class="calc-hero-sub">
+                  <span>Cost: <strong id="calc-summary-cost">₹0</strong></span>
+                  <span>Profit: <strong id="calc-summary-profit">₹0</strong></span>
+                  <span>Margin: <strong id="calc-summary-margin">0%</strong></span>
+                </div>
+                <div class="calc-hero-rate-pill">
+                  <span>Machine Earnings: <strong id="calc-summary-machine-hr">₹0/hr</strong></span>
+                </div>
+
+                <div class="calc-dist-section">
+                  <div class="calc-dist-bar-header"><span>Price Composition</span></div>
+                  <div class="calc-dist-bar">
+                    <div id="calc-bar-mat" class="calc-bar-segment mat" style="width:0%"></div>
+                    <div id="calc-bar-depr" class="calc-bar-segment depr" style="width:0%"></div>
+                    <div id="calc-bar-maint" class="calc-bar-segment maint" style="width:0%"></div>
+                    <div id="calc-bar-power" class="calc-bar-segment power" style="width:0%"></div>
+                    <div id="calc-bar-labor" class="calc-bar-segment labor" style="width:0%"></div>
+                    <div id="calc-bar-buffer" class="calc-bar-segment buffer" style="width:0%"></div>
+                    <div id="calc-bar-profit" class="calc-bar-segment profit" style="width:0%"></div>
+                  </div>
+                  <div class="calc-dist-legend">
+                    <span><i class="dot mat"></i>Material</span>
+                    <span><i class="dot depr"></i>Depr.</span>
+                    <span><i class="dot maint"></i>Maint.</span>
+                    <span><i class="dot power"></i>Power</span>
+                    <span><i class="dot labor"></i>Labor</span>
+                    <span><i class="dot buffer"></i>Buffer</span>
+                    <span><i class="dot profit"></i>Profit</span>
+                  </div>
+                </div>
+
+                <button type="button" id="calc-apply-to-catalog-btn" class="calc-apply-btn">Create Product with This Price →</button>
+              </div>
+
+              <div class="calc-card calc-quote-card">
+                <div class="calc-card-hdr">
+                  <div>
+                    <h3>Client Quotation</h3>
+                    <p class="calc-card-sub">Ready to copy &amp; send on WhatsApp or email</p>
+                  </div>
+                </div>
+                <div class="calc-quote-fields">
+                  <input type="text" id="calc-quote-product" class="calc-input" placeholder="Model / Product Name" />
+                  <input type="text" id="calc-quote-customer" class="calc-input" placeholder="Customer Name (optional)" />
+                  <input type="text" id="calc-quote-turnaround" class="calc-input" placeholder="Turnaround (e.g. 2-3 days)" />
+                </div>
+                <div class="calc-quote-preview-wrap">
+                  <pre id="calc-quote-preview-text" class="calc-quote-preview-text"></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -1718,6 +2145,70 @@
             <button type="button" id="add-product-size" class="btn-secondary">+ Add Size</button>
           </div>
           <div id="product-size-rows" class="product-variant-rows"></div>
+        </div>
+      </div>
+
+      <!-- ── SCAD PARAMETRIC BUILDER ───────────────────────────────── -->
+      <div id="product-scad-builder" class="order-item-builder product-scad-manager" hidden>
+        <div class="product-scad-header">
+          <div class="product-scad-title-group">
+            <div class="product-scad-title-row">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="10" y1="13" x2="14" y2="13"/><line x1="10" y1="17" x2="14" y2="17"/></svg>
+              <h3>OpenSCAD File</h3>
+              <span id="scad-var-count-badge" class="product-gallery-badge" hidden>0 variables</span>
+            </div>
+            <p class="admin-helper">Paste your <strong>.scad</strong> code below. Variables will be extracted automatically — toggle which ones clients can customise on the product page.</p>
+          </div>
+        </div>
+
+        <div class="product-scad-body">
+          <!-- Code Input -->
+          <div class="product-scad-editor-wrap">
+            <div class="product-scad-editor-toolbar">
+              <label for="product-scad-code" class="product-scad-editor-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                SCAD Source Code
+              </label>
+              <div class="product-scad-editor-actions">
+                <button type="button" id="scad-parse-btn" class="btn-primary product-scad-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  Extract Variables
+                </button>
+                <button type="button" id="scad-clear-btn" class="btn-secondary product-scad-btn">Clear</button>
+              </div>
+            </div>
+            <textarea id="product-scad-code" class="product-scad-code" spellcheck="false" placeholder="// Paste your OpenSCAD code here&#10;// Example:&#10;text_label = &quot;Hello&quot;;  // The text to engrave&#10;width = 50;             // Width in mm&#10;height = 30;            // Height in mm&#10;wall_thickness = 2.5;   // Wall thickness (mm)&#10;show_base = true;       // Include base plate&#10;font_size = 12;         // Font size"></textarea>
+            <p id="scad-parse-status" class="admin-helper product-scad-status" aria-live="polite"></p>
+          </div>
+
+          <!-- Extracted Variables Table -->
+          <div id="product-scad-vars-wrap" class="product-scad-vars-wrap" hidden>
+            <div class="product-scad-vars-header">
+              <div>
+                <strong>Extracted Variables</strong>
+                <p class="admin-helper" style="margin:2px 0 0;">Enable the toggle for each variable clients should be able to change. Set a label and optional range/options.</p>
+              </div>
+              <div class="product-scad-vars-actions">
+                <button type="button" id="scad-enable-all-btn" class="btn-secondary product-scad-btn">Enable All</button>
+                <button type="button" id="scad-disable-all-btn" class="btn-secondary product-scad-btn">Disable All</button>
+              </div>
+            </div>
+            <div class="product-scad-vars-table-wrap">
+              <table class="product-scad-vars-table" id="product-scad-vars-table">
+                <thead>
+                  <tr>
+                    <th class="col-enable">Client Can Edit</th>
+                    <th class="col-var">Variable</th>
+                    <th class="col-type">Type</th>
+                    <th class="col-default">Default</th>
+                    <th class="col-label">Client Label</th>
+                    <th class="col-hint">Hint / Options</th>
+                  </tr>
+                </thead>
+                <tbody id="scad-vars-tbody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1874,7 +2365,7 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
               Rotate ↺
             </button>
-            <button type="button" id="pie-rotate-right" class="btn-secondary pie-tool-btn" title="Rotate 90° clockwise">
+            <button type="button" id="pie-rotate-cw" class="btn-secondary pie-tool-btn" title="Rotate 90° clockwise">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
               Rotate ↻
             </button>
@@ -2552,6 +3043,7 @@
         products:  { title: 'Products Catalog',  sub: 'Browse, manage & export your product catalog PDF' },
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
         batchprint:{ title: 'Batch Order Print & Packer', sub: 'Enter order IDs, select paper size, auto-pack sheets & print shipping labels or invoices' },
+        calculator:{ title: '3D Print Rate Calculator', sub: 'Calculate filament, depreciation, maintenance, electricity & profit quotes' },
       };
 
       const sectionFromURL = () => {
@@ -2767,6 +3259,7 @@
   </script>
 
   <script src="batch-order-print.js"></script>
+  <script src="rate-calculator.js"></script>
   <script src="rich-text.js"></script>
   <script src="admin.js"></script>
 

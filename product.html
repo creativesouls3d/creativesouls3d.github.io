@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -18,6 +18,9 @@
   <link rel="icon" type="image/png" href="logo_creativesouls.jpg">
   <link rel="stylesheet" href="styles.css" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
   <style>
     .breadcrumb-nav {
@@ -149,6 +152,523 @@
       max-width: 600px;
       margin: 40px auto;
     }
+
+    /* ── SCAD Parametric Customization & 3D Viewer (product page) ── */
+    .product-media-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .product-media-switcher {
+      width: min(1140px, calc(100% - 32px));
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: var(--radius-full, 9999px);
+      border: 1px solid var(--border, #e2e8f0);
+      gap: 4px;
+      margin: 18px auto 8px;
+    }
+    .product-media-switcher[hidden] { display: none !important; }
+
+    .media-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 16px;
+      border-radius: var(--radius-full, 9999px);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary, #64748b);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .media-switch-btn:hover {
+      color: var(--text-primary, #0f172a);
+    }
+
+    .media-switch-btn.active {
+      background: #ffffff;
+      color: #3730a3;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .media-tab-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      box-shadow: 0 1px 3px rgba(79, 70, 229, 0.3);
+    }
+
+    .product-3d-box {
+      background: #0f172a;
+      border-radius: var(--radius-lg, 16px);
+      border: 1.5px solid #334155;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+    }
+
+    .product-3d-box[hidden] { display: none !important; }
+
+    .product-customizer-view {
+      width: min(1140px, calc(100% - 32px));
+      margin: 24px auto 40px;
+    }
+    .product-customizer-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      color: var(--text-primary, #0f172a);
+    }
+    .product-customizer-heading h1 { margin: 0; font-size: 1.4rem; }
+    .product-customizer-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.9fr);
+      align-items: start;
+      gap: 20px;
+    }
+    .product-customizer-preview,
+    .product-customizer-controls { min-width: 0; }
+    .product-customizer-view .product-3d-box { width: 100%; }
+    .product-customizer-view .product-3d-viewport { height: min(70vh, 720px); min-height: 420px; }
+    body.customizer-active #product-section,
+    body.customizer-active #product-trust-strip,
+    body.customizer-active #reviews-section,
+    body.customizer-active #related-products-section,
+    body.customizer-active .breadcrumb-nav { display: none !important; }
+    body.customizer-active #product-customizer-view { display: block !important; }
+    body.customizer-active { overflow-y: auto; }
+    body.customizer-active #product-customizer-view { flex: 0 0 auto; }
+    .product-customizer-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-self: stretch;
+      min-height: 0;
+      padding: 2px 6px 8px 2px;
+    }
+    .product-customizer-controls .scad-params-wrap,
+    .product-customizer-controls .scad-customize-banner,
+    .product-customizer-controls .product-customization { margin: 0; }
+    @media (max-width: 640px) {
+      .product-customizer-view { width: calc(100% - 20px); margin: 16px auto 28px; }
+      .product-customizer-heading h1 { font-size: 1.15rem; }
+      .product-customizer-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .product-customizer-view .product-3d-viewport { height: 44vh; min-height: 260px; }
+      .product-customizer-controls { min-height: auto; overflow: visible; padding: 0; }
+    }
+
+    .product-3d-viewport {
+      width: 100%;
+      height: 480px;
+      min-height: 420px;
+      position: relative;
+      background: radial-gradient(circle at 50% 40%, #1e293b 0%, #0f172a 100%);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .product-3d-viewport:active {
+      cursor: grabbing;
+    }
+
+    .product-3d-viewport [hidden] { display: none !important; }
+
+    .scad-3d-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 10;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .scad-3d-overlay.error {
+      background: rgba(15, 23, 42, 0.92);
+      color: #fca5a5;
+    }
+
+    .scad-3d-spinner {
+      width: 44px;
+      height: 44px;
+      border: 3.5px solid rgba(99, 102, 241, 0.25);
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: scadSpin 0.9s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+
+    @keyframes scadSpin {
+      100% { transform: rotate(360deg); }
+    }
+
+    .scad-retry-btn {
+      padding: 6px 16px;
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .scad-3d-controls-overlay {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .scad-ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .scad-ctrl-btn:hover {
+      background: rgba(30, 41, 59, 0.9);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .scad-ctrl-btn.active {
+      background: #6366f1;
+      border-color: #818cf8;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+    }
+
+    .scad-3d-hint-tag {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      color: #94a3b8;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+      z-index: 4;
+    }
+
+    .product-3d-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #090e17;
+      border-top: 1px solid #1e293b;
+    }
+
+    .scad-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .scad-status-dot {
+      width: 7px;
+      height: 7px;
+      background: #38bdf8;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #38bdf8;
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    /* Customize Option Banner */
+    .scad-customize-banner {
+      margin: 14px 0 6px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #eef2ff 0%, #ede9fe 100%);
+      border: 1.5px solid #c7d2fe;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 2px 10px rgba(99, 102, 241, 0.08);
+    }
+
+    .scad-customize-banner-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .scad-customize-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #3730a3;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .scad-customize-badge svg {
+      color: #6366f1;
+    }
+
+    .scad-open-customizer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+      font-family: inherit;
+    }
+
+    .scad-open-customizer-btn:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.45);
+    }
+
+    .scad-customize-banner-desc {
+      margin: 0;
+      font-size: 0.82rem;
+      color: #4b5563;
+      line-height: 1.45;
+    }
+
+    /* SCAD Parametric Customization Panel */
+    .scad-params-wrap {
+      margin: 16px 0;
+      border: 1.5px solid #c7d2fe;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f8faff 0%, #f5f3ff 100%);
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.06);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .scad-params-wrap.highlight {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    .scad-params-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: #ffffff;
+      border-bottom: 1px solid #e0e7ff;
+    }
+
+    .scad-params-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scad-params-title-wrap svg {
+      flex-shrink: 0;
+      color: #6366f1;
+    }
+
+    .scad-params-title-wrap strong {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #1e1b4b;
+    }
+
+    .scad-params-title-wrap span {
+      display: block;
+      font-size: 0.78rem;
+      color: #6366f1;
+    }
+
+    .scad-switch-view-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #4338ca;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .scad-switch-view-btn:hover {
+      background: #e0e7ff;
+      border-color: #a5b4fc;
+    }
+
+    .scad-param-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 18px;
+    }
+
+    .scad-param-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .scad-param-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .scad-param-label-text {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #1e1b4b;
+    }
+
+    .scad-param-hint {
+      font-size: 0.74rem;
+      color: #6366f1;
+      font-style: italic;
+    }
+
+    .scad-param-input,
+    .scad-param-select {
+      width: 100%;
+      box-sizing: border-box;
+      height: 40px;
+      padding: 0 12px;
+      border: 1.5px solid #c7d2fe;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1e1b4b;
+      font-size: 0.88rem;
+      font-family: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .scad-param-input:focus,
+    .scad-param-select:focus {
+      outline: none;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    .scad-params-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px 16px;
+      border-top: 1px solid #e0e7ff;
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .scad-apply-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+      font-family: inherit;
+    }
+
+    .scad-apply-btn:hover {
+      background: #4338ca;
+      transform: translateY(-1px);
+    }
+
+    .scad-reset-btn {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      color: #4b5563;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .scad-reset-btn:hover {
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+
+    /* ── end SCAD client CSS ───────────────────────────────────── */
   </style>
 </head>
 
@@ -217,10 +737,65 @@
 
   <!-- Product Showcase Section -->
   <main id="product-section" class="product-container" style="display:none;">
-    <div class="product-image">
-      <img id="product-image" src="" alt="Product image" />
-      <p class="product-image-hint">Click to view and zoom</p>
-      <div id="product-thumbnails" class="product-thumbnails" aria-label="Product images"></div>
+    <div class="product-media-column">
+      <!-- Media Switcher (shown when SCAD is available) -->
+      <div id="product-media-switcher" class="product-media-switcher" hidden>
+        <button type="button" id="media-tab-photos" class="media-switch-btn active" aria-label="View product photos">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Photos
+        </button>
+        <button type="button" id="media-tab-3d" class="media-switch-btn" aria-label="View interactive 3D model">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          Interactive 3D View
+          <span class="media-tab-badge">Live 3D</span>
+        </button>
+      </div>
+
+      <!-- Photo Gallery View -->
+      <div id="product-photo-container" class="product-image">
+        <img id="product-image" src="" alt="Product image" />
+        <p class="product-image-hint">Click to view and zoom</p>
+        <div id="product-thumbnails" class="product-thumbnails" aria-label="Product images"></div>
+      </div>
+
+      <!-- 3D Interactive Viewport -->
+      <div id="product-3d-container" class="product-3d-box" hidden>
+        <div class="product-3d-viewport" id="product-3d-viewport">
+          <div id="scad-3d-loading-overlay" class="scad-3d-overlay" hidden>
+            <div class="scad-3d-spinner"></div>
+            <span id="scad-3d-status-text">Generating 3D model...</span>
+          </div>
+          <div id="scad-3d-error-overlay" class="scad-3d-overlay error" hidden>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="scad-3d-error-text">Failed to render 3D view</span>
+            <button type="button" id="scad-3d-retry-btn" class="scad-retry-btn">Retry</button>
+          </div>
+          <div class="scad-3d-controls-overlay">
+            <button type="button" id="scad-cam-reset" class="scad-ctrl-btn" title="Reset Camera View">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+              Recenter
+            </button>
+            <button type="button" id="scad-autorotate-toggle" class="scad-ctrl-btn active" title="Toggle Auto-Rotation">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Rotate
+            </button>
+            <button type="button" id="scad-wireframe-toggle" class="scad-ctrl-btn" title="Toggle Wireframe">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+              Wireframe
+            </button>
+            <button type="button" id="scad-fullscreen-toggle" class="scad-ctrl-btn" title="Fullscreen 3D View">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              Fullscreen
+            </button>
+          </div>
+          <div class="scad-3d-hint-tag">
+            <span>🖱️ Drag to rotate &bull; Scroll to zoom &bull; Shift/Right-click to pan</span>
+          </div>
+        </div>
+        <div class="product-3d-status-bar">
+          <span class="scad-status-pill"><span class="scad-status-dot"></span> Interactive 3D Preview</span>
+        </div>
+      </div>
     </div>
 
     <div class="product-details">
@@ -269,6 +844,48 @@
         <textarea id="product-customization" rows="3" maxlength="500" placeholder="Enter your customization details (optional)"></textarea>
       </div>
 
+
+      <!-- SCAD Parametric Customization Option Banner -->
+      <div id="scad-customize-banner" class="scad-customize-banner" hidden>
+        <div class="scad-customize-banner-header">
+          <div class="scad-customize-badge">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+            <span>3D Customization Available</span>
+          </div>
+          <button type="button" id="btn-open-3d-customizer" class="scad-open-customizer-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+            <span>Customize Design in 3D</span>
+          </button>
+        </div>
+        <p class="scad-customize-banner-desc">Make it yours — customize your design and see it come to life in 3D.</p>
+      </div>
+
+      <!-- SCAD Parametric Customization Panel -->
+      <div id="scad-params-wrap" class="scad-params-wrap" hidden>
+        <div class="scad-params-header">
+          <div class="scad-params-title-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="10" y1="13" x2="14" y2="13"/></svg>
+            <div>
+              <strong>Customise Parameters</strong>
+              <span>Changes reflect in the 3D view</span>
+            </div>
+          </div>
+          <button type="button" id="scad-switch-to-3d-btn" class="scad-switch-view-btn" title="View 3D model">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+            View in 3D
+          </button>
+        </div>
+        <div id="scad-param-fields" class="scad-param-fields"></div>
+        <div class="scad-params-actions">
+          <button type="button" id="scad-apply-render-btn" class="scad-apply-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Update 3D Preview
+          </button>
+          <button type="button" id="scad-reset-btn" class="scad-reset-btn">
+            Reset Defaults
+          </button>
+        </div>
+      </div>
       <!-- Quantity Selector -->
       <div class="product-quantity-row">
         <label for="detail-qty">Quantity:</label>
@@ -294,6 +911,17 @@
     </div>
 
   </main>
+
+  <section id="product-customizer-view" class="product-customizer-view" hidden aria-labelledby="product-customizer-title">
+    <div class="product-customizer-heading">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4a2 2 0 0 0-1 1.73v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/></svg>
+      <h1 id="product-customizer-title">Interactive 3D Customizer</h1>
+    </div>
+    <div class="product-customizer-layout">
+      <div id="product-customizer-preview" class="product-customizer-preview"></div>
+      <aside id="product-customizer-controls" class="product-customizer-controls" aria-label="Product customization options"></aside>
+    </div>
+  </section>
 
   <dialog id="product-image-dialog" class="product-image-dialog" aria-label="Product image viewer">
     <button type="button" class="product-image-dialog-close" aria-label="Close image viewer">&times;</button>
@@ -596,6 +1224,1041 @@
       document.getElementById("product-original-price").textContent = formatPrice(getOriginalPrice(price));
     }
 
+
+    // ── SCAD Parametric Customization & Interactive 3D Engine ────────
+    let openScadInstance = null;
+    let openScadLoadingPromise = null;
+    let threeScene = null, threeCamera = null, threeRenderer = null, threeControls = null;
+    let currentMesh = null;
+    let currentTextMesh = null;
+    let isAutoRotating = true;
+    let isWireframe = false;
+    let viewerInitialized = false;
+    let scadRenderDebounceTimer = null;
+    let activeCustomProduct = null;
+    let initialScadDefaults = {};
+
+    const COLOR_NAME_TO_HEX = {
+      'white': 0xf8fafc,
+      'black': 0x1e293b,
+      'grey': 0x64748b,
+      'gray': 0x64748b,
+      'silver': 0xc0c8d0,
+      'gold': 0xd4af37,
+      'silk gold': 0xeab308,
+      'silk silver': 0xc0c8d0,
+      'silk copper': 0xb87333,
+      'copper': 0xb87333,
+      'bronze': 0xcd7f32,
+      'red': 0xef4444,
+      'blue': 0x2563eb,
+      'navy': 0x1e3a8a,
+      'green': 0x10b981,
+      'emerald': 0x059669,
+      'yellow': 0xfacc15,
+      'orange': 0xf97316,
+      'purple': 0x8b5cf6,
+      'pink': 0xec4899,
+      'cyan': 0x06b6d4,
+      'teal': 0x14b8a6,
+      'wood': 0x854d0e,
+      'multicolor': 0x6366f1,
+      'multicoloured': 0x6366f1,
+      'natural': 0xfef3c7
+    };
+
+    function parseScadVariables(src) {
+      const results = [];
+      const seen = new Set();
+      const lines = String(src || '').split(/\r?\n/);
+      let hiddenSection = false;
+      const VAR_RE = /^\s*([A-Za-z_]\w*)\s*=\s*(.+?)\s*;\s*(?:\/\/\s*(.*))?$/;
+      const SKIP_KEYWORDS = new Set([
+        'if','else','for','let','module','function','use','include','echo','assert',
+        'translate','rotate','scale','mirror','sphere','cube','cylinder',
+        'polyhedron','polygon','circle','square','linear_extrude','rotate_extrude',
+        'hull','minkowski','union','difference','intersection','offset','projection',
+        'import','surface','text','resize','render'
+      ]);
+      for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+        const rawLine = lines[lineIndex];
+        const sectionMatch = /^\s*\/\*\s*\[([^\]]+)\]\s*\*\/\s*$/.exec(rawLine);
+        if (sectionMatch) {
+          hiddenSection = sectionMatch[1].trim().toLowerCase() === 'hidden';
+          continue;
+        }
+        if (hiddenSection) continue;
+        const line = rawLine.replace(/\/\*.*?\*\//g, '').trim();
+        if (!line || line.startsWith('//') || line.startsWith('#')) continue;
+        const m = VAR_RE.exec(line);
+        if (!m) continue;
+        const [, varName, rawValue, inlineComment] = m;
+        if (SKIP_KEYWORDS.has(varName)) continue;
+        if (seen.has(varName)) continue;
+        seen.add(varName);
+        const val = rawValue.trim().replace(/;$/, '').trim();
+        let type = 'text', defaultVal = val;
+        if (/^(true|false)$/i.test(val)) { type = 'boolean'; defaultVal = val.toLowerCase(); }
+        else if (/^-?\d+(\.\d+)?$/.test(val)) { type = 'number'; defaultVal = val; }
+        else if (/^"([^"]*)"$/.test(val)) { type = 'text'; defaultVal = val.slice(1, -1); }
+        else if (/^\[.*\]$/.test(val)) { type = 'array'; defaultVal = val; }
+        else { type = 'text'; defaultVal = val.replace(/^"|"$/g, ''); }
+        const autoLabel = varName.replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).trim();
+        let hint = inlineComment ? inlineComment.trim() : '';
+        if (!hint) {
+          const optionLines = [];
+          for (let next = lineIndex + 1; next < lines.length && next <= lineIndex + 8; next++) {
+            if (!lines[next].trim()) continue;
+            const comment = /^\s*\/\/\s*(.*)$/.exec(lines[next]);
+            if (!comment) break;
+            const content = comment[1].trim();
+            if (!optionLines.length && !content.startsWith('[')) break;
+            optionLines.push(content);
+            if (content.includes(']')) break;
+          }
+          if (optionLines.length && optionLines.join(' ').includes(']')) hint = optionLines.join(' ');
+        }
+        results.push({ varName, type, defaultVal, label: autoLabel, hint, enabled: true });
+      }
+      return results;
+    }
+
+    function parseScadOptionHint(hint) {
+      const text = String(hint || '').trim();
+      const quoted = Array.from(text.matchAll(/"((?:\\.|[^"\\])*)"/g), match => match[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\'));
+      if (quoted.length) return quoted;
+      return text.replace(/^\s*\[/, '').replace(/\]\s*$/, '').split(',').map(value => value.trim()).filter(Boolean);
+    }
+
+    function getHiddenScadVariableNames(src) {
+      const hiddenNames = new Set();
+      let hiddenSection = false;
+      String(src || '').split(/\r?\n/).forEach(line => {
+        const sectionMatch = /^\s*\/\*\s*\[([^\]]+)\]\s*\*\/\s*$/.exec(line);
+        if (sectionMatch) {
+          hiddenSection = sectionMatch[1].trim().toLowerCase() === 'hidden';
+          return;
+        }
+        if (!hiddenSection) return;
+        const assignment = /^\s*([A-Za-z_]\w*)\s*=/.exec(line);
+        if (assignment) hiddenNames.add(assignment[1]);
+      });
+      return hiddenNames;
+    }
+
+    function hasScadAvailable(product) {
+      return !!(product && typeof product.scadCode === 'string' && product.scadCode.trim());
+    }
+
+    let openScadFactoryPromise = null;
+    let openScadAddFontsPromise = null;
+
+    async function getOpenSCADFactory() {
+      if (!openScadFactoryPromise) {
+        openScadFactoryPromise = import('https://cdn.jsdelivr.net/npm/@lofcz/openscad-wasm@0.0.2/openscad.js')
+          .then(m => m.default)
+          .catch(err => {
+            openScadFactoryPromise = null;
+            throw err;
+          });
+      }
+      return openScadFactoryPromise;
+    }
+
+    async function getOpenSCADAddFonts() {
+      if (!openScadAddFontsPromise) {
+        openScadAddFontsPromise = import('https://cdn.jsdelivr.net/npm/@lofcz/openscad-wasm@0.0.2/openscad.fonts.js')
+          .then(m => m.addFonts)
+          .catch(err => {
+            console.warn('Could not load OpenSCAD font bundle:', err);
+            openScadAddFontsPromise = null;
+            return null;
+          });
+      }
+      return openScadAddFontsPromise;
+    }
+
+    async function createFreshOpenSCAD(onErr) {
+      const createOpenSCAD = await getOpenSCADFactory();
+      return createOpenSCAD({
+        noInitialRun: true,
+        print: (text) => console.log('[OpenSCAD]', text),
+        printErr: (text) => {
+          console.warn('[OpenSCAD]', text);
+          if (typeof onErr === 'function') onErr(text);
+        }
+      });
+    }
+
+    async function ensureFontsLoaded(instance) {
+      if (!instance || instance._fontsLoaded) return;
+      try {
+        const addFonts = await getOpenSCADAddFonts();
+        if (typeof addFonts === 'function') {
+          await addFonts(instance);
+          instance._fontsLoaded = true;
+        }
+      } catch (err) {
+        console.warn('Could not load OpenSCAD font bundle:', err);
+      }
+    }
+
+    const SCAD_FONT_ASSETS = {
+      'archivo black': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf', fontSpec: 'Archivo Black' },
+      'bangers': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/bangers/Bangers-Regular.ttf', fontSpec: 'Bangers' },
+      'bungee': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/bungee/Bungee-Regular.ttf', fontSpec: 'Bungee' },
+      'changa one': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/changaone/ChangaOne-Regular.ttf', fontSpec: 'Changa One' },
+      'bebas neue': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/bebasneue/BebasNeue-Regular.ttf', fontSpec: 'Bebas Neue' },
+      'noto sans (world)': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf', fontSpec: 'Noto Sans' },
+      'noto sans': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf', fontSpec: 'Noto Sans' },
+      'poppins black': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Black.ttf', fontSpec: 'Poppins:style=Black' },
+      'poppins': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Black.ttf', fontSpec: 'Poppins:style=Black' },
+      'pacifico': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/Pacifico-Regular.ttf', fontSpec: 'Pacifico' },
+      'press start 2p': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/PressStart2P-Regular.ttf', fontSpec: 'Press Start 2P' },
+      'audiowide': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/audiowide/Audiowide-Regular.ttf', fontSpec: 'Audiowide' },
+      'dynapuff': { url: 'https://raw.githubusercontent.com/googlefonts/dynapuff/main/fonts/variable/DynaPuff%5Bwdth%2Cwght%5D.ttf', fontSpec: 'DynaPuff' },
+      'montserrat alternates': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/montserratalternates/MontserratAlternates-ExtraBold.ttf', fontSpec: 'Montserrat Alternates:style=ExtraBold' }
+    };
+    const scadFontBytesCache = new Map();
+
+    async function getScadFontBytes(fontFamily) {
+      const key = String(fontFamily || '').split(':')[0].trim().toLowerCase();
+      const asset = SCAD_FONT_ASSETS[key];
+      if (!asset) return null;
+      if (!scadFontBytesCache.has(key)) {
+        const urls = [
+          asset.url,
+          asset.url.replace(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\//, 'https://cdn.jsdelivr.net/gh/$1/$2@$3/')
+        ];
+        scadFontBytesCache.set(key, (async () => {
+          let lastError = null;
+          for (const url of [...new Set(urls)]) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 10000);
+            try {
+              const response = await fetch(url, { cache: 'force-cache', signal: controller.signal });
+              if (!response.ok) throw new Error(`Font request failed with status ${response.status}.`);
+              const bytes = new Uint8Array(await response.arrayBuffer());
+              const signature = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, false);
+              if (![0x00010000, 0x4f54544f, 0x74727565, 0x74797031].includes(signature)) {
+                throw new Error('The downloaded file is not a valid TrueType or OpenType font.');
+              }
+              return bytes;
+            } catch (err) {
+              lastError = err;
+            } finally {
+              clearTimeout(timeout);
+            }
+          }
+          scadFontBytesCache.delete(key);
+          throw new Error(`Could not load the ${fontFamily} font file${lastError ? `: ${lastError.message}` : '.'}`);
+        })());
+      }
+      return scadFontBytesCache.get(key);
+    }
+
+    function normalizeScadFontSource(scadCode, fontFamily) {
+      const key = String(fontFamily || '').split(':')[0].trim().toLowerCase();
+      const asset = SCAD_FONT_ASSETS[key];
+      if (!asset) return scadCode;
+      return String(scadCode || '').replace(/\bfont\s*=\s*(?:get_active_font\s*\(\s*\)|(?:preset_font|custom_font|font_family|font_name|selected_font)\b)/gi, `font = ${JSON.stringify(asset.fontSpec)}`);
+    }
+
+    function findOpenSCADFontDirectory(instance) {
+      const fs = instance && instance.FS;
+      if (!fs) return null;
+      const roots = ['/usr/share/fonts', '/usr/local/share/fonts', '/fonts', '/.fonts'];
+      const queue = roots.filter(path => {
+        try { return fs.analyzePath(path).exists; } catch { return false; }
+      }).map(path => ({ path, depth: 0 }));
+      while (queue.length) {
+        const current = queue.shift();
+        if (current.depth > 5) continue;
+        let entries = [];
+        try { entries = fs.readdir(current.path).filter(name => name !== '.' && name !== '..'); } catch { continue; }
+        const fontFiles = entries.filter(name => /\.(ttf|otf)$/i.test(name));
+        if (fontFiles.length) return current.path;
+        entries.forEach(name => {
+          const child = current.path.replace(/\/$/, '') + '/' + name;
+          try {
+            if (fs.isDir(fs.stat(child).mode)) queue.push({ path: child, depth: current.depth + 1 });
+          } catch { /* Ignore virtual filesystem entries that cannot be inspected. */ }
+        });
+      }
+      return null;
+    }
+
+    async function installScadPreviewFont(instance, fontFamily) {
+      const fontName = String(fontFamily || '').split(':')[0].trim();
+      if (!fontName) return false;
+      const bytes = await getScadFontBytes(fontFamily);
+      if (!bytes) {
+        throw new Error(`The preview font “${fontName}” is not available in the browser preview. Available fonts: Archivo Black, Bangers, Bungee, Changa One, Bebas Neue, Noto Sans (World), Poppins Black, Pacifico, Press Start 2P, Audiowide, DynaPuff, and Montserrat Alternates.`);
+      }
+      const fontDirectory = findOpenSCADFontDirectory(instance);
+      if (!fontDirectory) throw new Error('OpenSCAD font directory was not found.');
+      const fileName = fontName.replace(/[^a-z0-9_-]+/gi, '_') + '.ttf';
+      instance.FS.writeFile(fontDirectory.replace(/\/$/, '') + '/' + fileName, bytes);
+      return true;
+    }
+
+    function getSelectedScadFont(paramValues = {}, scadCode = '') {
+      const values = { ...(paramValues || {}) };
+      if (scadCode) {
+        parseScadVariables(scadCode).forEach(param => {
+          if (!Object.prototype.hasOwnProperty.call(values, param.varName)) values[param.varName] = param.defaultVal;
+        });
+      }
+      const customFont = values.use_custom_font === true || String(values.use_custom_font).toLowerCase() === 'true';
+      const primary = values[customFont ? 'custom_font' : 'preset_font'];
+      if (primary) return String(primary).trim();
+      const candidate = Object.entries(values).find(([name, value]) =>
+        /font|typeface/i.test(name) && !/mode|info|size|width|factor/i.test(name) && typeof value === 'string' && value.trim()
+      );
+      return candidate ? candidate[1].trim() : '';
+    }
+
+    function buildScadDArgs(paramValues, paramTypes = {}) {
+      const dArgs = [];
+      if (paramValues && typeof paramValues === 'object') {
+        for (const [varName, val] of Object.entries(paramValues)) {
+          if (typeof val === 'number') {
+            dArgs.push('-D', `${varName}=${val}`);
+          } else if (typeof val === 'boolean') {
+            dArgs.push('-D', `${varName}=${val ? 'true' : 'false'}`);
+          } else if (Array.isArray(val)) {
+            dArgs.push('-D', `${varName}=[${val.join(',')}]`);
+          } else if (paramTypes[varName] === 'array' && /^\s*\[.*\]\s*$/.test(String(val))) {
+            dArgs.push('-D', `${varName}=${String(val).trim()}`);
+          } else {
+            const safeVal = String(val).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+            dArgs.push('-D', `${varName}="${safeVal}"`);
+          }
+        }
+      }
+      return dArgs;
+    }
+
+    async function runOpenScadCompile(scadCode, dArgs, useManifold, fontFamily) {
+      const errLines = [];
+      const instance = await createFreshOpenSCAD((line) => errLines.push(String(line)));
+
+      if (/text\s*\(/.test(scadCode)) {
+        await ensureFontsLoaded(instance);
+        await installScadPreviewFont(instance, fontFamily);
+      }
+
+      const stamp = Date.now() + '_' + Math.floor(Math.random() * 10000);
+      const inputFile = '/input_' + stamp + '.scad';
+      const outputFile = '/output_' + stamp + '.stl';
+
+      instance.FS.writeFile(inputFile, scadCode);
+
+      const args = [
+        ...dArgs,
+        inputFile,
+        ...(useManifold ? ['--backend', 'Manifold'] : []),
+        '--export-format', 'binstl',
+        '-o', outputFile
+      ];
+
+      let exitCode = 1;
+      try {
+        exitCode = instance.callMain(args);
+      } catch (wasmErr) {
+        try { instance.FS.unlink(inputFile); } catch (e) {}
+        try { instance.FS.unlink(outputFile); } catch (e) {}
+        const detail = errLines.find(l => /error|assertion|syntax/i.test(l)) || errLines[errLines.length - 1];
+        throw new Error(detail || (wasmErr && wasmErr.message) || 'OpenSCAD geometry kernel error');
+      }
+
+      try { instance.FS.unlink(inputFile); } catch (e) {}
+
+      if (exitCode !== 0) {
+        try { instance.FS.unlink(outputFile); } catch (e) {}
+        const detail = errLines.find(l => /error|assertion|syntax/i.test(l)) || errLines[errLines.length - 1];
+        throw new Error(detail || ('OpenSCAD compile returned exit code ' + exitCode));
+      }
+
+      const stlBinary = instance.FS.readFile(outputFile);
+      try { instance.FS.unlink(outputFile); } catch (e) {}
+
+      return stlBinary;
+    }
+
+    async function compileScadToStl(scadCode, paramValues, paramTypes = {}) {
+      const dArgs = buildScadDArgs(paramValues, paramTypes);
+      const fontFamily = getSelectedScadFont(paramValues || {}, scadCode);
+      try {
+        return await runOpenScadCompile(scadCode, dArgs, true, fontFamily);
+      } catch (manifoldErr) {
+        console.warn('Manifold backend failed, retrying with CGAL backend:', manifoldErr);
+        return await runOpenScadCompile(scadCode, dArgs, false, fontFamily);
+      }
+    }
+
+    function parseScadPreviewColor(value) {
+      if (Array.isArray(value)) {
+        const rgb = value.slice(0, 3).map(Number);
+        if (rgb.length === 3 && rgb.every(Number.isFinite)) {
+          const scale = Math.max(...rgb) <= 1 ? 255 : 1;
+          return new THREE.Color(rgb[0] * scale / 255, rgb[1] * scale / 255, rgb[2] * scale / 255).getHex();
+        }
+      }
+
+      const text = String(value ?? '').trim().replace(/^['"]|['"]$/g, '');
+      const vector = /^\[\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)/.exec(text);
+      if (vector) return parseScadPreviewColor(vector.slice(1, 4).map(Number));
+      if (window.THREE && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(text)) return new THREE.Color(text).getHex();
+      if (window.THREE && CSS.supports('color', text)) return new THREE.Color(text).getHex();
+
+      const norm = text.toLowerCase();
+      const entries = Object.entries(COLOR_NAME_TO_HEX).sort((a, b) => b[0].length - a[0].length);
+      for (const [name, hex] of entries) if (norm.includes(name)) return hex;
+      return null;
+    }
+
+    function getScadMaterialColors(paramValues = {}, scadCode = '') {
+      const params = Object.fromEntries(Object.entries(paramValues || {}).map(([key, value]) => [key.toLowerCase(), value]));
+      const useTwoColors = params.use_two_colors === true || String(params.use_two_colors).toLowerCase() === 'true';
+      const assignmentColor = (target) => {
+        const escapedTarget = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const assignment = new RegExp(`^\\s*${escapedTarget}\\s*=\\s*([^;]+);`, 'im').exec(String(scadCode || ''));
+        if (!assignment) return null;
+        const expression = assignment[1].replace(/\s+/g, '');
+        const conditional = /^(!?)use_two_colors\?([A-Za-z_]\w*):([A-Za-z_]\w*)$/.exec(expression);
+        let valueKey = null;
+        if (conditional) {
+          const twoColorBranch = conditional[1] ? !useTwoColors : useTwoColors;
+          valueKey = (twoColorBranch ? conditional[2] : conditional[3]).toLowerCase();
+        } else if (/^[A-Za-z_]\w*$/.test(expression)) {
+          valueKey = expression.toLowerCase();
+        }
+        return valueKey && Object.prototype.hasOwnProperty.call(params, valueKey)
+          ? parseScadPreviewColor(params[valueKey])
+          : null;
+      };
+
+      const activeBaseColor = assignmentColor('active_base_color');
+      const activeTextColor = assignmentColor('active_text_color');
+      if (activeBaseColor !== null && activeTextColor !== null) {
+        return {
+          colors: [activeBaseColor, activeTextColor],
+          splitScadColorParts: useTwoColors && Number(params.text_height ?? 0) > 0
+        };
+      }
+
+      const colorCalls = [...String(scadCode || '').matchAll(/\bcolor\s*\(\s*(?:c\s*=\s*)?(\[[^\]]+\]|[A-Za-z_]\w*|"[^"]+")/gi)];
+      for (const match of colorCalls) {
+        const expression = match[1].trim();
+        if (expression.startsWith('[')) {
+          const rgb = expression.slice(1, -1).split(',').map(token => {
+            const key = token.trim().toLowerCase();
+            return Object.prototype.hasOwnProperty.call(params, key) ? params[key] : Number(token);
+          });
+          const color = parseScadPreviewColor(rgb);
+          if (color !== null) return { colors: [color, color], splitScadColorParts: false };
+          continue;
+        }
+        if (expression.startsWith('"')) {
+          const color = parseScadPreviewColor(expression);
+          if (color !== null) return { colors: [color, color], splitScadColorParts: false };
+          continue;
+        }
+        const key = expression.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(params, key)) {
+          const color = parseScadPreviewColor(params[key]);
+          if (color !== null) return { colors: [color, color], splitScadColorParts: false };
+        }
+      }
+
+      for (const [key, value] of Object.entries(params)) {
+        if (!/(?:colou?r|material|finish)/i.test(key)) continue;
+        const color = parseScadPreviewColor(value);
+        if (color !== null) return { colors: [color, color], splitScadColorParts: false };
+      }
+      return { colors: [0x6366f1, 0x6366f1], splitScadColorParts: false };
+    }
+
+    function buildScadColorPartSource(scadCode, keepPart) {
+      const hideBase = keepPart === 'text';
+      const hideText = keepPart === 'base';
+      let source = String(scadCode || '');
+      if (hideBase) source = source.replace(/\bcolor\s*\(\s*active_base_color\s*\)/gi, 'if (false)');
+      if (hideText) source = source.replace(/\bcolor\s*\(\s*active_text_color\s*\)/gi, 'if (false)');
+      return source;
+    }
+
+    function fitCameraToObject(maxDim) {
+      if (!threeCamera || !threeControls) return;
+      const dist = Math.max(maxDim * 1.85, 35);
+      threeCamera.position.set(dist * 0.9, dist * 0.75, dist * 1.15);
+      threeCamera.lookAt(0, maxDim * 0.4, 0);
+      threeControls.target.set(0, maxDim * 0.4, 0);
+      threeControls.update();
+    }
+
+    function initThreeViewer(containerEl) {
+      if (viewerInitialized) return;
+      if (!window.THREE) {
+        console.error('Three.js is not loaded.');
+        return;
+      }
+
+      const width = containerEl.clientWidth || 480;
+      const height = containerEl.clientHeight || 440;
+
+      threeScene = new THREE.Scene();
+      threeScene.background = new THREE.Color(0x0f172a);
+
+      threeCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 3000);
+      threeCamera.position.set(70, 55, 95);
+
+      threeRenderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      threeRenderer.setSize(width, height);
+      threeRenderer.shadowMap.enabled = true;
+      threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      containerEl.appendChild(threeRenderer.domElement);
+      threeRenderer.domElement.style.width = '100%';
+      threeRenderer.domElement.style.height = '100%';
+      threeRenderer.domElement.style.display = 'block';
+
+      threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+      threeControls.enableDamping = true;
+      threeControls.dampingFactor = 0.08;
+      threeControls.autoRotate = isAutoRotating;
+      threeControls.autoRotateSpeed = 2.0;
+      threeControls.maxDistance = 1500;
+      threeControls.minDistance = 5;
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+      threeScene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight1.position.set(60, 90, 60);
+      dirLight1.castShadow = true;
+      threeScene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0xffedd5, 0.45);
+      dirLight2.position.set(-60, 45, -60);
+      threeScene.add(dirLight2);
+
+      const dirLight3 = new THREE.DirectionalLight(0x93c5fd, 0.35);
+      dirLight3.position.set(0, -60, 0);
+      threeScene.add(dirLight3);
+
+      const gridHelper = new THREE.GridHelper(100, 20, 0x4f46e5, 0x334155);
+      gridHelper.position.y = 0;
+      gridHelper.name = 'gridHelper';
+      threeScene.add(gridHelper);
+
+      if (window.ResizeObserver) {
+        const resizeObserver = new ResizeObserver(() => {
+          if (!containerEl || !threeRenderer || !threeCamera) return;
+          const w = containerEl.clientWidth;
+          const h = containerEl.clientHeight;
+          if (w > 0 && h > 0) {
+            threeCamera.aspect = w / h;
+            threeCamera.updateProjectionMatrix();
+            threeRenderer.setSize(w, h);
+          }
+        });
+        resizeObserver.observe(containerEl);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        if (threeControls) threeControls.update();
+        if (threeRenderer && threeScene && threeCamera) {
+          threeRenderer.render(threeScene, threeCamera);
+        }
+      }
+      animate();
+
+      viewerInitialized = true;
+    }
+
+    function update3DMesh(stlBinary, paramValues = {}, scadCode = '', textStlBinary = null) {
+      if (!threeScene || !window.THREE || !window.THREE.STLLoader) return;
+
+      const loader = new THREE.STLLoader();
+      const parseGeometry = binary => {
+        const buffer = binary.buffer.slice(binary.byteOffset, binary.byteOffset + binary.byteLength);
+        const geometry = loader.parse(buffer);
+        // OpenSCAD uses Z as vertical; the viewer floor is the XZ plane.
+        geometry.rotateX(-Math.PI / 2);
+        geometry.computeVertexNormals();
+        geometry.computeBoundingBox();
+        return geometry;
+      };
+      const geometries = [parseGeometry(stlBinary)];
+      if (textStlBinary) geometries.push(parseGeometry(textStlBinary));
+
+      const combinedBounds = new THREE.Box3();
+      geometries.forEach(geometry => combinedBounds.union(geometry.boundingBox));
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      combinedBounds.getCenter(center);
+      combinedBounds.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 1);
+
+      geometries.forEach(geometry => {
+        geometry.translate(-center.x, -center.y, -center.z);
+        geometry.translate(0, size.y / 2, 0);
+        geometry.computeBoundingBox();
+      });
+
+      const scadMaterials = getScadMaterialColors(paramValues, scadCode);
+      const materials = geometries.map((_, index) => new THREE.MeshStandardMaterial({
+        color: scadMaterials.colors[Math.min(index, scadMaterials.colors.length - 1)],
+        roughness: 0.35,
+        metalness: 0.12,
+        wireframe: isWireframe
+      }));
+
+      [currentMesh, currentTextMesh].filter(Boolean).forEach(mesh => {
+        threeScene.remove(mesh);
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      });
+      currentMesh = new THREE.Mesh(geometries[0], materials[0]);
+      currentMesh.castShadow = true;
+      currentMesh.receiveShadow = true;
+      threeScene.add(currentMesh);
+      currentTextMesh = null;
+      if (geometries[1]) {
+        currentTextMesh = new THREE.Mesh(geometries[1], materials[1]);
+        currentTextMesh.castShadow = true;
+        currentTextMesh.receiveShadow = true;
+        threeScene.add(currentTextMesh);
+      }
+
+      const grid = threeScene.getObjectByName('gridHelper');
+      if (grid) {
+        const gridSize = Math.max(Math.ceil((maxDim * 2.2) / 10) * 10, 40);
+        grid.scale.set(gridSize / 100, 1, gridSize / 100);
+      }
+
+      fitCameraToObject(maxDim);
+
+    }
+
+    function renderScadParamFields(product) {
+      const wrap = document.getElementById('scad-params-wrap');
+      const fields = document.getElementById('scad-param-fields');
+      if (!wrap || !fields) return;
+
+      const hiddenVariables = getHiddenScadVariableNames(product && product.scadCode);
+      const sourceParams = product && product.scadCode ? parseScadVariables(product.scadCode) : [];
+      const savedParams = Array.isArray(product && product.scadParams) ? product.scadParams.filter(Boolean) : [];
+      const hasAdminParamSettings = savedParams.length > 0;
+      const savedByName = new Map(savedParams.map(p => [String(p.varName || '').toLowerCase(), p]));
+      const sourceByName = new Map(sourceParams.map(p => [p.varName.toLowerCase(), p]));
+      let params = hasAdminParamSettings
+        ? savedParams.filter(p => p.enabled && p.varName && !hiddenVariables.has(p.varName))
+        : sourceParams;
+
+      if (hasAdminParamSettings) {
+        params = params.map(p => {
+          const sourceParam = sourceByName.get(String(p.varName).toLowerCase());
+          return sourceParam ? { ...sourceParam, ...p, hint: p.hint || sourceParam.hint } : p;
+        });
+        const included = new Set(params.map(p => String(p.varName).toLowerCase()));
+        const autoExpose = p => /^(text_line_[12]|text_size|text_height|line_spacing|use_custom_font|preset_font|custom_font)$/i.test(p.varName) || /(?:color|colour|material|finish)/i.test(p.varName);
+        sourceParams.filter(autoExpose).forEach(p => {
+          const key = p.varName.toLowerCase();
+          const savedSetting = savedByName.get(key);
+          // An explicit admin setting always wins, including disabled entries.
+          if (savedSetting && !savedSetting.enabled) return;
+          if (!included.has(key) && !hiddenVariables.has(p.varName)) {
+            included.add(key);
+            params.push(savedSetting ? { ...p, ...savedSetting, hint: savedSetting.hint || p.hint } : p);
+          }
+        });
+      }
+
+      if (!params.length) {
+        wrap.hidden = true;
+        fields.replaceChildren();
+        return;
+      }
+
+      wrap.hidden = false;
+      fields.replaceChildren();
+      initialScadDefaults = {};
+
+      params.forEach(p => {
+        initialScadDefaults[p.varName] = p.defaultVal;
+
+        const group = document.createElement('div');
+        group.className = 'scad-param-group';
+        group.dataset.varname = p.varName;
+
+        const lbl = document.createElement('label');
+        lbl.className = 'scad-param-label';
+        lbl.setAttribute('for', 'scad-param-' + p.varName);
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'scad-param-label-text';
+        labelSpan.textContent = p.label || p.varName;
+        lbl.appendChild(labelSpan);
+
+        if (p.hint) {
+          const hintSpan = document.createElement('span');
+          hintSpan.className = 'scad-param-hint';
+          hintSpan.textContent = p.hint;
+          lbl.appendChild(hintSpan);
+        }
+
+        let control;
+        if (p.type === 'boolean') {
+          control = document.createElement('select');
+          control.className = 'scad-param-select';
+          control.id = 'scad-param-' + p.varName;
+          control.dataset.varname = p.varName;
+          control.dataset.type = 'boolean';
+          const optY = document.createElement('option'); optY.value = 'true'; optY.textContent = 'Yes';
+          const optN = document.createElement('option'); optN.value = 'false'; optN.textContent = 'No';
+          if (String(p.defaultVal) === 'false') optN.selected = true; else optY.selected = true;
+          control.append(optY, optN);
+        } else if (p.type === 'number') {
+          control = document.createElement('input');
+          control.type = 'number';
+          control.className = 'scad-param-input';
+          control.id = 'scad-param-' + p.varName;
+          control.dataset.varname = p.varName;
+          control.dataset.type = 'number';
+          control.value = p.defaultVal || '0';
+          control.step = 'any';
+          if (p.hint) {
+            const rangeMatch = p.hint.match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/);
+            if (rangeMatch) { control.min = rangeMatch[1]; control.max = rangeMatch[2]; }
+          }
+        } else if (p.type === 'text' && /colou?r/i.test((p.varName || '') + ' ' + (p.hint || '')) && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(p.defaultVal || ''))) {
+          control = document.createElement('input');
+          control.type = 'color';
+          control.className = 'scad-param-input scad-param-color-input';
+          control.id = 'scad-param-' + p.varName;
+          control.dataset.varname = p.varName;
+          control.dataset.type = 'text';
+          control.value = p.defaultVal;
+          control.setAttribute('aria-label', p.label || p.varName);
+        } else if (p.type === 'text' && p.hint && p.hint.includes(',')) {
+          control = document.createElement('select');
+          control.className = 'scad-param-select';
+          control.id = 'scad-param-' + p.varName;
+          control.dataset.varname = p.varName;
+          control.dataset.type = 'text';
+          parseScadOptionHint(p.hint).forEach(opt => {
+            const o = document.createElement('option');
+            o.value = opt.trim(); o.textContent = opt.trim();
+            if (opt.trim().toLowerCase() === String(p.defaultVal).toLowerCase()) o.selected = true;
+            control.appendChild(o);
+          });
+        } else {
+          control = document.createElement('input');
+          control.type = 'text';
+          control.className = 'scad-param-input';
+          control.id = 'scad-param-' + p.varName;
+          control.dataset.varname = p.varName;
+          control.dataset.type = p.type === 'array' ? 'array' : 'text';
+          control.value = p.defaultVal || '';
+          control.placeholder = p.hint || ('Enter ' + (p.label || p.varName).toLowerCase());
+        }
+
+        control.addEventListener('input', () => triggerScadRender(false));
+        control.addEventListener('change', () => triggerScadRender(true));
+
+        group.append(lbl, control);
+        fields.appendChild(group);
+      });
+    }
+
+    function readScadParamValues() {
+      const fields = document.getElementById('scad-param-fields');
+      if (!fields) return {};
+      const result = {};
+      fields.querySelectorAll('[data-varname]').forEach(el => {
+        if (!el.dataset.varname) return;
+        const key = el.dataset.varname;
+        if (el.dataset.type === 'number') result[key] = Number(el.value) || 0;
+        else if (el.dataset.type === 'boolean') result[key] = el.value === 'true';
+        else result[key] = el.value || '';
+      });
+      return result;
+    }
+
+    function optimizeHostedScadPreviewSource(source) {
+      const keychainBorderPattern = /module\s+create_base\s*\(\s*\)\s*\{\s*minkowski\s*\(\s*\)\s*\{\s*linear_extrude\s*\(\s*height\s*=\s*border_height\s*\)\s*create_multiline_text\s*\(\s*\)\s*;\s*cylinder\s*\(\s*r\s*=\s*border_thickness\s*,\s*h\s*=\s*0\.1\s*,\s*\$fn\s*=\s*32\s*\)\s*;\s*\}\s*\}/m;
+      if (!keychainBorderPattern.test(source)) return source;
+      return source.replace(keychainBorderPattern, `module create_base() {
+    linear_extrude(height = border_height)
+        offset(r = border_thickness)
+            create_multiline_text();
+}`);
+    }
+
+    function triggerScadRender(immediate = false) {
+      clearTimeout(scadRenderDebounceTimer);
+      if (immediate) {
+        executeScadRender();
+      } else {
+        scadRenderDebounceTimer = setTimeout(executeScadRender, 600);
+      }
+    }
+
+    async function executeScadRender() {
+      if (!activeCustomProduct || !hasScadAvailable(activeCustomProduct)) return;
+
+      const overlay = document.getElementById('scad-3d-loading-overlay');
+      const errorOverlay = document.getElementById('scad-3d-error-overlay');
+      const statusText = document.getElementById('scad-3d-status-text');
+      const container = document.getElementById('product-3d-viewport');
+      if (!container) return;
+      if (overlay) overlay.hidden = false;
+      if (errorOverlay) errorOverlay.hidden = true;
+      if (statusText) statusText.textContent = 'Loading font and rendering 3D model...';
+
+      try {
+        if (!viewerInitialized) initThreeViewer(container);
+        const paramValues = readScadParamValues();
+        const paramTypes = {};
+        document.querySelectorAll('#scad-param-fields [data-varname]').forEach(el => {
+          if (el.dataset.varname) paramTypes[el.dataset.varname] = el.dataset.type || 'text';
+        });
+        const fontFamily = getSelectedScadFont(paramValues, activeCustomProduct.scadCode);
+        const scadSource = normalizeScadFontSource(
+          optimizeHostedScadPreviewSource(String(activeCustomProduct.scadCode || '')),
+          fontFamily
+        );
+        const scadMaterials = getScadMaterialColors(paramValues, scadSource);
+        if (scadMaterials.splitScadColorParts) {
+          if (statusText) statusText.textContent = 'Rendering base and text colors...';
+          const baseSource = buildScadColorPartSource(scadSource, 'base');
+          const textSource = buildScadColorPartSource(scadSource, 'text');
+          const baseStl = await compileScadToStl(baseSource, paramValues, paramTypes);
+          const textStl = await compileScadToStl(textSource, paramValues, paramTypes);
+          update3DMesh(baseStl, paramValues, scadSource, textStl);
+        } else {
+          const stlBinary = await compileScadToStl(scadSource, paramValues, paramTypes);
+          update3DMesh(stlBinary, paramValues, scadSource);
+        }
+        if (overlay) overlay.hidden = true;
+      } catch (err) {
+        console.error('Error rendering 3D preview:', err);
+        if (overlay) overlay.hidden = true;
+        if (errorOverlay) {
+          errorOverlay.hidden = false;
+          const errText = document.getElementById('scad-3d-error-text');
+          if (errText) errText.textContent = err.message || 'Error generating 3D view';
+        }
+      }
+    }
+
+    function switchMediaView(mode) {
+      if (mode === '3d' && !hasScadAvailable(activeCustomProduct)) mode = 'photos';
+      const customizerView = document.getElementById('product-customizer-view');
+      const d3View = document.getElementById('product-3d-container');
+      const trustStrip = document.getElementById('product-trust-strip');
+      const reviewsView = document.getElementById('reviews-section');
+      const relatedView = document.getElementById('related-products-section');
+      const breadcrumb = document.querySelector('.breadcrumb-nav');
+      const tabPhotos = document.getElementById('media-tab-photos');
+      const tab3d = document.getElementById('media-tab-3d');
+
+      if (mode === '3d') {
+        document.body.classList.add('customizer-active');
+        productSection.hidden = true;
+        if (customizerView) customizerView.hidden = false;
+        if (d3View) d3View.hidden = false;
+        [trustStrip, reviewsView, relatedView, breadcrumb].forEach(section => {
+          if (!section) return;
+          if (!section.hasAttribute('data-hidden-before-customizer')) {
+            section.dataset.hiddenBeforeCustomizer = String(section.hidden);
+          }
+          section.hidden = true;
+        });
+        if (tabPhotos) tabPhotos.classList.remove('active');
+        if (tab3d) tab3d.classList.add('active');
+        executeScadRender();
+      } else {
+        document.body.classList.remove('customizer-active');
+        productSection.hidden = false;
+        if (customizerView) customizerView.hidden = true;
+        if (d3View) d3View.hidden = true;
+        [trustStrip, reviewsView, relatedView, breadcrumb].forEach(section => {
+          if (!section || !section.hasAttribute('data-hidden-before-customizer')) return;
+          section.hidden = section.dataset.hiddenBeforeCustomizer === 'true';
+          delete section.dataset.hiddenBeforeCustomizer;
+        });
+        if (tabPhotos) tabPhotos.classList.add('active');
+        if (tab3d) tab3d.classList.remove('active');
+      }
+
+    }
+
+    function initProductScadCustomizer(product) {
+      activeCustomProduct = product;
+      const mediaSwitcher = document.getElementById('product-media-switcher');
+      const banner = document.getElementById('scad-customize-banner');
+      const paramsWrap = document.getElementById('scad-params-wrap');
+      const customizationWrap = document.getElementById('product-customization-wrap');
+      const d3View = document.getElementById('product-3d-container');
+      const previewHost = document.getElementById('product-customizer-preview');
+      const controlsHost = document.getElementById('product-customizer-controls');
+      const productDetails = productSection.querySelector('.product-details');
+      const colourSelector = document.getElementById('colour-selector');
+
+      const isScad = hasScadAvailable(product);
+
+      // Keep the tabs visible while the product details and customizer switch views.
+      if (mediaSwitcher && productSection.parentNode) productSection.parentNode.insertBefore(mediaSwitcher, productSection);
+      // Keep the SCAD callout with the photo/product details, immediately before colour choices.
+      if (banner && productDetails && colourSelector) productDetails.insertBefore(banner, colourSelector);
+      // Split the focused customizer into a model preview and a controls column.
+      if (d3View) {
+        if (previewHost) previewHost.appendChild(d3View);
+        if (controlsHost) [customizationWrap, paramsWrap].filter(Boolean).forEach(panel => controlsHost.appendChild(panel));
+      }
+
+      if (!isScad) {
+        if (mediaSwitcher) mediaSwitcher.hidden = true;
+        if (d3View) d3View.hidden = true;
+        if (customizationWrap) customizationWrap.hidden = true;
+        if (banner) banner.hidden = true;
+        if (paramsWrap) paramsWrap.hidden = true;
+        switchMediaView('photos');
+        return;
+      }
+
+      if (mediaSwitcher) mediaSwitcher.hidden = false;
+      if (banner) banner.hidden = false;
+      renderScadParamFields(product);
+
+      const tabPhotos = document.getElementById('media-tab-photos');
+      const tab3d = document.getElementById('media-tab-3d');
+      if (tabPhotos) tabPhotos.onclick = () => switchMediaView('photos');
+      if (tab3d) tab3d.onclick = () => switchMediaView('3d');
+
+      const openCustBtn = document.getElementById('btn-open-3d-customizer');
+      if (openCustBtn) {
+        openCustBtn.onclick = () => {
+          switchMediaView('3d');
+          if (paramsWrap) {
+            paramsWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            paramsWrap.classList.add('highlight');
+            setTimeout(() => paramsWrap.classList.remove('highlight'), 1200);
+          }
+        };
+      }
+
+      const switchTo3dBtn = document.getElementById('scad-switch-to-3d-btn');
+      if (switchTo3dBtn) {
+        switchTo3dBtn.onclick = () => {
+          switchMediaView('3d');
+          const d3View = document.getElementById('product-3d-container');
+          if (d3View) d3View.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+      }
+
+      const applyBtn = document.getElementById('scad-apply-render-btn');
+      if (applyBtn) {
+        applyBtn.onclick = () => {
+          switchMediaView('3d');
+          executeScadRender();
+        };
+      }
+
+      const resetBtn = document.getElementById('scad-reset-btn');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          const fields = document.getElementById('scad-param-fields');
+          if (!fields) return;
+          fields.querySelectorAll('[data-varname]').forEach(ctrl => {
+            const vName = ctrl.dataset.varname;
+            const defVal = initialScadDefaults[vName];
+            if (defVal !== undefined) {
+              if (ctrl.dataset.type === 'boolean') {
+                ctrl.value = String(defVal).toLowerCase() === 'false' ? 'false' : 'true';
+              } else {
+                ctrl.value = defVal;
+              }
+            }
+          });
+          executeScadRender();
+        };
+      }
+
+      const camResetBtn = document.getElementById('scad-cam-reset');
+      if (camResetBtn) {
+        camResetBtn.onclick = () => {
+          if (currentMesh) {
+            const bounds = new THREE.Box3().setFromObject(currentMesh);
+            if (currentTextMesh) bounds.union(new THREE.Box3().setFromObject(currentTextMesh));
+            const sz = new THREE.Vector3();
+            bounds.getSize(sz);
+            fitCameraToObject(Math.max(sz.x, sz.y, sz.z, 1));
+          }
+        };
+      }
+
+      const autoRotateBtn = document.getElementById('scad-autorotate-toggle');
+      if (autoRotateBtn) {
+        autoRotateBtn.onclick = () => {
+          if (threeControls) {
+            threeControls.autoRotate = !threeControls.autoRotate;
+            autoRotateBtn.classList.toggle('active', threeControls.autoRotate);
+          }
+        };
+      }
+
+      const wireframeBtn = document.getElementById('scad-wireframe-toggle');
+      if (wireframeBtn) {
+        wireframeBtn.onclick = () => {
+          isWireframe = !isWireframe;
+          [currentMesh, currentTextMesh].filter(Boolean).forEach(mesh => {
+            mesh.material.wireframe = isWireframe;
+            mesh.material.needsUpdate = true;
+          });
+          if (currentMesh) {
+            wireframeBtn.classList.toggle('active', isWireframe);
+          }
+        };
+      }
+
+      const fullscreenBtn = document.getElementById('scad-fullscreen-toggle');
+      if (fullscreenBtn) {
+        fullscreenBtn.onclick = () => {
+          const box = document.getElementById('product-3d-container');
+          if (box) {
+            const isFull = box.classList.toggle('is-fullscreen');
+            fullscreenBtn.classList.toggle('active', isFull);
+            setTimeout(() => {
+              const cont = document.getElementById('product-3d-viewport');
+              if (cont && threeCamera && threeRenderer) {
+                threeCamera.aspect = cont.clientWidth / cont.clientHeight;
+                threeCamera.updateProjectionMatrix();
+                threeRenderer.setSize(cont.clientWidth, cont.clientHeight);
+              }
+            }, 100);
+          }
+        };
+      }
+
+      const retryBtn = document.getElementById('scad-3d-retry-btn');
+      if (retryBtn) {
+        retryBtn.onclick = () => executeScadRender();
+      }
+
+      const auto3dParam = new URLSearchParams(window.location.search).get('view');
+      const autoCustParam = new URLSearchParams(window.location.search).get('customize');
+      if (auto3dParam === '3d' || autoCustParam === 'true') {
+        switchMediaView('3d');
+      }
+    }
+    // ── end SCAD client ───────────────────────────────────────────
     function isCustomizable(product) {
       const value = product.customizable ?? product.isCustomizable ?? product.is_customizable;
       return value === true || /^(yes|true|1|customizable|custom)$/i.test(String(value || "").trim());
@@ -950,6 +2613,7 @@
           selectProductImage(0);
           setProductShareMetadata(data);
           document.getElementById("product-name").textContent = data.productName || "Untitled product";
+          document.getElementById("product-customizer-title").textContent = `${data.productName || "Product"} — Customize in 3D`;
           updateDisplayedPrice();
           const rawDescription = data.description || "Custom handcrafted 3D printed piece by Creative Souls 3D.";
           const descriptionEl = document.getElementById("product-description");
@@ -959,6 +2623,7 @@
             descriptionEl.textContent = rawDescription;
           }
           document.getElementById("product-customization-wrap").hidden = !isCustomizable(data);
+          initProductScadCustomizer(data);
           document.getElementById("product-category").textContent = data.category || "Custom 3D Print";
           document.getElementById("breadcrumb-name").textContent = data.productName || "Product";
           document.getElementById("breadcrumb-category").textContent = data.category || "Products";
@@ -1107,9 +2772,15 @@
 
       let cart = JSON.parse(localStorage.getItem("cart")) || [];
       const customizable = isCustomizable(currentProduct);
-      const customization = customizable ? document.getElementById("product-customization").value.trim() : "";
+      const scadVals = readScadParamValues();
+      const baseCustomization = customizable ? document.getElementById("product-customization").value.trim() : "";
+      const scadSummary = Object.keys(scadVals).length
+        ? "3D Custom: " + Object.entries(scadVals).map(([key, value]) => `${key}=${value}`).join(", ")
+        : "";
+      const customization = [baseCustomization, scadSummary].filter(Boolean).join(" | ");
       const price = (selectedSizePrice ?? Number(currentProduct.price || 0)) + (selectedColourPrice || 0);
-      const existing = cart.find(item => item.id === productId && (item.colour || "") === selectedColour && (item.size || "") === selectedSize && (item.customization || "") === customization);
+      const scadValuesKey = JSON.stringify(scadVals);
+      const existing = cart.find(item => item.id === productId && (item.colour || "") === selectedColour && (item.size || "") === selectedSize && (item.customization || "") === customization && JSON.stringify(item.scadValues || {}) === scadValuesKey);
 
       if (existing) {
         existing.quantity += qty;
@@ -1123,6 +2794,7 @@
           size: selectedSize,
           customizable,
           customization,
+          scadValues: readScadParamValues(),
           quantity: qty
         });
       }

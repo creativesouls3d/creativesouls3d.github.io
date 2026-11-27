@@ -1835,6 +1835,26 @@ header:not(.site-header) {
   font-weight: 600;
 }
 
+.cart-scad-summary {
+  display: grid;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 9px 11px;
+  border: 1px solid #e0e7ff;
+  border-radius: 10px;
+  background: #f8faff;
+  color: #334155;
+  font-size: 0.8rem;
+}
+.cart-scad-summary-title { color: #4338ca; font-size: 0.78rem; }
+.cart-scad-summary-text { font-weight: 700; color: var(--text-primary); }
+.cart-scad-summary-font { color: var(--text-secondary); }
+.cart-scad-colors { display: flex; flex-wrap: wrap; gap: 10px; }
+.cart-scad-color { display: inline-flex; align-items: center; gap: 5px; color: var(--text-secondary); }
+.cart-scad-swatch { width: 13px; height: 13px; border: 1px solid rgba(15, 23, 42, 0.2); border-radius: 50%; }
+
 .cart-item-total {
   font-weight: 800;
   font-size: 1.12rem;
