@@ -16,6 +16,84 @@ const PRODUCTS_PER_PAGE = 12;
 let currentProductResults = [];
 let currentProductPage = 1;
 let renderedProductKeys = new Set();
+let fakeSaleEnabled = null;
+let storefrontOffers = [];
+let freshProductsRendered = false;
+
+const fakeSaleSettingsRef = db.collection("settings").doc("storefront");
+function getLiveOffer(type) {
+  const now = Date.now();
+  return storefrontOffers.find(offer => offer.isActive !== false && (!type || offer.type === type) && Date.parse(offer.startsAt) <= now && Date.parse(offer.endsAt) > now) || null;
+}
+function getEffectivePrice(value) {
+  const base = Number(value || 0);
+  const offer = getLiveOffer("automatic");
+  return offer ? Math.max(0, Math.round(base * (1 - Number(offer.discountPercent || 0) / 100))) : base;
+}
+function renderCampaignBanner() {
+  const banner = document.getElementById("campaign-banner");
+  if (!banner) return;
+  const offer = storefrontOffers.filter(item => item.isActive !== false && item.showBanner !== false && Date.parse(item.startsAt) <= Date.now() && Date.parse(item.endsAt) > Date.now()).sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))[0];
+  banner.hidden = !offer;
+  if (!offer) return;
+  document.getElementById("campaign-banner-title").textContent = offer.headline || offer.title || "Special offer";
+  document.getElementById("campaign-banner-message").textContent = offer.message || `${offer.discountPercent}% off for a limited time`;
+  const code = document.getElementById("campaign-banner-code");
+  code.hidden = false;
+  code.textContent = offer.type === "code" ? `Use code ${offer.code}` : `${offer.discountPercent}% OFF`;
+  const cta = document.getElementById("campaign-banner-cta");
+  const requestedLink = String(offer.ctaLink || "").trim();
+  const safeLink = requestedLink.startsWith("#") || /^https?:\/\//i.test(requestedLink) ? requestedLink : "#product-list";
+  cta.href = safeLink;
+  cta.textContent = offer.ctaLabel || "Shop the offer";
+  cta.target = /^https?:\/\//i.test(safeLink) ? "_blank" : "_self";
+  cta.rel = cta.target === "_blank" ? "noopener noreferrer" : "";
+  const bannerImage = /^https?:\/\//i.test(String(offer.imageUrl || "").trim()) ? String(offer.imageUrl).trim().replace(/["\\()]/g, "") : "";
+  banner.style.backgroundImage = bannerImage ? `linear-gradient(90deg, rgba(17,24,39,.82), rgba(17,24,39,.35)), url("${bannerImage}")` : "";
+  banner.style.backgroundColor = offer.bannerColor || "#7c2d12";
+  banner.style.setProperty("--campaign-text", offer.textColor || "#ffffff");
+}
+function setFakeSaleEnabled(enabled) {
+  fakeSaleEnabled = Boolean(enabled);
+  try { localStorage.setItem("fake_sale_enabled", String(fakeSaleEnabled)); } catch { /* Storage is optional. */ }
+  const countdownBar = document.querySelector(".sale-countdown-bar");
+  const currentCampaign = getLiveOffer();
+  if (countdownBar) countdownBar.hidden = !fakeSaleEnabled || Boolean(currentCampaign);
+  renderCampaignBanner();
+  if (fakeSaleEnabled) startSaleCountdown();
+  else if (saleCountdownTimer) {
+    window.clearInterval(saleCountdownTimer);
+    saleCountdownTimer = null;
+  }
+  document.querySelectorAll(".product-card").forEach(card => {
+    const originalPrice = card.querySelector(".price-original");
+    if (!originalPrice) return;
+    const base = Number(card.productData?.price || 0);
+    const current = getEffectivePrice(base);
+    card.querySelector(".price-current").textContent = formatPrice(current);
+    originalPrice.hidden = current >= base && (!fakeSaleEnabled || Boolean(currentCampaign));
+    originalPrice.textContent = current < base ? formatPrice(base) : fakeSaleEnabled && !currentCampaign ? formatPrice(getOriginalPrice(base)) : "";
+  });
+}
+
+const fakeSaleSettingsReady = fakeSaleSettingsRef.get().then(snapshot => {
+  const settings = snapshot.exists ? snapshot.data() : {};
+  storefrontOffers = Array.isArray(settings.offers) ? settings.offers : [];
+  setFakeSaleEnabled(settings.fakeSaleEnabled !== false);
+}).catch(error => {
+  console.warn("Could not load storefront pricing setting; using the last saved preference:", error);
+  const saved = localStorage.getItem("fake_sale_enabled");
+  setFakeSaleEnabled(saved === null ? true : saved === "true");
+}).then(() => {
+  fakeSaleSettingsRef.onSnapshot(snapshot => {
+    const settings = snapshot.exists ? snapshot.data() : {};
+    storefrontOffers = Array.isArray(settings.offers) ? settings.offers : [];
+    setFakeSaleEnabled(settings.fakeSaleEnabled !== false);
+  }, error => console.warn("Could not watch storefront pricing setting:", error));
+});
+window.setInterval(() => {
+  if (fakeSaleEnabled !== null) setFakeSaleEnabled(fakeSaleEnabled);
+}, 60000);
 
 function escapeHTML(value = "") {
   return String(value)
@@ -138,6 +216,7 @@ function formatPrice(value) {
 }
 
 function getOriginalPrice(value) {
+  if (fakeSaleEnabled !== true) return null;
   return Math.round(Number(value || 0) * 1.3);
 }
 
@@ -206,7 +285,9 @@ function setCartQuantity(product, quantity) {
       id,
       productName: product.productName || "Untitled product",
       imageUrl: String(product.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg",
-      price: Number(product.price || 0),
+      basePrice: Number(product.price || 0),
+      price: getEffectivePrice(product.price),
+      salesOfferId: getLiveOffer("automatic")?.id || "",
       colour,
       customizable: isProductCustomizable(product),
       customization: "",
@@ -579,8 +660,8 @@ function renderProduct(data) {
         <h3>${name}</h3>
         ${ratingHTML}
         <div class="product-meta">
-          <span class="price-current">${formatPrice(data.price)}</span>
-          <del class="price-original">${formatPrice(getOriginalPrice(data.price))}</del>
+          <span class="price-current">${formatPrice(getEffectivePrice(data.price))}</span>
+          <del class="price-original"${getEffectivePrice(data.price) < Number(data.price || 0) || (fakeSaleEnabled === true && !getLiveOffer()) ? "" : " hidden"}>${getEffectivePrice(data.price) < Number(data.price || 0) ? formatPrice(data.price) : fakeSaleEnabled === true && !getLiveOffer() ? formatPrice(getOriginalPrice(data.price)) : ""}</del>
         </div>
       </div>
     </a>
@@ -787,12 +868,14 @@ function loadProducts() {
     localStorage.setItem("products_cache_ver", CACHE_VERSION);
   } else if (cached) {
     try {
-      // Render cached products immediately, then refresh from Firestore so edits
-      // made in the admin panel show up on the home page without waiting for TTL.
+      // Render cached products after the shared sale setting is known, then
+      // refresh from Firestore so catalog edits still appear without waiting for TTL.
       const cachedProducts = JSON.parse(cached);
       const productsCount = document.getElementById("total-products-count");
       if (productsCount) productsCount.textContent = cachedProducts.length.toLocaleString("en-IN");
-      displayProducts(cachedProducts);
+      fakeSaleSettingsReady.then(() => {
+        if (!freshProductsRendered) displayProducts(cachedProducts);
+      });
     } catch (err) {
       console.warn("Cache corrupted. Refetching...", err);
       localStorage.removeItem("products");
@@ -805,10 +888,12 @@ function loadProducts() {
 function fetchAndCacheProducts() {
   // Step 1: fetch all products
   db.collection("products").get().then(async (productSnap) => {
+    await fakeSaleSettingsReady;
     const all = [];
     productSnap.forEach(doc => all.push({ ...doc.data(), id: doc.id, productId: doc.id }));
     const productsCount = document.getElementById("total-products-count");
     if (productsCount) productsCount.textContent = productSnap.size.toLocaleString("en-IN");
+    freshProductsRendered = true;
     displayProducts(all);
 
     db.collection("orders").get()
@@ -922,9 +1007,11 @@ window.addEventListener("popstate", () => {
   applyCatalogFilters();
 });
 
+let saleCountdownTimer = null;
 function startSaleCountdown() {
   const countdown = document.getElementById("sale-countdown");
-  if (!countdown) return;
+  if (!countdown || fakeSaleEnabled !== true) return;
+  if (saleCountdownTimer) window.clearInterval(saleCountdownTimer);
 
   const storageKey = "sale_countdown_end";
   const defaultDurationMs = 8 * 60 * 60 * 1000;
@@ -949,8 +1036,7 @@ function startSaleCountdown() {
   };
 
   updateCountdown();
-  window.setInterval(updateCountdown, 1000);
+  saleCountdownTimer = window.setInterval(updateCountdown, 1000);
 }
 
-startSaleCountdown();
 loadProducts();

@@ -188,6 +188,10 @@
             </span>
             <span class="admin-nav-label">Products Catalog</span>
           </button>
+          <button class="admin-nav-item" data-section="offers" data-tip="Sales &amp; Offers">
+            <span class="admin-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>
+            <span class="admin-nav-label">Sales &amp; Offers</span>
+          </button>
           <button class="admin-nav-item" data-section="calculator" data-tip="3D Print Rate Calculator">
             <span class="admin-nav-icon">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="12" y1="10" x2="14" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="12" y1="14" x2="14" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="10" y2="18"/><line x1="12" y1="18" x2="16" y2="18"/></svg>
@@ -1081,6 +1085,65 @@
         <!-- ══════════════════════════════════════════════════════════
              PRODUCTS CATALOG SECTION
         ══════════════════════════════════════════════════════════ -->
+        <section class="admin-section" id="section-offers">
+          <div class="admin-page-hdr"><div class="admin-page-hdr-left"><p class="eyebrow">Storefront Marketing</p><h1>Sales &amp; Offers</h1><p class="sub">Schedule promotions, set discounts, and publish a branded storefront banner.</p></div></div>
+          <article class="admin-panel offer-editor-panel">
+            <div class="admin-panel-header"><div><h2 id="offer-form-heading">Create an offer</h2><p class="admin-helper">Set the promotion, choose when it runs, then preview the banner before publishing.</p></div><span class="offer-size-note">Banner canvas · 1600 × 500 px</span></div>
+            <form id="offer-form" class="offer-admin-form">
+              <input id="offer-id" type="hidden" />
+              <div class="offer-form-columns">
+                <div class="offer-form-main">
+                  <section class="offer-form-block"><h3>Offer details</h3><div class="offer-field-grid">
+                    <label>Offer name<input id="offer-title" required maxlength="80" placeholder="Black Friday Sale" /></label>
+                    <label>Offer type<select id="offer-type"><option value="automatic">Automatic discount</option><option value="code">Coupon code at checkout</option></select></label>
+                    <label>Discount<input id="offer-discount" required type="number" min="1" max="90" step="1" value="20" /></label>
+                    <label id="offer-code-field" hidden>Coupon code<input id="offer-code" maxlength="24" placeholder="FREEDOM20" /></label>
+                    <label id="offer-minimum-field" hidden>Minimum cart value (₹)<input id="offer-minimum" type="number" min="0" step="1" placeholder="No minimum" /></label>
+                    <label id="offer-maximum-field" hidden>Maximum discount (₹)<input id="offer-maximum" type="number" min="0" step="1" placeholder="No limit" /></label>
+                  </div></section>
+                  <section class="offer-form-block"><h3>Schedule</h3><div class="offer-field-grid">
+                    <label>Starts at<input id="offer-start" type="datetime-local" required /></label>
+                    <label>Ends at<input id="offer-end" type="datetime-local" required /></label>
+                    <label class="offer-switch"><input id="offer-active" type="checkbox" /><span><strong>Offer active</strong><small>Leave off to save this as a draft for review.</small></span></label>
+                  </div></section>
+                  <section class="offer-form-block"><h3>Banner message</h3><div class="offer-field-grid">
+                    <label>Headline<input id="offer-headline" maxlength="100" placeholder="Black Friday is here" /></label>
+                    <label>Button label<input id="offer-cta-label" maxlength="32" placeholder="Shop the sale" /></label>
+                    <label>Banner background<input id="offer-banner-color" type="color" value="#7c2d12" /></label>
+                    <label>Banner text<input id="offer-banner-text-color" type="color" value="#ffffff" /></label>
+                    <label class="offer-field-wide">Message<input id="offer-message" maxlength="180" placeholder="Save on gifts and custom 3D prints" /></label>
+                    <label class="offer-field-wide">Button link<input id="offer-cta-link" maxlength="500" placeholder="#product-list or https://example.com" /></label>
+                  </div>
+                </section>
+              </div>
+              <aside class="offer-banner-editor">
+                <div class="offer-editor-heading"><div><h3>Banner artwork</h3><p>Upload and crop to fit the storefront banner.</p></div><label class="offer-upload-button" for="offer-banner-file">Upload image</label><input id="offer-banner-file" type="file" accept="image/png,image/jpeg,image/webp" hidden /></div>
+                <div class="offer-crop-preview-wrap"><canvas id="offer-crop-canvas" width="960" height="300" aria-label="Banner crop preview"></canvas><div class="offer-crop-overlay"><span>LIMITED TIME OFFER</span><strong id="offer-preview-headline">Your campaign headline</strong><small id="offer-preview-message">Your offer message will appear here</small><em id="offer-preview-discount">20% OFF</em><span id="offer-preview-code" hidden></span><b id="offer-preview-cta">Shop the sale</b></div></div>
+                <div id="offer-crop-controls" class="offer-crop-controls" hidden>
+                  <label>Zoom<input id="offer-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" /></label>
+                  <label>Horizontal position<input id="offer-crop-x" type="range" min="0" max="100" value="50" /></label>
+                  <label>Vertical position<input id="offer-crop-y" type="range" min="0" max="100" value="50" /></label>
+                  <button type="button" class="btn-secondary" id="offer-crop-reset">Reset crop</button>
+                </div>
+                <p id="offer-image-status" class="admin-helper" role="status" aria-live="polite">Recommended crop: 1600 × 500 px. PNG, JPG, or WebP up to 10 MB.</p>
+                <button type="button" class="offer-remove-image" id="offer-image-remove" hidden>Remove banner image</button>
+                <label class="offer-switch offer-banner-toggle"><input id="offer-banner-enabled" type="checkbox" checked /><span><strong>Show storefront banner</strong><small>Display this banner while the offer is live.</small></span></label>
+              </aside>
+              <div class="offer-form-actions"><button class="btn-secondary" type="button" id="offer-preview-open">Preview customer banner</button><button class="btn-primary" type="submit" id="offer-save">Save offer</button><button class="btn-secondary" type="button" id="offer-cancel" hidden>Cancel edit</button><span id="offer-status" role="status" aria-live="polite"></span></div>
+            </form>
+          </article>
+          <article class="admin-panel"><div class="admin-panel-header"><div><h2>Your promotions</h2><p class="admin-helper">Offers start and end automatically using your selected dates.</p></div></div><div id="offers-summary" class="offers-summary" aria-live="polite"></div><div class="offers-toolbar"><input id="offers-search" type="search" placeholder="Find an offer" aria-label="Search offers" /><select id="offers-filter" aria-label="Filter offers"><option value="all">All offers</option><option value="live">Live</option><option value="scheduled">Scheduled</option><option value="paused">Paused</option><option value="expired">Expired</option></select></div><div id="offers-list" class="offers-admin-list" aria-live="polite">Loading offers…</div></article>
+        </section>
+
+        <dialog id="offer-final-preview-dialog" class="offer-final-preview-dialog" aria-labelledby="offer-final-preview-heading">
+          <div class="offer-preview-dialog-header"><div><h2 id="offer-final-preview-heading">Customer banner preview</h2><p id="offer-preview-meta">Preview only · changes are not published</p></div><button type="button" class="btn-secondary" id="offer-preview-close">Close preview</button></div>
+          <div id="offer-final-preview" class="offer-final-preview">
+            <div class="offer-final-preview-copy"><span class="offer-final-preview-kicker">Limited time offer</span><h3 id="offer-final-headline">Your campaign headline</h3><p id="offer-final-message">Your offer message will appear here</p><span id="offer-final-code" class="offer-final-code" hidden></span><a id="offer-final-cta" href="#product-list">Shop the offer</a></div>
+          </div>
+          <p id="offer-preview-terms" class="offer-preview-terms"></p>
+          <p id="offer-preview-footnote" class="offer-preview-footnote">This preview does not publish or save changes.</p>
+        </dialog>
+
         <section class="admin-section" id="section-products">
           <div class="admin-page-hdr">
             <div class="admin-page-hdr-left">
@@ -1089,6 +1152,20 @@
               <p class="sub">Browse, manage, and export your full product catalog as a PDF.</p>
             </div>
           </div>
+
+          <article class="admin-panel" id="fake-sale-settings-panel">
+            <div class="admin-panel-header">
+              <div>
+                <h2>Storefront Pricing</h2>
+                <p class="admin-helper">Control the automatic 30% higher crossed-out price and the sale countdown banner. Turn it off to show only real selling prices without sale cues.</p>
+              </div>
+            </div>
+            <label for="fake-sale-enabled" style="display:flex;align-items:center;gap:12px;font-weight:700;cursor:pointer;">
+              <input id="fake-sale-enabled" type="checkbox" checked style="width:18px;height:18px;accent-color:#f59e0b;" />
+              <span>Enable fake sale pricing and countdown</span>
+            </label>
+            <p id="fake-sale-status" class="admin-helper" role="status" aria-live="polite">Loading setting…</p>
+          </article>
 
           <!-- Catalog Stats Strip -->
           <div class="catalog-stats-strip" id="catalog-stats-strip" aria-label="Catalog overview">
@@ -3041,6 +3118,7 @@
         orders:    { title: 'All Orders',         sub: 'Search, filter, update & dispatch orders' },
         wallets:   { title: 'Wallets & Refunds',  sub: 'Search client wallets, credit refunds, issue goodwill points & audit logs' },
         products:  { title: 'Products Catalog',  sub: 'Browse, manage & export your product catalog PDF' },
+        offers:    { title: 'Sales & Offers', sub: 'Create, schedule & publish storefront promotions' },
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
         batchprint:{ title: 'Batch Order Print & Packer', sub: 'Enter order IDs, select paper size, auto-pack sheets & print shipping labels or invoices' },
         calculator:{ title: '3D Print Rate Calculator', sub: 'Calculate filament, depreciation, maintenance, electricity & profit quotes' },

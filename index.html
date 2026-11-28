@@ -76,10 +76,13 @@
     <a href="service-request.html?type=printing">3D Printing Service <span aria-hidden="true">→</span></a>
   </nav>
 
-  <aside class="sale-countdown-bar" aria-label="Limited time offer countdown">
+  <aside class="sale-countdown-bar" aria-label="Limited time offer countdown" hidden>
     <span>✨ Special offers end in</span>
     <time id="sale-countdown" aria-label="Time remaining">08:00:00</time>
   </aside>
+  <section id="campaign-banner" class="campaign-banner" aria-label="Current promotion" hidden>
+    <div class="campaign-banner-copy"><span class="campaign-kicker">Limited time offer</span><h2 id="campaign-banner-title"></h2><p id="campaign-banner-message"></p><span id="campaign-banner-code" class="campaign-code" hidden></span><a id="campaign-banner-cta" class="campaign-cta" href="#product-list">Shop the offer</a></div>
+  </section>
 
   <!-- Category Filter Controls -->
   <section class="shop-controls" aria-label="Shop categories">

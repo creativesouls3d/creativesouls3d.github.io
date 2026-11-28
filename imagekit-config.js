@@ -18,7 +18,7 @@ async function imageKitAuthParams(folder, orderDocId = "") {
   return result;
 }
 
-async function uploadFileToImageKit(file, folder = IMAGEKIT_FOLDER, orderDocId = "") {
+async function uploadFileToImageKit(file, folder = IMAGEKIT_FOLDER, orderDocId = "", onProgress = null) {
   if (!file) throw new Error("No file selected.");
   if (file.size > IMAGEKIT_MAX_FILE_BYTES) {
     throw new Error(`${file.name} is larger than 25 MB. Please upload a smaller photo or video.`);
@@ -35,10 +35,29 @@ async function uploadFileToImageKit(file, folder = IMAGEKIT_FOLDER, orderDocId =
   form.append("folder", folder);
   form.append("useUniqueFileName", "true");
 
-  const response = await fetch(IMAGEKIT_UPLOAD_URL, { method: "POST", body: form });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(payload.message || payload.error || "ImageKit upload failed.");
+  let payload;
+  if (typeof onProgress === "function") {
+    payload = await new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open("POST", IMAGEKIT_UPLOAD_URL);
+      request.timeout = 120000;
+      request.upload.onloadstart = () => onProgress(null);
+      request.upload.onprogress = event => { if (event.lengthComputable) onProgress(Math.round(event.loaded / event.total * 100)); };
+      request.onload = () => {
+        let responseBody = {};
+        try { responseBody = JSON.parse(request.responseText || "{}"); } catch { /* Use the standard error below. */ }
+        if (request.status >= 200 && request.status < 300) resolve(responseBody);
+        else reject(new Error(responseBody.message || responseBody.error || `ImageKit upload failed (${request.status}).`));
+      };
+      request.onerror = () => reject(new Error("Network error while uploading to ImageKit."));
+      request.onabort = () => reject(new Error("ImageKit upload was cancelled."));
+      request.ontimeout = () => reject(new Error("ImageKit upload timed out. Check your connection and retry."));
+      request.send(form);
+    });
+  } else {
+    const response = await fetch(IMAGEKIT_UPLOAD_URL, { method: "POST", body: form });
+    payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.message || payload.error || "ImageKit upload failed.");
   }
 
   return {

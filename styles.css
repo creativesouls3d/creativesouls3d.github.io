@@ -1410,6 +1410,7 @@ header:not(.site-header) {
   letter-spacing: 0.02em;
   text-align: center;
 }
+.sale-countdown-bar[hidden] { display: none !important; }
 
 .sale-countdown-bar time {
   padding: 8px 14px;
@@ -1422,6 +1423,32 @@ header:not(.site-header) {
   letter-spacing: 0.12em;
   box-shadow: inset 0 1px 8px rgba(0, 0, 0, 0.18);
 }
+
+.campaign-banner {
+  min-height: 210px;
+  aspect-ratio: 16 / 5;
+  margin: 18px auto 0;
+  width: min(1200px, calc(100% - 40px));
+  border-radius: 22px;
+  padding: clamp(24px, 5vw, 52px);
+  display: flex;
+  align-items: center;
+  color: #fff;
+  background-color: #7c2d12;
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, .2);
+}
+.campaign-banner[hidden] { display: none !important; }
+.campaign-banner-copy { max-width: 680px; }
+.campaign-kicker { display: inline-block; margin-bottom: 8px; font-size: .75rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; opacity: .88; }
+.campaign-banner h2 { margin: 0 0 8px; color: var(--campaign-text, #fff); font-size: clamp(1.8rem, 5vw, 3.2rem); line-height: 1.05; }
+.campaign-banner p { margin: 0; max-width: 54ch; font-size: clamp(1rem, 2vw, 1.2rem); }
+.campaign-code { display: inline-block; margin-top: 16px; padding: 8px 13px; border: 1px dashed rgba(255,255,255,.8); border-radius: 8px; font-weight: 900; letter-spacing: .06em; }
+.campaign-code[hidden] { display: none; }
+.campaign-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; margin-top: 18px; padding: 9px 17px; border-radius: 999px; background: #fff; color: #172033; font-size: .9rem; font-weight: 850; text-decoration: none; box-shadow: 0 5px 18px rgba(0,0,0,.18); }
+.campaign-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.22); }
+@media (max-width: 640px) { .campaign-banner { width: calc(100% - 24px); min-height: 180px; margin-top: 12px; border-radius: 16px; } }
 
 .product-trust-strip {
   display: grid;

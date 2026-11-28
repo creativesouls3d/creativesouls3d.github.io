@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -441,6 +441,7 @@
       gap: 6px;
       box-shadow: 0 2px 10px rgba(99, 102, 241, 0.08);
     }
+    .scad-customize-banner[hidden] { display: none !important; }
 
     .scad-customize-banner-header {
       display: flex;
@@ -577,6 +578,39 @@
       flex-direction: column;
       gap: 5px;
     }
+
+    .scad-param-control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scad-param-control-row > .scad-param-input,
+    .scad-param-control-row > .scad-param-select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .scad-param-reset {
+      display: inline-flex;
+      flex: 0 0 40px;
+      width: 40px;
+      height: 40px;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #c7d2fe;
+      border-radius: 10px;
+      background: #fff;
+      color: #4f46e5;
+      cursor: pointer;
+    }
+
+    .scad-param-reset:hover {
+      background: #eef2ff;
+      border-color: #818cf8;
+    }
+
+    .scad-param-reset[hidden] { display: none !important; }
 
     .scad-param-label {
       display: flex;
@@ -775,17 +809,9 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
               Recenter
             </button>
-            <button type="button" id="scad-autorotate-toggle" class="scad-ctrl-btn active" title="Toggle Auto-Rotation">
+            <button type="button" id="scad-autorotate-toggle" class="scad-ctrl-btn" title="Toggle Auto-Rotation" aria-pressed="false">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
               Rotate
-            </button>
-            <button type="button" id="scad-wireframe-toggle" class="scad-ctrl-btn" title="Toggle Wireframe">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
-              Wireframe
-            </button>
-            <button type="button" id="scad-fullscreen-toggle" class="scad-ctrl-btn" title="Fullscreen 3D View">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-              Fullscreen
             </button>
           </div>
           <div class="scad-3d-hint-tag">
@@ -811,7 +837,7 @@
       </div>
 
       <div class="product-price">
-        <del id="product-original-price" aria-label="Original price"></del>
+        <del id="product-original-price" aria-label="Original price" hidden></del>
         <span id="product-price">₹0</span>
       </div>
 
@@ -1144,11 +1170,41 @@
     const productId = urlParams.get("id");
     let currentProduct = null;
     let currentUser = null;
+    let fakeSaleEnabled = null;
+    let storefrontOffers = [];
+    function getCurrentAutomaticOffer() {
+      const now = Date.now();
+      return storefrontOffers.find(offer => offer.type === "automatic" && offer.isActive !== false && Date.parse(offer.startsAt) <= now && Date.parse(offer.endsAt) > now) || null;
+    }
+    function hasLiveCampaign() {
+      const now = Date.now();
+      return storefrontOffers.some(offer => offer.isActive !== false && Date.parse(offer.startsAt) <= now && Date.parse(offer.endsAt) > now);
+    }
     let currentUserPurchasedProduct = false;
     let selectedColour = "";
     let selectedColourPrice = 0;
     let selectedSize = "";
     let selectedSizePrice = null;
+
+    const fakeSaleSettingsRef = db.collection("settings").doc("storefront");
+    fakeSaleSettingsRef.get().then(snapshot => {
+      const settings = snapshot.exists ? snapshot.data() : {};
+      storefrontOffers = Array.isArray(settings.offers) ? settings.offers : [];
+      fakeSaleEnabled = settings.fakeSaleEnabled !== false;
+      updateDisplayedPrice();
+    }).catch(error => {
+      console.warn("Could not load storefront pricing setting; using the last saved preference:", error);
+      const saved = localStorage.getItem("fake_sale_enabled");
+      fakeSaleEnabled = saved === null ? true : saved === "true";
+      updateDisplayedPrice();
+    }).then(() => {
+      fakeSaleSettingsRef.onSnapshot(snapshot => {
+        const settings = snapshot.exists ? snapshot.data() : {};
+        storefrontOffers = Array.isArray(settings.offers) ? settings.offers : [];
+        fakeSaleEnabled = settings.fakeSaleEnabled !== false;
+        updateDisplayedPrice();
+      }, error => console.warn("Could not watch storefront pricing setting:", error));
+    });
 
     function orderedMapEntries(map) {
       return Object.entries(map).map(([label, value], index) => ({ label, value, index })).sort((a, b) => {
@@ -1220,9 +1276,14 @@
       if (!currentProduct) return;
       const basePrice = selectedSizePrice ?? Number(currentProduct.price || 0);
       const price = basePrice + (selectedColourPrice || 0);
-      document.getElementById("product-price").textContent = formatPrice(price);
-      document.getElementById("product-original-price").textContent = formatPrice(getOriginalPrice(price));
+      const offer = getCurrentAutomaticOffer();
+      const effectivePrice = offer ? Math.max(0, Math.round(price * (1 - Number(offer.discountPercent || 0) / 100))) : price;
+      document.getElementById("product-price").textContent = formatPrice(effectivePrice);
+      const originalPrice = document.getElementById("product-original-price");
+      originalPrice.hidden = effectivePrice >= price && (fakeSaleEnabled !== true || hasLiveCampaign());
+      originalPrice.textContent = effectivePrice < price ? formatPrice(price) : fakeSaleEnabled === true && !hasLiveCampaign() ? formatPrice(getOriginalPrice(price)) : "";
     }
+    window.setInterval(updateDisplayedPrice, 60000);
 
 
     // ── SCAD Parametric Customization & Interactive 3D Engine ────────
@@ -1231,7 +1292,7 @@
     let threeScene = null, threeCamera = null, threeRenderer = null, threeControls = null;
     let currentMesh = null;
     let currentTextMesh = null;
-    let isAutoRotating = true;
+    let isAutoRotating = false;
     let isWireframe = false;
     let viewerInitialized = false;
     let scadRenderDebounceTimer = null;
@@ -1417,7 +1478,18 @@
       'press start 2p': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/pressstart2p/PressStart2P-Regular.ttf', fontSpec: 'Press Start 2P' },
       'audiowide': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/audiowide/Audiowide-Regular.ttf', fontSpec: 'Audiowide' },
       'dynapuff': { url: 'https://raw.githubusercontent.com/googlefonts/dynapuff/main/fonts/variable/DynaPuff%5Bwdth%2Cwght%5D.ttf', fontSpec: 'DynaPuff' },
-      'montserrat alternates': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/montserratalternates/MontserratAlternates-ExtraBold.ttf', fontSpec: 'Montserrat Alternates:style=ExtraBold' }
+      'montserrat alternates': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/montserratalternates/MontserratAlternates-ExtraBold.ttf', fontSpec: 'Montserrat Alternates:style=ExtraBold' },
+      'lobster': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/lobster/Lobster-Regular.ttf', fontSpec: 'Lobster' },
+      'dancing script': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/dancingscript/DancingScript%5Bwght%5D.ttf', fontSpec: 'Dancing Script' },
+      'great vibes': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf', fontSpec: 'Great Vibes' },
+      'allura': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/allura/Allura-Regular.ttf', fontSpec: 'Allura' },
+      'parisienne': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/parisienne/Parisienne-Regular.ttf', fontSpec: 'Parisienne' },
+      'sacramento': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/sacramento/Sacramento-Regular.ttf', fontSpec: 'Sacramento' },
+      'alex brush': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/alexbrush/AlexBrush-Regular.ttf', fontSpec: 'Alex Brush' },
+      'damion': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/damion/Damion-Regular.ttf', fontSpec: 'Damion' },
+      'cookie': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/cookie/Cookie-Regular.ttf', fontSpec: 'Cookie' },
+      'norican': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/norican/Norican-Regular.ttf', fontSpec: 'Norican' },
+      'pinyon script': { url: 'https://raw.githubusercontent.com/google/fonts/main/ofl/pinyonscript/PinyonScript-Regular.ttf', fontSpec: 'Pinyon Script' }
     };
     const scadFontBytesCache = new Map();
 
@@ -1493,7 +1565,7 @@
       if (!fontName) return false;
       const bytes = await getScadFontBytes(fontFamily);
       if (!bytes) {
-        throw new Error(`The preview font “${fontName}” is not available in the browser preview. Available fonts: Archivo Black, Bangers, Bungee, Changa One, Bebas Neue, Noto Sans (World), Poppins Black, Pacifico, Press Start 2P, Audiowide, DynaPuff, and Montserrat Alternates.`);
+        throw new Error(`The preview font “${fontName}” is not available in the browser preview. Available fonts: Archivo Black, Bangers, Bungee, Changa One, Bebas Neue, Noto Sans (World), Poppins Black, Pacifico, Press Start 2P, Audiowide, DynaPuff, Montserrat Alternates, Lobster, Dancing Script, Great Vibes, Allura, Parisienne, Sacramento, Alex Brush, Damion, Cookie, Norican, and Pinyon Script.`);
       }
       const fontDirectory = findOpenSCADFontDirectory(instance);
       if (!fontDirectory) throw new Error('OpenSCAD font directory was not found.');
@@ -1620,7 +1692,35 @@
 
     function getScadMaterialColors(paramValues = {}, scadCode = '') {
       const params = Object.fromEntries(Object.entries(paramValues || {}).map(([key, value]) => [key.toLowerCase(), value]));
+      // Resolve source defaults too. Colour controls may be intentionally hidden
+      // or disabled in the product editor, but their SCAD defaults still apply.
+      parseScadVariables(scadCode).forEach(param => {
+        const key = param.varName.toLowerCase();
+        if (!Object.prototype.hasOwnProperty.call(params, key)) params[key] = param.defaultVal;
+      });
       const useTwoColors = params.use_two_colors === true || String(params.use_two_colors).toLowerCase() === 'true';
+      const resolveColorExpression = rawExpression => {
+        let expression = String(rawExpression || '').trim();
+        // OpenSCAD colour() accepts an optional named `c` argument.
+        expression = expression.replace(/^c\s*=\s*/i, '').trim();
+        const conditional = /^(!?)\s*([A-Za-z_]\w*)\s*\?\s*(.+?)\s*:\s*(.+)$/.exec(expression);
+        if (conditional) {
+          const flag = params[conditional[2].toLowerCase()];
+          const condition = flag === true || String(flag).toLowerCase() === 'true';
+          const takeTrueBranch = conditional[1] ? !condition : condition;
+          return resolveColorExpression(takeTrueBranch ? conditional[3] : conditional[4]);
+        }
+        const key = expression.toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(params, key)) return parseScadPreviewColor(params[key]);
+        if (/^\[[^\]]+\]$/.test(expression)) {
+          const values = expression.slice(1, -1).split(',').map(token => {
+            const name = token.trim().toLowerCase();
+            return Object.prototype.hasOwnProperty.call(params, name) ? params[name] : Number(token);
+          });
+          return parseScadPreviewColor(values);
+        }
+        return parseScadPreviewColor(expression);
+      };
       const assignmentColor = (target) => {
         const escapedTarget = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const assignment = new RegExp(`^\\s*${escapedTarget}\\s*=\\s*([^;]+);`, 'im').exec(String(scadCode || ''));
@@ -1648,28 +1748,35 @@
         };
       }
 
-      const colorCalls = [...String(scadCode || '').matchAll(/\bcolor\s*\(\s*(?:c\s*=\s*)?(\[[^\]]+\]|[A-Za-z_]\w*|"[^"]+")/gi)];
-      for (const match of colorCalls) {
-        const expression = match[1].trim();
-        if (expression.startsWith('[')) {
-          const rgb = expression.slice(1, -1).split(',').map(token => {
-            const key = token.trim().toLowerCase();
-            return Object.prototype.hasOwnProperty.call(params, key) ? params[key] : Number(token);
-          });
-          const color = parseScadPreviewColor(rgb);
-          if (color !== null) return { colors: [color, color], splitScadColorParts: false };
-          continue;
+      // Read the complete first argument, including conditionals such as
+      // `color(use_two_colors ? initial_color : single_color)`. Matching only
+      // a bare identifier here made the first colour win for every mesh.
+      const colorCalls = [...String(scadCode || '').matchAll(/\bcolor\s*\(\s*(?:c\s*=\s*)?((?:[^()]|\([^()]*\))*)\)/gi)]
+        .map(match => ({ expression: match[1].trim(), color: resolveColorExpression(match[1]) }))
+        .filter(entry => entry.color !== null);
+
+      if (colorCalls.length) {
+        const distinctColors = [...new Set(colorCalls.map(entry => entry.color))];
+        if (useTwoColors && distinctColors.length >= 2) {
+          const selectedPart = String(params.part ?? '').trim().toLowerCase();
+          if (selectedPart && selectedPart !== 'assembly') {
+            // A single selected SCAD part compiles to one STL. Pick that
+            // part's material directly instead of trying to split and compile
+            // both colour groups (which can leave one export empty).
+            const partTerms = selectedPart === 'initial' ? /initial|base/ :
+              selectedPart === 'name' ? /name|text|insert/ :
+              new RegExp(selectedPart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const selectedCall = colorCalls.find(entry => partTerms.test(entry.expression));
+            const selectedColor = selectedCall ? selectedCall.color : colorCalls[0].color;
+            return { colors: [selectedColor, selectedColor], splitScadColorParts: false };
+          }
+          return {
+            colors: distinctColors.slice(0, 2),
+            splitScadColorParts: true,
+            colorExpressions: colorCalls.map(entry => ({ expression: entry.expression, color: entry.color }))
+          };
         }
-        if (expression.startsWith('"')) {
-          const color = parseScadPreviewColor(expression);
-          if (color !== null) return { colors: [color, color], splitScadColorParts: false };
-          continue;
-        }
-        const key = expression.toLowerCase();
-        if (Object.prototype.hasOwnProperty.call(params, key)) {
-          const color = parseScadPreviewColor(params[key]);
-          if (color !== null) return { colors: [color, color], splitScadColorParts: false };
-        }
+        return { colors: [colorCalls[0].color, colorCalls[0].color], splitScadColorParts: false };
       }
 
       for (const [key, value] of Object.entries(params)) {
@@ -1680,21 +1787,41 @@
       return { colors: [0x6366f1, 0x6366f1], splitScadColorParts: false };
     }
 
-    function buildScadColorPartSource(scadCode, keepPart) {
-      const hideBase = keepPart === 'text';
-      const hideText = keepPart === 'base';
-      let source = String(scadCode || '');
-      if (hideBase) source = source.replace(/\bcolor\s*\(\s*active_base_color\s*\)/gi, 'if (false)');
-      if (hideText) source = source.replace(/\bcolor\s*\(\s*active_text_color\s*\)/gi, 'if (false)');
-      return source;
+    function buildScadColorPartSource(scadCode, keepPart, paramValues = {}) {
+      const source = String(scadCode || '');
+      const materials = getScadMaterialColors(paramValues, source);
+      const keepColor = keepPart === 'text' ? materials.colors[1] : materials.colors[0];
+      const colorCalls = [...source.matchAll(/\bcolor\s*\(\s*(?:c\s*=\s*)?((?:[^()]|\([^()]*\))*)\)/gi)];
+      let result = source;
+      // Replace from right to left so source offsets remain valid. Expressions
+      // that resolve to the kept material remain intact.
+      colorCalls.reverse().forEach(match => {
+        const colorInfo = (materials.colorExpressions || []).find(entry => entry.expression === match[1].trim());
+        const resolved = colorInfo ? colorInfo.color : null;
+        if (resolved !== null && resolved !== keepColor) {
+          const start = match.index;
+          result = result.slice(0, start) + 'if (false)' + result.slice(start + match[0].length);
+        }
+      });
+      // Preserve the existing convention used by products that name their two
+      // wrapper colours explicitly, even when their expressions are aliases.
+      if (!materials.colorExpressions) {
+        if (keepPart === 'text') result = result.replace(/\bcolor\s*\(\s*active_base_color\s*\)/gi, 'if (false)');
+        if (keepPart === 'base') result = result.replace(/\bcolor\s*\(\s*active_text_color\s*\)/gi, 'if (false)');
+      }
+      return result;
     }
 
     function fitCameraToObject(maxDim) {
       if (!threeCamera || !threeControls) return;
       const dist = Math.max(maxDim * 1.85, 35);
-      threeCamera.position.set(dist * 0.9, dist * 0.75, dist * 1.15);
-      threeCamera.lookAt(0, maxDim * 0.4, 0);
-      threeControls.target.set(0, maxDim * 0.4, 0);
+      const targetY = maxDim * 0.4;
+      // OpenSCAD Z is rotated into viewer Y, so a top-down view is along +Y.
+      // Use Z as screen-up to avoid the camera-up vector aligning with its view.
+      threeCamera.up.set(0, 0, -1);
+      threeCamera.position.set(0, targetY + dist, 0);
+      threeCamera.lookAt(0, targetY, 0);
+      threeControls.target.set(0, targetY, 0);
       threeControls.update();
     }
 
@@ -1866,7 +1993,7 @@
           return sourceParam ? { ...sourceParam, ...p, hint: p.hint || sourceParam.hint } : p;
         });
         const included = new Set(params.map(p => String(p.varName).toLowerCase()));
-        const autoExpose = p => /^(text_line_[12]|text_size|text_height|line_spacing|use_custom_font|preset_font|custom_font)$/i.test(p.varName) || /(?:color|colour|material|finish)/i.test(p.varName);
+        const autoExpose = p => /^(text_line_[12]|text_size|text_height|line_spacing|use_custom_font|preset_font|custom_font)$/i.test(p.varName) || /(?:color|colour|material|finish)/i.test(p.varName) || (/^\s*\[.*\]\s*$/.test(p.hint || '') && parseScadOptionHint(p.hint).length > 1);
         sourceParams.filter(autoExpose).forEach(p => {
           const key = p.varName.toLowerCase();
           const savedSetting = savedByName.get(key);
@@ -1968,10 +2095,39 @@
           control.placeholder = p.hint || ('Enter ' + (p.label || p.varName).toLowerCase());
         }
 
-        control.addEventListener('input', () => triggerScadRender(false));
-        control.addEventListener('change', () => triggerScadRender(true));
-
-        group.append(lbl, control);
+        const controlRow = document.createElement('div');
+        controlRow.className = 'scad-param-control-row';
+        const resetAttributeBtn = document.createElement('button');
+        resetAttributeBtn.type = 'button';
+        resetAttributeBtn.className = 'scad-param-reset';
+        resetAttributeBtn.hidden = true;
+        resetAttributeBtn.title = 'Restore default value';
+        resetAttributeBtn.setAttribute('aria-label', `Restore ${p.label || p.varName} default value`);
+        resetAttributeBtn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/></svg>';
+        const updateResetVisibility = () => {
+          const defaultValue = String(initialScadDefaults[p.varName] ?? '');
+          const isDefault = control.dataset.type === 'number'
+            ? Number(control.value) === Number(defaultValue)
+            : control.dataset.type === 'boolean'
+              ? String(control.value).toLowerCase() === String(defaultValue).toLowerCase()
+              : String(control.value) === defaultValue;
+          resetAttributeBtn.hidden = isDefault;
+        };
+        control.addEventListener('input', () => {
+          updateResetVisibility();
+          triggerScadRender(false);
+        });
+        control.addEventListener('change', () => {
+          updateResetVisibility();
+          triggerScadRender(true);
+        });
+        resetAttributeBtn.addEventListener('click', () => {
+          control.value = String(initialScadDefaults[p.varName] ?? '');
+          updateResetVisibility();
+          triggerScadRender(true);
+        });
+        controlRow.append(control, resetAttributeBtn);
+        group.append(lbl, controlRow);
         fields.appendChild(group);
       });
     }
@@ -2036,8 +2192,8 @@
         const scadMaterials = getScadMaterialColors(paramValues, scadSource);
         if (scadMaterials.splitScadColorParts) {
           if (statusText) statusText.textContent = 'Rendering base and text colors...';
-          const baseSource = buildScadColorPartSource(scadSource, 'base');
-          const textSource = buildScadColorPartSource(scadSource, 'text');
+          const baseSource = buildScadColorPartSource(scadSource, 'base', paramValues);
+          const textSource = buildScadColorPartSource(scadSource, 'text', paramValues);
           const baseStl = await compileScadToStl(baseSource, paramValues, paramTypes);
           const textStl = await compileScadToStl(textSource, paramValues, paramTypes);
           update3DMesh(baseStl, paramValues, scadSource, textStl);
@@ -2112,6 +2268,9 @@
       const colourSelector = document.getElementById('colour-selector');
 
       const isScad = hasScadAvailable(product);
+      // Keep the promotion hidden until this product is confirmed to have
+      // actual, non-empty SCAD source code.
+      if (banner) banner.hidden = !isScad;
 
       // Keep the tabs visible while the product details and customizer switch views.
       if (mediaSwitcher && productSection.parentNode) productSection.parentNode.insertBefore(mediaSwitcher, productSection);
@@ -2134,7 +2293,6 @@
       }
 
       if (mediaSwitcher) mediaSwitcher.hidden = false;
-      if (banner) banner.hidden = false;
       renderScadParamFields(product);
 
       const tabPhotos = document.getElementById('media-tab-photos');
@@ -2185,9 +2343,10 @@
               } else {
                 ctrl.value = defVal;
               }
+              ctrl.dispatchEvent(new Event('input', { bubbles: true }));
             }
           });
-          executeScadRender();
+          triggerScadRender(true);
         };
       }
 
@@ -2210,39 +2369,7 @@
           if (threeControls) {
             threeControls.autoRotate = !threeControls.autoRotate;
             autoRotateBtn.classList.toggle('active', threeControls.autoRotate);
-          }
-        };
-      }
-
-      const wireframeBtn = document.getElementById('scad-wireframe-toggle');
-      if (wireframeBtn) {
-        wireframeBtn.onclick = () => {
-          isWireframe = !isWireframe;
-          [currentMesh, currentTextMesh].filter(Boolean).forEach(mesh => {
-            mesh.material.wireframe = isWireframe;
-            mesh.material.needsUpdate = true;
-          });
-          if (currentMesh) {
-            wireframeBtn.classList.toggle('active', isWireframe);
-          }
-        };
-      }
-
-      const fullscreenBtn = document.getElementById('scad-fullscreen-toggle');
-      if (fullscreenBtn) {
-        fullscreenBtn.onclick = () => {
-          const box = document.getElementById('product-3d-container');
-          if (box) {
-            const isFull = box.classList.toggle('is-fullscreen');
-            fullscreenBtn.classList.toggle('active', isFull);
-            setTimeout(() => {
-              const cont = document.getElementById('product-3d-viewport');
-              if (cont && threeCamera && threeRenderer) {
-                threeCamera.aspect = cont.clientWidth / cont.clientHeight;
-                threeCamera.updateProjectionMatrix();
-                threeRenderer.setSize(cont.clientWidth, cont.clientHeight);
-              }
-            }, 100);
+            autoRotateBtn.setAttribute('aria-pressed', String(threeControls.autoRotate));
           }
         };
       }
@@ -2273,6 +2400,7 @@
     }
 
     function getOriginalPrice(value) {
+      if (fakeSaleEnabled !== true) return null;
       return Math.round(Number(value || 0) * 1.3);
     }
 
@@ -2778,7 +2906,9 @@
         ? "3D Custom: " + Object.entries(scadVals).map(([key, value]) => `${key}=${value}`).join(", ")
         : "";
       const customization = [baseCustomization, scadSummary].filter(Boolean).join(" | ");
-      const price = (selectedSizePrice ?? Number(currentProduct.price || 0)) + (selectedColourPrice || 0);
+      const basePrice = (selectedSizePrice ?? Number(currentProduct.price || 0)) + (selectedColourPrice || 0);
+      const offer = getCurrentAutomaticOffer();
+      const price = offer ? Math.max(0, Math.round(basePrice * (1 - Number(offer.discountPercent || 0) / 100))) : basePrice;
       const scadValuesKey = JSON.stringify(scadVals);
       const existing = cart.find(item => item.id === productId && (item.colour || "") === selectedColour && (item.size || "") === selectedSize && (item.customization || "") === customization && JSON.stringify(item.scadValues || {}) === scadValuesKey);
 
@@ -2790,6 +2920,8 @@
           productName: currentProduct.productName || "Untitled product",
           imageUrl: productImages[0] || String(currentProduct.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg",
           price,
+          basePrice,
+          salesOfferId: offer?.id || "",
           colour: selectedColour,
           size: selectedSize,
           customizable,

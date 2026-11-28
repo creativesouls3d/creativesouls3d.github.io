@@ -4431,6 +4431,308 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     } catch (error) { reportError(error); }
   }
 
+  const fakeSaleSettingRef = db.collection("settings").doc("storefront");
+  let storefrontOffers = [];
+  let offerCropSource = null;
+  let offerCropFile = null;
+  let offerCropObjectUrl = "";
+  let offerImageUrl = "";
+  const offerCropCanvas = byId("offer-crop-canvas");
+  const offerEscape = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+  function toLocalOfferInput(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  }
+  function formatOfferDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Date not set" : date.toLocaleString();
+  }
+  function drawOfferCrop(target = offerCropCanvas) {
+    if (!offerCropSource || !target) return;
+    const context = target.getContext("2d");
+    const ratio = 16 / 5;
+    const zoom = Number(byId("offer-crop-zoom")?.value || 1);
+    const maxWidth = Math.min(offerCropSource.naturalWidth, offerCropSource.naturalHeight * ratio);
+    const maxHeight = maxWidth / ratio;
+    const cropWidth = maxWidth / zoom;
+    const cropHeight = maxHeight / zoom;
+    const xPosition = Number(byId("offer-crop-x")?.value ?? 50);
+    const yPosition = Number(byId("offer-crop-y")?.value ?? 50);
+    const left = (offerCropSource.naturalWidth - cropWidth) * xPosition / 100;
+    const top = (offerCropSource.naturalHeight - cropHeight) * yPosition / 100;
+    context.clearRect(0, 0, target.width, target.height);
+    context.drawImage(offerCropSource, left, top, cropWidth, cropHeight, 0, 0, target.width, target.height);
+  }
+  function showOfferImagePreview(url) {
+    const canvas = byId("offer-crop-canvas");
+    if (url) {
+      canvas.hidden = true;
+      canvas.parentElement.style.backgroundImage = `url("${String(url).replace(/["\\()]/g, "")}")`;
+      canvas.parentElement.classList.add("has-offer-image");
+      byId("offer-image-remove").hidden = false;
+    } else {
+      canvas.hidden = false;
+      canvas.parentElement.style.backgroundImage = "";
+      canvas.parentElement.classList.remove("has-offer-image");
+      byId("offer-image-remove").hidden = !offerCropSource;
+    }
+  }
+  byId("offer-banner-file")?.addEventListener("change", event => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    const status = byId("offer-image-status");
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+      status.textContent = "Choose a PNG, JPG, or WebP image smaller than 10 MB.";
+      event.currentTarget.value = "";
+      return;
+    }
+    const image = new Image();
+    image.onload = () => {
+      if (offerCropObjectUrl) URL.revokeObjectURL(offerCropObjectUrl);
+      offerCropObjectUrl = image.src;
+      offerCropSource = image; offerCropFile = file; offerImageUrl = "";
+      byId("offer-crop-zoom").value = "1"; byId("offer-crop-x").value = "50"; byId("offer-crop-y").value = "50";
+      byId("offer-crop-controls").hidden = false;
+      byId("offer-crop-canvas").hidden = false;
+      byId("offer-crop-canvas").parentElement.style.backgroundImage = "";
+      byId("offer-crop-canvas").parentElement.classList.add("has-offer-image");
+      byId("offer-image-remove").hidden = false;
+      drawOfferCrop();
+      renderOfferBannerMockup();
+      status.textContent = `${file.name} · ${image.naturalWidth} × ${image.naturalHeight} px. Adjust the crop, then save.`;
+    };
+    image.onerror = () => { status.textContent = "This image could not be opened. Try another file."; };
+    image.src = URL.createObjectURL(file);
+  });
+  byId("offer-image-remove")?.addEventListener("click", () => {
+    offerCropSource = null; offerCropFile = null; offerImageUrl = ""; if (offerCropObjectUrl) URL.revokeObjectURL(offerCropObjectUrl); offerCropObjectUrl = ""; byId("offer-banner-file").value = ""; byId("offer-crop-controls").hidden = true; showOfferImagePreview("");
+    renderOfferBannerMockup();
+    byId("offer-image-status").textContent = "Banner image removed. The storefront will use the brand colour background.";
+  });
+  ["offer-crop-zoom", "offer-crop-x", "offer-crop-y"].forEach(id => byId(id)?.addEventListener("input", () => { drawOfferCrop(); renderOfferBannerMockup(); }));
+  function renderOfferBannerMockup() {
+    byId("offer-preview-headline").textContent = byId("offer-headline").value.trim() || byId("offer-title").value.trim() || "Your campaign headline";
+    byId("offer-preview-message").textContent = byId("offer-message").value.trim() || "Your offer message will appear here";
+    byId("offer-preview-cta").textContent = byId("offer-cta-label").value.trim() || "Shop the sale";
+    const codeType = byId("offer-type").value === "code";
+    const code = byId("offer-code").value.trim().toUpperCase();
+    byId("offer-preview-discount").hidden = codeType;
+    byId("offer-preview-discount").textContent = `${Number(byId("offer-discount").value || 0)}% OFF`;
+    byId("offer-preview-code").hidden = !codeType;
+    byId("offer-preview-code").textContent = code ? `Use code ${code}` : "Coupon code";
+    byId("offer-crop-canvas").parentElement.style.backgroundColor = byId("offer-banner-color").value || "#7c2d12";
+    byId("offer-crop-canvas").parentElement.style.color = byId("offer-banner-text-color").value || "#ffffff";
+    if (byId("offer-final-preview-dialog").open) renderOfferCustomerPreview(readOfferFormPreview());
+  }
+  function readOfferFormPreview() {
+    return {
+      title: byId("offer-title").value.trim(), type: byId("offer-type").value,
+      discountPercent: Number(byId("offer-discount").value || 0), code: byId("offer-code").value.trim().toUpperCase(),
+      headline: byId("offer-headline").value.trim(), message: byId("offer-message").value.trim(),
+      ctaLabel: byId("offer-cta-label").value.trim(), ctaLink: byId("offer-cta-link").value.trim(),
+      minimumOrder: byId("offer-minimum").value === "" ? null : Number(byId("offer-minimum").value),
+      maximumDiscount: byId("offer-maximum").value === "" ? null : Number(byId("offer-maximum").value),
+      bannerColor: byId("offer-banner-color").value, textColor: byId("offer-banner-text-color").value, imageUrl: offerImageUrl, showBanner: byId("offer-banner-enabled").checked,
+      isActive: byId("offer-active").checked, startsAt: byId("offer-start").value, endsAt: byId("offer-end").value
+    };
+  }
+  function renderOfferCustomerPreview(offer, fromForm = false) {
+    const banner = byId("offer-final-preview");
+    const headline = offer.headline || offer.title || "Special offer";
+    const message = offer.message || `${Number(offer.discountPercent || 0)}% off for a limited time`;
+    const isCode = offer.type === "code";
+    byId("offer-final-headline").textContent = headline;
+    byId("offer-final-message").textContent = message;
+    const code = byId("offer-final-code");
+    code.hidden = false;
+    code.textContent = isCode ? (offer.code ? `Use code ${offer.code}` : "Coupon code") : `${Number(offer.discountPercent || 0)}% OFF`;
+    const cta = byId("offer-final-cta");
+    const requestedLink = String(offer.ctaLink || "").trim();
+    cta.href = requestedLink.startsWith("#") || /^https?:\/\//i.test(requestedLink) ? requestedLink : "#product-list";
+    cta.textContent = offer.ctaLabel || "Shop the offer";
+    const imageUrl = fromForm && offerCropSource && offerCropFile ? (() => { const output = document.createElement("canvas"); output.width = 960; output.height = 300; drawOfferCrop(output); return output.toDataURL("image/jpeg", .88); })() : offer.imageUrl;
+    banner.style.backgroundColor = offer.bannerColor || "#7c2d12";
+    banner.style.color = offer.textColor || "#ffffff";
+    banner.style.backgroundImage = imageUrl ? `linear-gradient(90deg, rgba(17,24,39,.82), rgba(17,24,39,.35)), url("${String(imageUrl).replace(/["\\()]/g, "")}")` : "";
+    const starts = new Date(offer.startsAt); const ends = new Date(offer.endsAt); const now = Date.now();
+    const state = !offer.isActive ? "Draft / paused" : Number.isNaN(starts.getTime()) || Number.isNaN(ends.getTime()) ? "Set valid dates to schedule" : now < starts.getTime() ? "Scheduled" : now >= ends.getTime() ? "Expired" : "Ready and live";
+    byId("offer-preview-meta").textContent = `${state} · ${Number.isNaN(starts.getTime()) ? "Start date not set" : starts.toLocaleString()} – ${Number.isNaN(ends.getTime()) ? "End date not set" : ends.toLocaleString()}${offer.showBanner === false ? " · banner hidden on storefront" : ""} · Preview only`;
+    const terms = [isCode ? `Coupon: ${offer.code || "not set"}` : "Automatic price discount", offer.minimumOrder != null ? `Minimum cart: ₹${Number(offer.minimumOrder).toLocaleString("en-IN")}` : "", offer.maximumDiscount != null ? `Maximum savings: ₹${Number(offer.maximumDiscount).toLocaleString("en-IN")}` : "", `Button link: ${requestedLink || "#product-list"}`].filter(Boolean);
+    byId("offer-preview-terms").textContent = `Offer details (not printed on the banner): ${terms.join(" · ")}`;
+  }
+  ["offer-title", "offer-headline", "offer-message", "offer-cta-label", "offer-cta-link", "offer-code", "offer-discount", "offer-type", "offer-minimum", "offer-maximum", "offer-active", "offer-banner-enabled", "offer-banner-color", "offer-banner-text-color", "offer-start", "offer-end"].forEach(id => {
+    byId(id)?.addEventListener("input", renderOfferBannerMockup);
+    byId(id)?.addEventListener("change", renderOfferBannerMockup);
+  });
+  byId("offer-preview-open")?.addEventListener("click", () => {
+    renderOfferCustomerPreview(readOfferFormPreview(), true);
+    byId("offer-final-preview-dialog").showModal();
+  });
+  byId("offer-preview-close")?.addEventListener("click", () => byId("offer-final-preview-dialog").close());
+  byId("offer-final-cta")?.addEventListener("click", event => event.preventDefault());
+  byId("offer-crop-reset")?.addEventListener("click", () => { byId("offer-crop-zoom").value = "1"; byId("offer-crop-x").value = "50"; byId("offer-crop-y").value = "50"; drawOfferCrop(); renderOfferBannerMockup(); });
+  async function uploadOfferBanner(offerId) {
+    if (!offerCropSource || !offerCropFile) return offerImageUrl;
+    const output = document.createElement("canvas"); output.width = 1600; output.height = 500; drawOfferCrop(output);
+    const blob = await new Promise(resolve => output.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) throw new Error("The cropped banner could not be prepared.");
+    const file = new File([blob], `sale-${offerId}-${Date.now()}.jpg`, { type: "image/jpeg" });
+    const status = byId("offer-image-status");
+    status.textContent = "Preparing secure ImageKit upload…";
+    const result = await uploadFileToImageKit(file, "/Product", "", percent => {
+      status.textContent = Number.isFinite(percent) ? `Uploading banner to ImageKit… ${percent}%` : "Uploading banner to ImageKit…";
+    });
+    if (!result.url) throw new Error("ImageKit did not return a banner URL.");
+    status.textContent = "Banner uploaded to ImageKit.";
+    return result.url;
+  }
+  async function loadSalesOffers() {
+    const list = byId("offers-list");
+    if (!list) return;
+    try {
+      const snapshot = await fakeSaleSettingRef.get();
+      storefrontOffers = snapshot.exists && Array.isArray(snapshot.data().offers) ? snapshot.data().offers : [];
+      renderSalesOffers();
+    } catch (error) {
+      list.textContent = "Could not load offers. Refresh and try again.";
+      reportError(error);
+    }
+  }
+  function renderSalesOffers() {
+    const list = byId("offers-list");
+    if (!list) return;
+    if (!storefrontOffers.length) { byId("offers-summary").innerHTML = ""; list.innerHTML = '<p class="admin-helper">No offers yet. Create your first promotion above.</p>'; return; }
+    const now = Date.now();
+    const statusFor = offer => !offer.isActive ? "paused" : now < new Date(offer.startsAt).getTime() ? "scheduled" : now > new Date(offer.endsAt).getTime() ? "expired" : "live";
+    const counts = { live: 0, scheduled: 0, paused: 0, expired: 0 };
+    storefrontOffers.forEach(offer => counts[statusFor(offer)]++);
+    byId("offers-summary").innerHTML = Object.entries(counts).map(([key, count]) => `<span class="offer-summary-chip"><strong>${count}</strong>${key[0].toUpperCase()}${key.slice(1)}</span>`).join("");
+    const query = String(byId("offers-search")?.value || "").trim().toLowerCase();
+    const filter = byId("offers-filter")?.value || "all";
+    const visible = storefrontOffers.filter(offer => (filter === "all" || statusFor(offer) === filter) && (!query || `${offer.title} ${offer.code} ${offer.headline}`.toLowerCase().includes(query)));
+    if (!visible.length) { list.innerHTML = '<p class="admin-helper">No offers match these filters.</p>'; return; }
+    list.innerHTML = visible.slice().sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt)).map(offer => {
+      const state = statusFor(offer);
+      const limits = [offer.minimumOrder != null ? `Min. cart ₹${Number(offer.minimumOrder).toLocaleString("en-IN")}` : "", offer.maximumDiscount != null ? `Max. savings ₹${Number(offer.maximumDiscount).toLocaleString("en-IN")}` : ""].filter(Boolean).join(" · ");
+      return `<article class="offer-admin-row"><div><strong>${offerEscape(offer.title)}</strong><span class="offer-status-pill offer-status-${state}">${state[0].toUpperCase()}${state.slice(1)}</span><p>${Number(offer.discountPercent)}% off · ${offer.type === "code" ? `Code: ${offerEscape(offer.code)}` : "Automatic discount"}${limits ? ` · ${limits}` : ""}</p><small>${formatOfferDate(offer.startsAt)} – ${formatOfferDate(offer.endsAt)}${offer.showBanner ? " · Banner on" : " · Banner off"}</small></div><div class="offer-row-actions"><button type="button" class="btn-secondary" data-offer-preview="${offerEscape(offer.id)}">Preview</button>${offer.code ? `<button type="button" class="btn-secondary" data-offer-copy-code="${offerEscape(offer.id)}">Copy code</button>` : ""}<button type="button" class="btn-secondary" data-offer-edit="${offerEscape(offer.id)}">Edit</button><button type="button" class="btn-secondary" data-offer-duplicate="${offerEscape(offer.id)}">Duplicate</button><button type="button" class="btn-secondary" data-offer-toggle="${offerEscape(offer.id)}">${offer.isActive ? "Pause" : "Activate"}</button><button type="button" class="btn-secondary" data-offer-delete="${offerEscape(offer.id)}">Delete</button></div></article>`;
+    }).join("");
+  }
+  byId("offers-search")?.addEventListener("input", renderSalesOffers);
+  byId("offers-filter")?.addEventListener("change", renderSalesOffers);
+  function resetOfferForm() {
+    byId("offer-form")?.reset(); byId("offer-id").value = ""; byId("offer-discount").value = "20";
+    byId("offer-form-heading").textContent = "Create an offer"; byId("offer-save").textContent = "Save offer"; byId("offer-cancel").hidden = true; byId("offer-status").textContent = "";
+    byId("offer-code-field").hidden = byId("offer-type").value !== "code";
+    byId("offer-minimum-field").hidden = byId("offer-type").value !== "code"; byId("offer-maximum-field").hidden = byId("offer-type").value !== "code";
+    byId("offer-banner-file").value = ""; byId("offer-crop-controls").hidden = true; offerCropSource = null; offerCropFile = null; offerImageUrl = ""; if (offerCropObjectUrl) URL.revokeObjectURL(offerCropObjectUrl); offerCropObjectUrl = ""; showOfferImagePreview("");
+    byId("offer-image-status").textContent = "Recommended crop: 1600 × 500 px. PNG, JPG, or WebP up to 10 MB.";
+    renderOfferBannerMockup();
+  }
+  byId("offer-type")?.addEventListener("change", event => { const isCode = event.currentTarget.value === "code"; byId("offer-code-field").hidden = !isCode; byId("offer-minimum-field").hidden = !isCode; byId("offer-maximum-field").hidden = !isCode; });
+  byId("offer-cancel")?.addEventListener("click", resetOfferForm);
+  byId("offer-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const status = byId("offer-status");
+    const id = byId("offer-id").value || `offer_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const startsDate = new Date(byId("offer-start").value);
+    const endsDate = new Date(byId("offer-end").value);
+    const discountPercent = Number(byId("offer-discount").value);
+    const type = byId("offer-type").value;
+    const code = byId("offer-code").value.trim().toUpperCase();
+    if (Number.isNaN(startsDate.getTime()) || Number.isNaN(endsDate.getTime()) || endsDate <= startsDate) { status.textContent = "Choose an end date after the start date."; return; }
+    const startsAt = startsDate.toISOString(); const endsAt = endsDate.toISOString();
+    if (discountPercent < 1 || discountPercent > 90) { status.textContent = "Discount must be between 1% and 90%."; return; }
+    if (type === "code" && !/^[A-Z0-9_-]{3,24}$/.test(code)) { status.textContent = "Enter a coupon code with 3–24 letters, numbers, hyphens, or underscores."; return; }
+    if (type === "code" && storefrontOffers.some(item => item.id !== id && item.type === "code" && String(item.code || "").toUpperCase() === code)) { status.textContent = "That coupon code is already used by another offer."; return; }
+    if (type === "automatic") {
+      const overlaps = storefrontOffers.some(item => item.id !== id && item.isActive && item.type !== "code" && Date.parse(startsAt) < Date.parse(item.endsAt) && Date.parse(endsAt) > Date.parse(item.startsAt));
+      if (overlaps) { status.textContent = "This schedule overlaps another active automatic offer. Pause or reschedule it first."; return; }
+    }
+    const ctaLink = byId("offer-cta-link").value.trim();
+    if (ctaLink && !(ctaLink.startsWith("#") || /^https?:\/\//i.test(ctaLink))) { status.textContent = "Use a page anchor beginning with # or a full https:// link for the banner button."; return; }
+    const minimumOrder = byId("offer-minimum").value === "" ? null : Number(byId("offer-minimum").value);
+    const maximumDiscount = byId("offer-maximum").value === "" ? null : Number(byId("offer-maximum").value);
+    if (minimumOrder !== null && (!Number.isFinite(minimumOrder) || minimumOrder < 0) || maximumDiscount !== null && (!Number.isFinite(maximumDiscount) || maximumDiscount < 0)) { status.textContent = "Coupon limits must be zero or greater."; return; }
+    const offer = { id, title: byId("offer-title").value.trim(), discountPercent, type, code: type === "code" ? code : "", minimumOrder: type === "code" ? minimumOrder : null, maximumDiscount: type === "code" ? maximumDiscount : null, headline: byId("offer-headline").value.trim(), message: byId("offer-message").value.trim(), ctaLabel: byId("offer-cta-label").value.trim(), ctaLink, bannerColor: byId("offer-banner-color").value || "#7c2d12", textColor: byId("offer-banner-text-color").value || "#ffffff", imageUrl: offerImageUrl, startsAt, endsAt, showBanner: byId("offer-banner-enabled").checked, isActive: byId("offer-active").checked, updatedAt: new Date().toISOString() };
+    const save = byId("offer-save"); save.disabled = true; status.textContent = "Saving offer…";
+    const nextOffers = [...storefrontOffers.filter(item => item.id !== id), offer];
+    try {
+      offer.imageUrl = await uploadOfferBanner(id) || offerImageUrl;
+      await fakeSaleSettingRef.set({ offers: nextOffers, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      storefrontOffers = nextOffers;
+      renderSalesOffers(); resetOfferForm(); window.showAdminToast?.("Offer saved.", "success");
+    } catch (error) {
+      status.textContent = `Could not save the offer: ${error?.message || "Please check your connection and try again."}`;
+      reportError(error);
+    }
+    finally { save.disabled = false; }
+  });
+  byId("offers-list")?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-offer-edit], [data-offer-toggle], [data-offer-delete], [data-offer-duplicate], [data-offer-copy-code], [data-offer-preview]"); if (!button) return;
+    const id = button.dataset.offerEdit || button.dataset.offerToggle || button.dataset.offerDelete || button.dataset.offerDuplicate || button.dataset.offerCopyCode || button.dataset.offerPreview;
+    const offer = storefrontOffers.find(item => item.id === id); if (!offer) return;
+    if (button.dataset.offerPreview) { renderOfferCustomerPreview(offer); byId("offer-final-preview-dialog").showModal(); return; }
+    if (button.dataset.offerCopyCode) { try { await navigator.clipboard.writeText(offer.code); window.showAdminToast?.("Coupon code copied.", "success"); } catch { window.prompt("Copy this coupon code:", offer.code); } return; }
+    if (button.dataset.offerDuplicate) {
+      resetOfferForm(); byId("offer-title").value = `${offer.title} (copy)`.slice(0, 80); byId("offer-discount").value = offer.discountPercent; byId("offer-type").value = offer.type || "automatic"; byId("offer-code-field").hidden = offer.type !== "code"; byId("offer-minimum-field").hidden = offer.type !== "code"; byId("offer-maximum-field").hidden = offer.type !== "code"; byId("offer-code").value = ""; byId("offer-minimum").value = offer.minimumOrder ?? ""; byId("offer-maximum").value = offer.maximumDiscount ?? ""; byId("offer-headline").value = offer.headline || ""; byId("offer-message").value = offer.message || ""; byId("offer-cta-label").value = offer.ctaLabel || ""; byId("offer-cta-link").value = offer.ctaLink || ""; byId("offer-banner-color").value = offer.bannerColor || "#7c2d12"; byId("offer-banner-text-color").value = offer.textColor || "#ffffff"; byId("offer-active").checked = false; byId("offer-banner-enabled").checked = offer.showBanner !== false; offerImageUrl = offer.imageUrl || ""; showOfferImagePreview(offerImageUrl);
+      renderOfferBannerMockup();
+      const start = new Date(); const end = new Date(start.getTime() + 7 * 86400000); byId("offer-start").value = toLocalOfferInput(start); byId("offer-end").value = toLocalOfferInput(end); byId("offer-form-heading").textContent = "Duplicate offer"; byId("offer-save").textContent = "Save as new offer"; byId("offer-cancel").hidden = false; byId("offer-title").focus(); return;
+    }
+    if (button.dataset.offerEdit) {
+      byId("offer-id").value = offer.id; byId("offer-title").value = offer.title; byId("offer-discount").value = offer.discountPercent; byId("offer-type").value = offer.type || "automatic"; byId("offer-code").value = offer.code || ""; byId("offer-minimum").value = offer.minimumOrder ?? ""; byId("offer-maximum").value = offer.maximumDiscount ?? ""; byId("offer-headline").value = offer.headline || ""; byId("offer-message").value = offer.message || ""; byId("offer-cta-label").value = offer.ctaLabel || ""; byId("offer-cta-link").value = offer.ctaLink || ""; byId("offer-banner-color").value = offer.bannerColor || "#7c2d12"; byId("offer-banner-text-color").value = offer.textColor || "#ffffff"; offerImageUrl = offer.imageUrl || ""; showOfferImagePreview(offerImageUrl);
+      renderOfferBannerMockup();
+      byId("offer-start").value = toLocalOfferInput(offer.startsAt); byId("offer-end").value = toLocalOfferInput(offer.endsAt); byId("offer-banner-enabled").checked = offer.showBanner !== false; byId("offer-active").checked = offer.isActive !== false; byId("offer-code-field").hidden = offer.type !== "code"; byId("offer-minimum-field").hidden = offer.type !== "code"; byId("offer-maximum-field").hidden = offer.type !== "code"; byId("offer-form-heading").textContent = "Edit offer"; byId("offer-save").textContent = "Update offer"; byId("offer-cancel").hidden = false; byId("offer-title").focus(); return;
+    }
+    const next = storefrontOffers.filter(item => item.id !== id);
+    if (button.dataset.offerToggle) next.push({ ...offer, isActive: !offer.isActive, updatedAt: new Date().toISOString() });
+    if (button.dataset.offerDelete && !window.confirm(`Delete “${offer.title}”?`)) return;
+    try { await fakeSaleSettingRef.set({ offers: next, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }); storefrontOffers = next; renderSalesOffers(); window.showAdminToast?.(button.dataset.offerDelete ? "Offer deleted." : "Offer status updated.", "success"); }
+    catch (error) { await loadSalesOffers(); reportError(error); }
+  });
+  async function loadFakeSaleSetting() {
+    const toggle = byId("fake-sale-enabled");
+    const message = byId("fake-sale-status");
+    if (!toggle) return;
+    if (message) message.textContent = "Loading storefront pricing setting…";
+    try {
+      const snapshot = await fakeSaleSettingRef.get();
+      const enabled = snapshot.exists ? snapshot.data().fakeSaleEnabled !== false : true;
+      toggle.checked = enabled;
+      if (message) message.textContent = enabled
+        ? "Fake sale pricing is enabled."
+        : "Fake sale pricing is disabled; only actual selling prices are shown.";
+    } catch (error) {
+      if (message) message.textContent = "Could not load the storefront pricing setting. Refresh and try again.";
+      reportError(error);
+    }
+  }
+
+  byId("fake-sale-enabled")?.addEventListener("change", async event => {
+    const toggle = event.currentTarget;
+    const previous = !toggle.checked;
+    const message = byId("fake-sale-status");
+    toggle.disabled = true;
+    if (message) message.textContent = "Saving storefront pricing setting…";
+    try {
+      await fakeSaleSettingRef.set({
+        fakeSaleEnabled: toggle.checked,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+      if (message) message.textContent = toggle.checked
+        ? "Fake sale pricing is enabled."
+        : "Fake sale pricing is disabled; only actual selling prices are shown.";
+      window.showAdminToast?.(toggle.checked ? "Fake sale pricing enabled." : "Fake sale pricing disabled.", "success");
+    } catch (error) {
+      toggle.checked = previous;
+      if (message) message.textContent = "Could not save the setting. Your previous choice has been restored.";
+      reportError(error);
+    } finally {
+      toggle.disabled = false;
+    }
+  });
+
   // -- Catalog toolbar listeners -------------------------------------------
   byId("catalog-refresh").addEventListener("click", loadCatalogProducts);
   byId("catalog-search").addEventListener("input", renderCatalogGrid);
@@ -4735,6 +5037,63 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       .map(input => ticketImageAttachments(activeTicket?.data)[Number(input.value)])
       .filter(Boolean);
   }
+  function splitTicketReplyTemplate(value) {
+    // Older replies can contain Markdown-style backslashes before each line
+    // break. Remove those escape marks before matching the fixed template lines.
+    const lines = String(value || "").replace(/\r\n?/g, "\n").replace(/\\[ \t]*(?=\n|$)/g, "").split("\n");
+    let cursor = 0;
+    while (cursor < lines.length && !lines[cursor].trim()) cursor++;
+    const prefixStart = cursor;
+    let hasPrefix = false;
+
+    if (/^(?:dear\s+[^,]+|hi(?:\s+[^,]+)?|hello(?:\s+[^,]+)?|hey(?:\s+[^,]+)?)\s*,?\s*$/i.test(lines[cursor] || "")) {
+      hasPrefix = true;
+      cursor++;
+      while (cursor < lines.length && !lines[cursor].trim()) cursor++;
+    }
+    while (cursor < lines.length && /^(?:thank you for writing to creative souls 3d\.|we are writing in response to your support request\b)/i.test(lines[cursor].trim())) {
+      hasPrefix = true;
+      cursor++;
+      while (cursor < lines.length && !lines[cursor].trim()) cursor++;
+    }
+    const prefix = hasPrefix ? lines.slice(prefixStart, cursor).join("\n").trimEnd() : "";
+
+    const signOff = /^(?:warm regards|kind regards|best regards|regards|sincerely|thank you|thanks),?$/i;
+    const footerIndex = lines.findIndex((line, index) => /^\s*[—–-]\s*$/.test(line) && lines.slice(index + 1).some(next => /^\s*ticket id\s*:/i.test(next)));
+    const suffixMarkers = lines.map((line, index) => ({ line: line.trim(), index }))
+      .filter(({ line }) => signOff.test(line) || /^please reply to this email if you need anything further\b/i.test(line));
+    if (footerIndex >= 0) suffixMarkers.push({ line: lines[footerIndex].trim(), index: footerIndex });
+    let suffixStart = suffixMarkers.length ? Math.min(...suffixMarkers.map(marker => marker.index)) : -1;
+
+    // Preserve a fixed star-rating/feedback block with the surrounding template.
+    if (suffixStart >= 0) {
+      const starLine = lines.findIndex((line, index) => index >= cursor && index < suffixStart && /[★☆⭐🌟]/u.test(line));
+      if (starLine >= 0) suffixStart = starLine;
+    }
+
+    if (suffixStart < 0 && !hasPrefix) return { hasTemplate: false, body: lines.join("\n").trim(), prefix: "", suffix: "" };
+    const bodyEnd = suffixStart >= 0 ? suffixStart : lines.length;
+    const body = lines.slice(cursor, bodyEnd).join("\n").trim();
+    const suffix = suffixStart >= 0 ? lines.slice(suffixStart).join("\n").trim() : "";
+    return { hasTemplate: true, body, prefix, suffix };
+  }
+
+  function restoreTicketReplyTemplate(parts, body) {
+    const content = String(body || "").trim();
+    return [parts.prefix, content, parts.suffix].filter(Boolean).join("\n\n");
+  }
+
+  function isSafeTicketReplyRewrite(original, improved) {
+    const ignored = new Set(["about", "after", "also", "and", "are", "been", "being", "could", "for", "from", "has", "have", "into", "our", "please", "that", "the", "their", "there", "they", "this", "to", "was", "were", "will", "with", "you", "your"]);
+    const words = value => [...new Set((String(value).toLowerCase().match(/[a-z0-9#]+/g) || []).filter(word => word.length > 2 && !ignored.has(word)))];
+    const source = words(original);
+    const result = words(improved);
+    if (String(original).replace(/\s+/g, " ").trim().toLowerCase() === String(improved).replace(/\s+/g, " ").trim().toLowerCase()) return true;
+    if (source.length < 2) return false;
+    const shared = result.filter(word => source.includes(word)).length;
+    return shared / source.length >= 0.35 && (result.length ? shared / result.length : 0) >= 0.25;
+  }
+
   function ticketReplyEmailBody(ticket, typedReply, images = []) {
     const body = formatTicketReplyEmail(ticket, typedReply);
     if (!images.length) return body;
@@ -4839,31 +5198,28 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     });
   }
   function formatTicketReplyEmail(ticket, typedReply) {
-    const reply = String(typedReply || "").trim();
+    const replyParts = splitTicketReplyTemplate(typedReply);
+    const reply = replyParts.hasTemplate ? replyParts.body : String(typedReply || "").trim();
     const firstName = ticketFirstName(ticket);
-    const alreadyGreets = /^(dear|hi\b|hello|hey\b)/i.test(reply);
-    const lastLines = reply.split(/\n+/).slice(-5).join("\n");
-    const alreadySigns = /(warm regards|kind regards|best regards|sincerely|creative souls 3d)/i.test(lastLines);
-    const mentionsOrder = /order|ticket/i.test(reply);
+    const ratingPrompt = replyParts.hasTemplate
+      ? replyParts.suffix.split("\n").filter(line => /[★☆⭐🌟]|\b(?:rate|rating|review|feedback)\b/i.test(line)).join("\n").trim()
+      : "";
     const parts = [];
-    if (!alreadyGreets) parts.push(`Dear ${firstName},`, "");
-    if (!mentionsOrder) {
-      parts.push("Thank you for writing to Creative Souls 3D.");
-      parts.push("");
-      parts.push(`We are writing in response to your support request for Order ${ticket.order_id || "your recent order"} (Ticket ${ticket.ticket_id || ""}).`);
-      parts.push("");
-    }
+    parts.push(`Dear ${firstName},`, "");
+    parts.push("Thank you for writing to Creative Souls 3D.");
+    parts.push("");
+    parts.push(`We are writing in response to your support request for Order ${ticket.order_id || "your recent order"} (Ticket ${ticket.ticket_id || ""}).`);
+    parts.push("");
     parts.push(reply);
     parts.push("");
-    if (!alreadySigns) {
-      parts.push("Please reply to this email if you need anything further. We are here to help.");
-      parts.push("");
-      parts.push("Warm regards,");
-      parts.push("Creative Souls 3D");
-      parts.push("Customer Support");
-      parts.push("hello.creative.souls3d@gmail.com");
-      parts.push("Instagram: @creative.souls3d");
-    }
+    if (ratingPrompt) parts.push(ratingPrompt, "");
+    parts.push("Please reply to this email if you need anything further. We are here to help.");
+    parts.push("");
+    parts.push("Warm regards,");
+    parts.push("Creative Souls 3D");
+    parts.push("Customer Support");
+    parts.push("hello.creative.souls3d@gmail.com");
+    parts.push("Instagram: @creative.souls3d");
     parts.push("");
     parts.push("—");
     parts.push(`Ticket ID: ${ticket.ticket_id || ""}`);
@@ -7177,7 +7533,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       box.className = "ticket-reply-box";
       const label = document.createElement("p");
       label.className = "admin-helper";
-      label.textContent = "Type your reply. Improve with AI rewrites only the text in this box and keeps it in clear paragraphs; review it before opening Gmail.";
+      label.textContent = "Type your reply. Improve with AI rewrites only the body and preserves any greeting, rating prompt, signature, and ticket/order footer around it.";
       const imagePicker = document.createElement("div");
       imagePicker.id = "ticket-reply-image-picker";
       imagePicker.className = "ticket-reply-image-picker";
@@ -7215,7 +7571,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       aiStatus.className = "admin-helper ticket-reply-ai-status";
       aiStatus.setAttribute("role", "status");
       improveButton.addEventListener("click", async () => {
-        const draft = textarea.value.trim();
+        const originalDraft = textarea.value;
+        const replyParts = splitTicketReplyTemplate(originalDraft);
+        const draft = replyParts.body;
         if (!draft) {
           aiStatus.textContent = "Write a reply first, then ask AI to improve it.";
           textarea.focus();
@@ -7241,8 +7599,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           if (!response.ok) throw new Error(result.error || `AI improvement failed (HTTP ${response.status}).`);
           const improved = String(result.improvedReply || "").trim();
           if (!improved) throw new Error("AI returned an empty suggestion. Please try again.");
-          textarea.dataset.beforeAiImprovement = textarea.value;
-          textarea.value = improved;
+          if (!isSafeTicketReplyRewrite(draft, improved)) {
+            throw new Error("AI could not safely improve this body without changing its meaning. Please rewrite the reply body and try again.");
+          }
+          textarea.dataset.beforeAiImprovement = originalDraft;
+          textarea.value = replyParts.hasTemplate ? restoreTicketReplyTemplate(replyParts, improved) : improved;
           undoAiButton.hidden = false;
           textarea.dispatchEvent(new Event("input", { bubbles: true }));
           aiStatus.textContent = "Suggestion added. Review and edit it before opening the Gmail draft.";
@@ -7276,9 +7637,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }, replyPane);
 
     const resolvedBtn = byId("ticket-mark-resolved");
-    resolvedBtn.textContent = canonicalTicketStatus(ticket.status) === "Resolved" ? "Already resolved" : "Mark resolved";
-    resolvedBtn.disabled = canonicalTicketStatus(ticket.status) === "Resolved";
-    byId("ticket-detail-dialog").showModal();
+    const isResolved = canonicalTicketStatus(ticket.status) === "Resolved";
+    resolvedBtn.textContent = isResolved ? "Reopen ticket" : "Mark resolved";
+    resolvedBtn.disabled = false;
+    const ticketDialog = byId("ticket-detail-dialog");
+    if (ticketDialog && !ticketDialog.open) ticketDialog.showModal();
     updateTicketEmailPreview();
   }
 
@@ -7335,18 +7698,39 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   }
 
+  function reopenedTicketStatus(ticket) {
+    const hasReplies = (Array.isArray(ticket?.replies) && ticket.replies.length > 0) || Boolean(ticket?.last_replied_at);
+    return hasReplies ? "Replied" : "Open";
+  }
+
   async function markTicketResolved() {
     if (!activeTicket) return;
+    const resolvedBtn = byId("ticket-mark-resolved");
+    const isResolved = canonicalTicketStatus(activeTicket.data?.status) === "Resolved";
+    if (resolvedBtn) resolvedBtn.disabled = true;
     try {
-      await db.collection("tickets").doc(activeTicket.id).update({
-        status: "Resolved",
-        resolved_at: firebase.firestore.FieldValue.serverTimestamp()
-      });
-      window.showAdminToast?.("Ticket marked as resolved.", "success");
-      await loadTickets();
-      byId("ticket-detail-dialog").close();
+      if (isResolved) {
+        const nextStatus = reopenedTicketStatus(activeTicket.data);
+        await db.collection("tickets").doc(activeTicket.id).update({
+          status: nextStatus,
+          resolved_at: firebase.firestore?.FieldValue?.delete ? firebase.firestore.FieldValue.delete() : null
+        });
+        window.showAdminToast?.(`Ticket reopened as ${nextStatus}.`, "success");
+        await loadTickets();
+        await showTicketDetails(activeTicket.id);
+      } else {
+        await db.collection("tickets").doc(activeTicket.id).update({
+          status: "Resolved",
+          resolved_at: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        window.showAdminToast?.("Ticket marked as resolved.", "success");
+        await loadTickets();
+        byId("ticket-detail-dialog").close();
+      }
     } catch (error) {
       reportError(error);
+    } finally {
+      if (resolvedBtn) resolvedBtn.disabled = false;
     }
   }
 
@@ -9064,6 +9448,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const sectionId = _origNavigateTo(id, options);
     const isAdmin = ALLOWED_ADMINS.includes(String(auth.currentUser?.email || "").trim().toLowerCase());
     if (isAdmin && sectionId === "products" && catalogDocuments.length === 0) loadCatalogProducts();
+    if (isAdmin && sectionId === "offers") loadSalesOffers();
     if (isAdmin && sectionId === "tickets") loadTickets();
     if (sectionId === "feedback") loadCustomerFeedback();
     if (isAdmin && sectionId === "wallets") loadWalletsSection();
@@ -9079,6 +9464,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (isAdmin) {
       identity.textContent = `Signed in as ${user.email}`;
       status.textContent = "Loading dashboard…";
+      loadFakeSaleSetting();
+      if (document.querySelector("#section-offers.active")) loadSalesOffers();
       loadOrders(); loadCollection(); loadTickets(); loadCustomerFeedback();
       if (document.querySelector("#section-products.active")) loadCatalogProducts();
       if (document.querySelector("#section-wallets.active")) loadWalletsSection();

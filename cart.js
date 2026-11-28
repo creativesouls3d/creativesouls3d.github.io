@@ -8,6 +8,36 @@ let fulfillmentType = localStorage.getItem("fulfillment_type") === "pickup" ? "p
 let deliveryCharge = fulfillmentType === "pickup" ? 0 : standardDeliveryCharge;
 let discountAmount = 0;
 let appliedCouponCode = "";
+let storefrontOffers = [];
+let appliedSalesOffer = null;
+function liveSalesOffer(type) {
+  const now = Date.now();
+  return storefrontOffers.find(offer => offer.isActive !== false && (!type || offer.type === type) && Date.parse(offer.startsAt) <= now && Date.parse(offer.endsAt) > now) || null;
+}
+function syncCartAutomaticOffer() {
+  const offer = liveSalesOffer("automatic");
+  if (appliedSalesOffer && !storefrontOffers.some(item => item.id === appliedSalesOffer.id && item.isActive !== false && item.type === "code" && Date.parse(item.startsAt) <= Date.now() && Date.parse(item.endsAt) > Date.now())) {
+    discountAmount = 0;
+    appliedCouponCode = "";
+    appliedSalesOffer = null;
+    if (couponMessage) couponMessage.textContent = "This offer has ended and was removed.";
+  }
+  cart = cart.map(item => {
+    const basePrice = Number(item.basePrice ?? item.price ?? 0);
+    return { ...item, basePrice, price: offer ? Math.max(0, Math.round(basePrice * (1 - Number(offer.discountPercent || 0) / 100))) : basePrice, salesOfferId: offer?.id || "" };
+  });
+  localStorage.setItem("cart", JSON.stringify(cart));
+  renderCart();
+}
+db.collection("settings").doc("storefront").get().then(snapshot => {
+  storefrontOffers = snapshot.exists && Array.isArray(snapshot.data().offers) ? snapshot.data().offers : [];
+  syncCartAutomaticOffer();
+  db.collection("settings").doc("storefront").onSnapshot(next => {
+    storefrontOffers = next.exists && Array.isArray(next.data().offers) ? next.data().offers : [];
+    syncCartAutomaticOffer();
+  });
+}).catch(error => console.warn("Could not load current offers:", error));
+setInterval(syncCartAutomaticOffer, 60000);
 let paymentModes = { cod: true, upi: false, upiID: "" };
 let paymentMode = "cod";
 let checkoutStep = "details";
@@ -251,6 +281,9 @@ document.getElementById("place-order").addEventListener("click", async () => {
       wallet_used: walletUsed,
       total: finalTotal,
       coupon_code: appliedCouponCode,
+      sales_offer_id: appliedSalesOffer?.id || cart.find(item => item.salesOfferId)?.salesOfferId || "",
+      sales_offer_title: appliedSalesOffer?.title || storefrontOffers.find(offer => offer.id === cart.find(item => item.salesOfferId)?.salesOfferId)?.title || "",
+      campaign_discount_amount: cart.reduce((sum, item) => sum + Math.max(0, Number(item.basePrice || item.price || 0) - Number(item.price || 0)) * Number(item.quantity || 0), 0),
       status: isFullyPaid ? "Order Placed" : paymentMode === "upi" ? "Payment Verification Pending" : "Order Placed",
       timestamp: firebase.firestore.Timestamp.now(),
       approved: false,
@@ -356,7 +389,7 @@ function renderCart() {
         <span class="cart-item-title">${escapeHTML(decodeCartText(item.productName || "Untitled product"))}</span>
         ${item.colour ? `<span class="cart-item-colour">Colour: ${escapeHTML(decodeCartText(item.colour))}</span>` : ""}
         ${item.size ? `<span class="cart-item-colour">Size: ${escapeHTML(decodeCartText(item.size))}</span>` : ""}
-        <span class="cart-item-unit-price">${formatPrice(item.price)} each</span>
+        <span class="cart-item-unit-price">${Number(item.basePrice) > Number(item.price) ? `<del>${formatPrice(item.basePrice)}</del> <strong>${formatPrice(item.price)}</strong> each` : `${formatPrice(item.price)} each`}</span>
         ${item.customizable ? `<label class="cart-customization-field">Customization details<textarea data-cart-customization="${index}" rows="2" maxlength="500" placeholder="Name, text, colors, or other details">${escapeHTML(customizationText)}</textarea></label>` : customizationText ? `<span class="cart-item-colour">Customization: ${escapeHTML(customizationText)}</span>` : ""}
         ${scadSummary}
       </div>
@@ -574,16 +607,41 @@ window.applyCoupon = async () => {
     return;
   }
 
+  discountAmount = 0;
+  appliedCouponCode = "";
+  appliedSalesOffer = null;
+  renderCart();
+
+  const salesOffer = storefrontOffers.find(offer => offer.type === "code" && offer.isActive !== false && String(offer.code || "").toUpperCase() === code && Date.parse(offer.startsAt) <= Date.now() && Date.parse(offer.endsAt) > Date.now());
+  if (salesOffer) {
+    const itemTotal = cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+    if (salesOffer.minimumOrder != null && itemTotal < Number(salesOffer.minimumOrder)) {
+      couponMessage.textContent = `This offer requires a minimum cart value of ${formatPrice(salesOffer.minimumOrder)}.`; renderCart(); return;
+    }
+    let offerDiscount = itemTotal * Math.min(90, Number(salesOffer.discountPercent || 0)) / 100;
+    if (salesOffer.maximumDiscount != null) offerDiscount = Math.min(offerDiscount, Number(salesOffer.maximumDiscount));
+    discountAmount = Math.floor(offerDiscount);
+    appliedCouponCode = code;
+    appliedSalesOffer = salesOffer;
+    renderCart();
+    couponMessage.textContent = `✓ ${salesOffer.discountPercent}% ${salesOffer.title} offer applied!`;
+    couponMessage.style.color = "var(--accent-emerald)";
+    return;
+  }
+  appliedSalesOffer = null;
+
   try {
     const doc = await db.collection("shopping app").doc("coupon_code").get();
     if (!doc.exists) {
       couponMessage.textContent = "Invalid coupon code.";
+      renderCart();
       return;
     }
 
     const couponRaw = doc.data()[code];
     if (!couponRaw) {
       couponMessage.textContent = "Invalid coupon code.";
+      renderCart();
       return;
     }
 
