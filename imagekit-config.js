@@ -20,7 +20,8 @@ async function imageKitAuthParams(folder, orderDocId = "") {
 
 async function uploadFileToImageKit(file, folder = IMAGEKIT_FOLDER, orderDocId = "", onProgress = null) {
   if (!file) throw new Error("No file selected.");
-  if (file.size > IMAGEKIT_MAX_FILE_BYTES) {
+  const isTicketFolder = String(folder || "") === IMAGEKIT_FOLDER || String(folder || "").startsWith(`${IMAGEKIT_FOLDER}/`);
+  if (!isTicketFolder && file.size > IMAGEKIT_MAX_FILE_BYTES) {
     throw new Error(`${file.name} is larger than 25 MB. Please upload a smaller photo or video.`);
   }
 

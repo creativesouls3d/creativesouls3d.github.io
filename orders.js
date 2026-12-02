@@ -42,6 +42,14 @@ function loginUser() {
 
 window.loginUser = loginUser;
 
+function isClientVideoMedia(item) {
+  if (!item) return false;
+  const type = String(item.fileType || item.type || "").toLowerCase();
+  const url = typeof item === "string" ? item : String(item.url || "");
+  const name = typeof item === "string" ? "" : String(item.name || "");
+  return type.includes("video") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(url) || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)$/i.test(name);
+}
+
 let clientLightboxState = { images: [], index: 0, title: "" };
 
 function ensureClientLightboxModal() {
@@ -51,7 +59,7 @@ function ensureClientLightboxModal() {
   dlg = document.createElement("dialog");
   dlg.id = "cs-client-photo-lightbox";
   dlg.className = "cs-photo-lightbox";
-  dlg.setAttribute("aria-label", "Image viewer");
+  dlg.setAttribute("aria-label", "Media viewer");
   dlg.innerHTML = `
     <div class="cs-lightbox-header">
       <div class="cs-lightbox-info">
@@ -63,19 +71,30 @@ function ensureClientLightboxModal() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           <span>Open Full</span>
         </a>
-        <button type="button" class="cs-lightbox-close" id="cs-lightbox-close" aria-label="Close photo viewer">✕</button>
+        <button type="button" class="cs-lightbox-close" id="cs-lightbox-close" aria-label="Close media viewer">✕</button>
       </div>
     </div>
     <div class="cs-lightbox-body" id="cs-lightbox-body">
-      <button type="button" class="cs-lightbox-arrow cs-lightbox-prev" id="cs-lightbox-prev" aria-label="Previous image">‹</button>
+      <button type="button" class="cs-lightbox-arrow cs-lightbox-prev" id="cs-lightbox-prev" aria-label="Previous media">‹</button>
       <div class="cs-lightbox-media-wrap">
         <img class="cs-lightbox-img" id="cs-lightbox-img" src="" alt="Photo" />
-        <div class="cs-lightbox-loading" id="cs-lightbox-loading" hidden>Loading image…</div>
+        <video class="cs-lightbox-video" id="cs-lightbox-video" controls playsinline hidden></video>
+        <div class="cs-lightbox-loading" id="cs-lightbox-loading" hidden>Loading…</div>
       </div>
-      <button type="button" class="cs-lightbox-arrow cs-lightbox-next" id="cs-lightbox-next" aria-label="Next image">›</button>
+      <button type="button" class="cs-lightbox-arrow cs-lightbox-next" id="cs-lightbox-next" aria-label="Next media">›</button>
     </div>
   `;
   document.body.appendChild(dlg);
+
+  const stopVideo = () => {
+    const videoEl = document.getElementById("cs-lightbox-video");
+    if (videoEl) {
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      videoEl.hidden = true;
+    }
+  };
 
   const updateView = () => {
     if (!clientLightboxState.images.length) return;
@@ -83,12 +102,14 @@ function ensureClientLightboxModal() {
     clientLightboxState.index = (clientLightboxState.index + total) % total;
     const cur = clientLightboxState.images[clientLightboxState.index];
     const url = typeof cur === "string" ? cur : (cur.url || cur.thumbnailUrl || "");
-    const name = typeof cur === "string" ? (clientLightboxState.title || "Photo") : (cur.name || clientLightboxState.title || "Photo");
+    const isVideo = isClientVideoMedia(cur);
+    const name = typeof cur === "string" ? (clientLightboxState.title || (isVideo ? "Video" : "Photo")) : (cur.name || clientLightboxState.title || (isVideo ? "Video" : "Photo"));
 
     const titleEl = document.getElementById("cs-lightbox-title");
     const counterEl = document.getElementById("cs-lightbox-counter");
     const extLink = document.getElementById("cs-lightbox-external");
     const imgEl = document.getElementById("cs-lightbox-img");
+    const videoEl = document.getElementById("cs-lightbox-video");
     const loadingEl = document.getElementById("cs-lightbox-loading");
     const prevBtn = document.getElementById("cs-lightbox-prev");
     const nextBtn = document.getElementById("cs-lightbox-next");
@@ -100,7 +121,19 @@ function ensureClientLightboxModal() {
     if (prevBtn) prevBtn.style.display = total > 1 ? "flex" : "none";
     if (nextBtn) nextBtn.style.display = total > 1 ? "flex" : "none";
 
-    if (imgEl) {
+    if (isVideo && videoEl) {
+      if (imgEl) {
+        imgEl.hidden = true;
+        imgEl.removeAttribute("src");
+      }
+      if (loadingEl) loadingEl.hidden = false;
+      videoEl.hidden = false;
+      videoEl.onloadeddata = () => { if (loadingEl) loadingEl.hidden = true; };
+      videoEl.onerror = () => { if (loadingEl) loadingEl.hidden = true; };
+      videoEl.src = url;
+    } else if (imgEl) {
+      stopVideo();
+      imgEl.hidden = false;
       if (loadingEl) loadingEl.hidden = false;
       imgEl.onload = () => { if (loadingEl) loadingEl.hidden = true; };
       imgEl.onerror = () => { if (loadingEl) loadingEl.hidden = true; };
@@ -108,6 +141,8 @@ function ensureClientLightboxModal() {
       imgEl.alt = name;
     }
   };
+
+  dlg.addEventListener("close", stopVideo);
 
   dlg.querySelector("#cs-lightbox-close")?.addEventListener("click", () => dlg.close());
   dlg.querySelector("#cs-lightbox-prev")?.addEventListener("click", () => {
@@ -256,29 +291,47 @@ firebase.auth().onAuthStateChanged(async (user) => {
         ? order.final_product_images.filter(image => image && /^https:\/\//i.test(String(image.url || "")))
         : [];
       if (allFinalImages.length) {
+        const hasVideo = allFinalImages.some(isClientVideoMedia);
         const preview = document.createElement("div");
         preview.className = "order-card-final-images";
-        preview.setAttribute("aria-label", "Final product photos are available");
+        preview.setAttribute("aria-label", hasVideo ? "Final product photos and videos are available" : "Final product photos are available");
         const label = document.createElement("span");
-        label.textContent = "Finished product photos";
+        label.textContent = hasVideo ? "Finished product photos & videos" : "Finished product photos";
         preview.append(label);
         const row = document.createElement("div");
         row.className = "order-card-final-images-row";
         allFinalImages.slice(0, 3).forEach((image, imgIdx) => {
+          const isVideo = isClientVideoMedia(image);
           const thumbBtn = document.createElement("button");
           thumbBtn.type = "button";
           thumbBtn.className = "order-card-final-thumb-btn";
-          thumbBtn.title = "Click to view finished photos";
-          thumbBtn.setAttribute("aria-label", `View finished product photo: ${image.name || "Photo"}`);
-          const img = document.createElement("img");
-          img.src = image.thumbnailUrl || image.url;
-          img.alt = image.name || "Finished product photo";
-          img.loading = "lazy";
-          thumbBtn.append(img);
+          thumbBtn.title = isVideo ? "Click to play finished video" : "Click to view finished photos";
+          thumbBtn.setAttribute("aria-label", `View finished product ${isVideo ? "video" : "photo"}: ${image.name || (isVideo ? "Video" : "Photo")}`);
+          if (isVideo) {
+            const video = document.createElement("video");
+            video.src = image.url;
+            video.muted = true;
+            video.preload = "metadata";
+            video.playsInline = true;
+            if (image.thumbnailUrl && image.thumbnailUrl !== image.url && !isClientVideoMedia({ url: image.thumbnailUrl })) {
+              video.poster = image.thumbnailUrl;
+            }
+            const badge = document.createElement("span");
+            badge.className = "cs-media-play-badge cs-media-play-badge-sm";
+            badge.setAttribute("aria-hidden", "true");
+            badge.textContent = "▶";
+            thumbBtn.append(video, badge);
+          } else {
+            const img = document.createElement("img");
+            img.src = image.thumbnailUrl || image.url;
+            img.alt = image.name || "Finished product photo";
+            img.loading = "lazy";
+            thumbBtn.append(img);
+          }
           thumbBtn.addEventListener("click", (e) => {
             e.preventDefault();
             e.stopPropagation();
-            openClientPhotoLightbox(allFinalImages, imgIdx, "Finished Product Photo");
+            openClientPhotoLightbox(allFinalImages, imgIdx, isVideo ? "Finished Product Video" : "Finished Product Photo");
           });
           row.append(thumbBtn);
         });

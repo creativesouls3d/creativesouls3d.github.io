@@ -54,6 +54,14 @@ function itemImageUrl(item = {}) {
   return String(item.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg";
 }
 
+function isClientVideoMedia(item) {
+  if (!item) return false;
+  const type = String(item.fileType || item.type || "").toLowerCase();
+  const url = typeof item === "string" ? item : String(item.url || "");
+  const name = typeof item === "string" ? "" : String(item.name || "");
+  return type.includes("video") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(url) || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)$/i.test(name);
+}
+
 let clientLightboxState = { images: [], index: 0, title: "" };
 
 function ensureClientLightboxModal() {
@@ -63,7 +71,7 @@ function ensureClientLightboxModal() {
   dlg = document.createElement("dialog");
   dlg.id = "cs-client-photo-lightbox";
   dlg.className = "cs-photo-lightbox";
-  dlg.setAttribute("aria-label", "Image viewer");
+  dlg.setAttribute("aria-label", "Media viewer");
   dlg.innerHTML = `
     <div class="cs-lightbox-header">
       <div class="cs-lightbox-info">
@@ -75,19 +83,30 @@ function ensureClientLightboxModal() {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           <span>Open Full</span>
         </a>
-        <button type="button" class="cs-lightbox-close" id="cs-lightbox-close" aria-label="Close photo viewer">✕</button>
+        <button type="button" class="cs-lightbox-close" id="cs-lightbox-close" aria-label="Close media viewer">✕</button>
       </div>
     </div>
     <div class="cs-lightbox-body" id="cs-lightbox-body">
-      <button type="button" class="cs-lightbox-arrow cs-lightbox-prev" id="cs-lightbox-prev" aria-label="Previous image">‹</button>
+      <button type="button" class="cs-lightbox-arrow cs-lightbox-prev" id="cs-lightbox-prev" aria-label="Previous media">‹</button>
       <div class="cs-lightbox-media-wrap">
         <img class="cs-lightbox-img" id="cs-lightbox-img" src="" alt="Photo" />
-        <div class="cs-lightbox-loading" id="cs-lightbox-loading" hidden>Loading image…</div>
+        <video class="cs-lightbox-video" id="cs-lightbox-video" controls playsinline hidden></video>
+        <div class="cs-lightbox-loading" id="cs-lightbox-loading" hidden>Loading…</div>
       </div>
-      <button type="button" class="cs-lightbox-arrow cs-lightbox-next" id="cs-lightbox-next" aria-label="Next image">›</button>
+      <button type="button" class="cs-lightbox-arrow cs-lightbox-next" id="cs-lightbox-next" aria-label="Next media">›</button>
     </div>
   `;
   document.body.appendChild(dlg);
+
+  const stopVideo = () => {
+    const videoEl = document.getElementById("cs-lightbox-video");
+    if (videoEl) {
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      videoEl.hidden = true;
+    }
+  };
 
   const updateView = () => {
     if (!clientLightboxState.images.length) return;
@@ -95,12 +114,14 @@ function ensureClientLightboxModal() {
     clientLightboxState.index = (clientLightboxState.index + total) % total;
     const cur = clientLightboxState.images[clientLightboxState.index];
     const url = typeof cur === "string" ? cur : (cur.url || cur.thumbnailUrl || "");
-    const name = typeof cur === "string" ? (clientLightboxState.title || "Photo") : (cur.name || clientLightboxState.title || "Photo");
+    const isVideo = isClientVideoMedia(cur);
+    const name = typeof cur === "string" ? (clientLightboxState.title || (isVideo ? "Video" : "Photo")) : (cur.name || clientLightboxState.title || (isVideo ? "Video" : "Photo"));
 
     const titleEl = document.getElementById("cs-lightbox-title");
     const counterEl = document.getElementById("cs-lightbox-counter");
     const extLink = document.getElementById("cs-lightbox-external");
     const imgEl = document.getElementById("cs-lightbox-img");
+    const videoEl = document.getElementById("cs-lightbox-video");
     const loadingEl = document.getElementById("cs-lightbox-loading");
     const prevBtn = document.getElementById("cs-lightbox-prev");
     const nextBtn = document.getElementById("cs-lightbox-next");
@@ -112,7 +133,19 @@ function ensureClientLightboxModal() {
     if (prevBtn) prevBtn.style.display = total > 1 ? "flex" : "none";
     if (nextBtn) nextBtn.style.display = total > 1 ? "flex" : "none";
 
-    if (imgEl) {
+    if (isVideo && videoEl) {
+      if (imgEl) {
+        imgEl.hidden = true;
+        imgEl.removeAttribute("src");
+      }
+      if (loadingEl) loadingEl.hidden = false;
+      videoEl.hidden = false;
+      videoEl.onloadeddata = () => { if (loadingEl) loadingEl.hidden = true; };
+      videoEl.onerror = () => { if (loadingEl) loadingEl.hidden = true; };
+      videoEl.src = url;
+    } else if (imgEl) {
+      stopVideo();
+      imgEl.hidden = false;
       if (loadingEl) loadingEl.hidden = false;
       imgEl.onload = () => { if (loadingEl) loadingEl.hidden = true; };
       imgEl.onerror = () => { if (loadingEl) loadingEl.hidden = true; };
@@ -120,6 +153,8 @@ function ensureClientLightboxModal() {
       imgEl.alt = name;
     }
   };
+
+  dlg.addEventListener("close", stopVideo);
 
   dlg.querySelector("#cs-lightbox-close")?.addEventListener("click", () => dlg.close());
   dlg.querySelector("#cs-lightbox-prev")?.addEventListener("click", () => {
@@ -239,7 +274,9 @@ function existingTicketsHTML(tickets) {
   if (!tickets.length) return "";
   const rows = tickets.map((ticket, tktIdx) => {
     const rawAttachments = Array.isArray(ticket.attachments) ? ticket.attachments.filter(att => att && (att.url || att.thumbnailUrl)) : [];
-    const imageAttachments = rawAttachments.filter(file => !String(file.fileType || "").toLowerCase().includes("video") && !/\.(mp4|webm|mov|m4v|avi|mkv)(?:[?#]|$)/i.test(file.url || ""));
+    const isVideoAtt = file => String(file.fileType || "").toLowerCase().includes("video") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv)(?:[?#]|$)/i.test(file.url || "");
+    const imageAttachments = rawAttachments.filter(file => !isVideoAtt(file));
+    const videoAttachments = rawAttachments.filter(file => isVideoAtt(file) && /^https?:\/\//i.test(file.url || ""));
     const attachmentsHTML = imageAttachments.length ? `
       <div class="issue-ticket-attachments">
         <span class="issue-attachments-label">Photos attached (${imageAttachments.length}):</span>
@@ -252,6 +289,18 @@ function existingTicketsHTML(tickets) {
         </div>
       </div>
     ` : "";
+    const videosHTML = videoAttachments.length ? `
+      <div class="issue-ticket-attachments">
+        <span class="issue-attachments-label">Videos / reference links (${videoAttachments.length}):</span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+          ${videoAttachments.map((vid, vidIdx) => `
+            <a href="${escapeHTML(vid.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid rgba(99,102,241,0.35);background:rgba(99,102,241,0.08);font-size:0.8rem;font-weight:600;color:var(--accent-primary, #6366f1);text-decoration:none;">
+              ▶ ${escapeHTML(vid.name || `Reference video ${vidIdx + 1}`)} ↗
+            </a>
+          `).join("")}
+        </div>
+      </div>
+    ` : "";
     return `
       <div class="issue-existing-item">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -260,6 +309,7 @@ function existingTicketsHTML(tickets) {
         </div>
         <p style="margin:4px 0 0;font-size:0.86rem;color:var(--text-muted);">${escapeHTML((ticket.issue || "").slice(0, 120))}${(ticket.issue || "").length > 120 ? "…" : ""}</p>
         ${attachmentsHTML}
+        ${videosHTML}
       </div>
     `;
   }).join("");
@@ -360,12 +410,6 @@ function bindIssueForm({ user, orderId, data, items }) {
     }
 
     const files = [...stagedIssueFiles];
-    const oversized = files.find(file => file.size > IMAGEKIT_MAX_FILE_BYTES);
-    if (oversized) {
-      message.textContent = `${oversized.name} is larger than 25 MB. Please choose a smaller photo or video.`;
-      message.style.color = "var(--danger)";
-      return;
-    }
 
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -501,12 +545,23 @@ firebase.auth().onAuthStateChanged(async (user) => {
       </div>
     `).join("");
     const finalProductImages = Array.isArray(data.final_product_images) ? data.final_product_images.filter(image => image && /^https:\/\//i.test(String(image.url || ""))) : [];
-    const finalProductImagesHTML = finalProductImages.map((image, idx) => `
-      <button type="button" class="final-product-image-link" data-final-idx="${idx}" title="Click to view full photo" aria-label="View photo ${idx + 1}: ${escapeHTML(image.name || "Finished product photo")}">
-        <img src="${escapeHTML(image.thumbnailUrl || image.url)}" alt="${escapeHTML(image.name || "Finished product photo")}" loading="lazy" />
-        <span>${escapeHTML(image.name || "Finished product photo")}</span>
+    const finalHasVideo = finalProductImages.some(isClientVideoMedia);
+    const finalProductImagesHTML = finalProductImages.map((image, idx) => {
+      const isVideo = isClientVideoMedia(image);
+      const posterAttr = image.thumbnailUrl && image.thumbnailUrl !== image.url && !isClientVideoMedia({ url: image.thumbnailUrl })
+        ? ` poster="${escapeHTML(image.thumbnailUrl)}"`
+        : "";
+      return `
+      <button type="button" class="final-product-image-link" data-final-idx="${idx}" title="${isVideo ? "Click to play video" : "Click to view full photo"}" aria-label="${isVideo ? "Play video" : "View photo"} ${idx + 1}: ${escapeHTML(image.name || (isVideo ? "Finished product video" : "Finished product photo"))}">
+        <div class="final-product-media-box">
+          ${isVideo
+            ? `<video src="${escapeHTML(image.url)}" muted preload="metadata" playsinline${posterAttr}></video><span class="cs-media-play-badge" aria-hidden="true">▶</span>`
+            : `<img src="${escapeHTML(image.thumbnailUrl || image.url)}" alt="${escapeHTML(image.name || "Finished product photo")}" loading="lazy" />`}
+        </div>
+        <span>${escapeHTML(image.name || (isVideo ? "Finished product video" : "Finished product photo"))}</span>
       </button>
-    `).join("");
+    `;
+    }).join("");
 
     const isPickup = data.fulfillment_type === "pickup";
     const status = displayOrderStatus(data.status || "Order Placed", isPickup);
@@ -632,8 +687,8 @@ firebase.auth().onAuthStateChanged(async (user) => {
 
         ${finalProductImages.length ? `
           <section class="order-panel final-product-images-panel">
-            <h2>Photos of your finished product</h2>
-            <p>Your order is ready. Here are the final product photos from our team.</p>
+            <h2>${finalHasVideo ? "Photos & videos of your finished product" : "Photos of your finished product"}</h2>
+            <p>Your order is ready. Here are the final product ${finalHasVideo ? "photos and videos" : "photos"} from our team.</p>
             <div class="final-product-images-grid">${finalProductImagesHTML}</div>
           </section>
         ` : ""}

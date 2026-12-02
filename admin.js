@@ -2709,48 +2709,77 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       additional.forEach(key => appendDetailValue(grid, key, order[key])); section.append(grid); layout.append(section);
     }
     content.append(layout);
+    const isWorkshopVideo = item => {
+      if (!item) return false;
+      if (typeof File !== "undefined" && item instanceof File) {
+        return String(item.type || "").toLowerCase().startsWith("video/") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)$/i.test(item.name || "");
+      }
+      const type = String(item.fileType || item.type || "").toLowerCase();
+      const url = typeof item === "string" ? item : String(item.url || "");
+      const name = typeof item === "string" ? "" : String(item.name || "");
+      return type.includes("video") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(url) || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)$/i.test(name);
+    };
+    const isWorkshopImage = file => String(file?.type || "").toLowerCase().startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|heic|bmp)$/i.test(file?.name || "");
+
     const finalImageSection = document.createElement("section");
     finalImageSection.className = "admin-detail-section admin-order-final-images";
     const finalImageHeading = document.createElement("h3");
-    finalImageHeading.textContent = "Final product images";
+    finalImageHeading.textContent = "Final product photos & videos";
     const finalImageHelp = document.createElement("p");
     finalImageHelp.className = "admin-helper";
-    finalImageHelp.textContent = "Upload photos of the finished, ready-to-ship product (up to 25 MB per image). Customers will see these in My Orders, the order page, and the tracking link.";
+    finalImageHelp.textContent = "Upload photos or videos of the finished, ready-to-ship product (no size restriction). Customers will see these in My Orders, the order page, and the tracking link.";
     const finalImageGallery = document.createElement("div");
     finalImageGallery.className = "admin-order-final-image-grid";
     const renderFinalImages = () => {
       finalImageGallery.replaceChildren();
       const currentImages = Array.isArray(order.final_product_images) ? order.final_product_images : [];
       currentImages.forEach((image, imgIndex) => {
+        const isVideo = isWorkshopVideo(image);
         const card = document.createElement("figure");
         card.className = "admin-order-final-image-card";
         const thumbBtn = document.createElement("button");
         thumbBtn.type = "button";
         thumbBtn.className = "admin-order-final-image-thumb-btn";
-        thumbBtn.title = "Click to view full photo";
-        thumbBtn.setAttribute("aria-label", `View photo ${imgIndex + 1}: ${image.name || "Final product image"}`);
-        const img = document.createElement("img");
-        img.src = image.thumbnailUrl || image.url;
-        img.alt = image.name || "Final product image";
-        thumbBtn.append(img);
+        thumbBtn.title = isVideo ? "Click to play video" : "Click to view full photo";
+        thumbBtn.setAttribute("aria-label", `${isVideo ? "Play video" : "View photo"} ${imgIndex + 1}: ${image.name || (isVideo ? "Final product video" : "Final product image")}`);
+        if (isVideo) {
+          const video = document.createElement("video");
+          video.src = image.url;
+          video.muted = true;
+          video.preload = "metadata";
+          video.playsInline = true;
+          if (image.thumbnailUrl && image.thumbnailUrl !== image.url && !isWorkshopVideo({ url: image.thumbnailUrl })) {
+            video.poster = image.thumbnailUrl;
+          }
+          const badge = document.createElement("span");
+          badge.className = "admin-media-play-badge";
+          badge.setAttribute("aria-hidden", "true");
+          badge.textContent = "▶";
+          thumbBtn.append(video, badge);
+        } else {
+          const img = document.createElement("img");
+          img.src = image.thumbnailUrl || image.url;
+          img.alt = image.name || "Final product image";
+          thumbBtn.append(img);
+        }
         thumbBtn.addEventListener("click", () => {
           openAdminPhotoViewer(currentImages, imgIndex, `Final Product - Order ${order.order_id || id}`);
         });
         const caption = document.createElement("figcaption");
-        caption.textContent = image.name || "Final product image";
+        caption.textContent = image.name || (isVideo ? "Final product video" : "Final product image");
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "admin-order-final-image-remove";
         remove.textContent = "Remove";
         remove.addEventListener("click", async () => {
-          if (!window.confirm(`Remove “${image.name || "this final product image"}” from order ${order.order_id || id}?`)) return;
+          if (!window.confirm(`Remove “${image.name || "this final product media"}” from order ${order.order_id || id}?`)) return;
           remove.disabled = true;
           try {
             await db.collection("orders").doc(id).update({ final_product_images: firebase.firestore.FieldValue.arrayRemove(image) });
             order.final_product_images = (order.final_product_images || []).filter(item => item.url !== image.url);
             renderFinalImages();
             await loadOrders();
-            window.showAdminToast?.("Final product image removed from this order.", "success");
+            window.showAdminToast?.("Final product media removed from this order.", "success");
           } catch (error) {
             remove.disabled = false;
             window.showAdminToast?.(errorText(error), "danger");
@@ -2763,7 +2792,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (!finalImageGallery.childElementCount) {
         const empty = document.createElement("p");
         empty.className = "admin-helper";
-        empty.textContent = "No final product photos have been added yet.";
+        empty.textContent = "No final product photos or videos have been added yet.";
         finalImageGallery.append(empty);
       }
     };
@@ -2785,13 +2814,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     uploadRow.className = "admin-order-final-image-upload";
     const imageInput = document.createElement("input");
     imageInput.type = "file";
-    imageInput.accept = "image/*";
+    imageInput.accept = "image/*,video/*";
     imageInput.multiple = true;
-    imageInput.setAttribute("aria-label", "Choose final product photos");
+    imageInput.setAttribute("aria-label", "Choose final product photos or videos");
     const uploadButton = document.createElement("button");
     uploadButton.type = "button";
     uploadButton.className = "btn-primary";
-    uploadButton.textContent = "Upload final product photos";
+    uploadButton.textContent = "Upload final product media";
 
     const renderStagedFiles = () => {
       stagingGrid.querySelectorAll("[data-preview-url]").forEach(el => URL.revokeObjectURL(el.dataset.previewUrl));
@@ -2800,22 +2829,29 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (!stagedFinalFiles.length) {
         stagingBadge.style.display = "none";
         stagingGrid.style.display = "none";
-        uploadButton.textContent = "Upload final product photos";
+        uploadButton.textContent = "Upload final product media";
         return;
       }
 
       stagingBadge.style.display = "flex";
-      stagingBadge.innerHTML = `<strong>${stagedFinalFiles.length} photo${stagedFinalFiles.length === 1 ? "" : "s"} selected</strong><span>Click "Choose Files" again to add more pictures, or "Upload" to upload all at once.</span>`;
+      stagingBadge.innerHTML = `<strong>${stagedFinalFiles.length} file${stagedFinalFiles.length === 1 ? "" : "s"} selected</strong><span>Click "Choose Files" again to add more photos or videos, or "Upload" to upload all at once.</span>`;
       stagingGrid.style.display = "grid";
 
       stagedFinalFiles.forEach((file, fileIdx) => {
+        const isVideo = isWorkshopVideo(file);
         const card = document.createElement("figure");
         card.className = "admin-order-final-staging-card";
-        const img = document.createElement("img");
+        const visual = document.createElement(isVideo ? "video" : "img");
         const objectUrl = URL.createObjectURL(file);
-        img.src = objectUrl;
-        img.dataset.previewUrl = objectUrl;
-        img.alt = file.name;
+        visual.src = objectUrl;
+        visual.dataset.previewUrl = objectUrl;
+        if (isVideo) {
+          visual.muted = true;
+          visual.preload = "metadata";
+          visual.playsInline = true;
+        } else {
+          visual.alt = file.name;
+        }
 
         const info = document.createElement("div");
         info.className = "admin-order-final-staging-info";
@@ -2836,22 +2872,25 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           renderStagedFiles();
         });
 
-        card.append(img, info, removeBtn);
+        card.append(visual, info, removeBtn);
+        if (isVideo) {
+          const badge = document.createElement("span");
+          badge.className = "admin-media-play-badge";
+          badge.setAttribute("aria-hidden", "true");
+          badge.textContent = "▶";
+          card.append(badge);
+        }
         stagingGrid.append(card);
       });
 
-      uploadButton.textContent = `Upload final product photos (${stagedFinalFiles.length})`;
+      uploadButton.textContent = `Upload final product media (${stagedFinalFiles.length})`;
     };
 
     imageInput.addEventListener("change", () => {
       const selected = [...(imageInput.files || [])];
       for (const file of selected) {
-        if (!file.type.startsWith("image/")) {
-          window.showAdminToast?.(`${file.name} is not an image file.`, "danger");
-          continue;
-        }
-        if (file.size > IMAGEKIT_MAX_FILE_BYTES) {
-          window.showAdminToast?.(`${file.name} exceeds the 25 MB limit.`, "danger");
+        if (!isWorkshopImage(file) && !isWorkshopVideo(file)) {
+          window.showAdminToast?.(`${file.name} is not a photo or video file.`, "danger");
           continue;
         }
         const isDuplicate = stagedFinalFiles.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified);
@@ -2865,7 +2904,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
     uploadButton.addEventListener("click", async () => {
       if (!stagedFinalFiles.length) {
-        window.showAdminToast?.("Choose one or more final product photos first.", "danger");
+        window.showAdminToast?.("Choose one or more final product photos or videos first.", "danger");
         return;
       }
       try {
@@ -2873,7 +2912,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         uploadButton.disabled = true;
         imageInput.disabled = true;
         const count = stagedFinalFiles.length;
-        uploadButton.textContent = `Uploading ${count} photo${count === 1 ? "" : "s"}…`;
+        uploadButton.textContent = `Uploading ${count} file${count === 1 ? "" : "s"}…`;
         const uploaded = await uploadAdminTicketMedia(stagedFinalFiles, order.order_id || id, uploadButton);
         const images = uploaded.map(image => ({ ...image, addedAt: new Date().toISOString() }));
         await db.collection("orders").doc(id).update({ final_product_images: firebase.firestore.FieldValue.arrayUnion(...images) });
@@ -2882,7 +2921,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         renderStagedFiles();
         renderFinalImages();
         await loadOrders();
-        window.showAdminToast?.("Final product photos added to the customer order pages.", "success");
+        window.showAdminToast?.("Final product media added to the customer order pages.", "success");
       } catch (error) {
         window.showAdminToast?.(errorText(error), "danger");
         reportError(error);
@@ -5029,12 +5068,25 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   function isTicketVideoAttachment(file) {
     return String(file?.fileType || "").toLowerCase().includes("video") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv)(?:[?#]|$)/i.test(file?.url || "");
   }
+  function isExternalVideoLink(file) {
+    return Boolean(file?.isExternalLink || file?.fileType === "video/link");
+  }
+  function isDirectVideoFileUrl(url) {
+    return /\.(mp4|webm|mov|m4v|avi|mkv|ogv)(?:[?#]|$)/i.test(String(url || ""));
+  }
   function ticketImageAttachments(ticket) {
     return (ticket?.attachments || []).filter(file => !isTicketVideoAttachment(file) && file?.url);
   }
+  function ticketVideoAttachments(ticket) {
+    return (ticket?.attachments || []).filter(file => isTicketVideoAttachment(file) && file?.url);
+  }
+  function ticketMediaAttachments(ticket) {
+    return (ticket?.attachments || []).filter(file => file?.url);
+  }
   function selectedTicketReplyImages() {
+    const media = ticketMediaAttachments(activeTicket?.data);
     return [...(byId("ticket-reply-image-picker")?.querySelectorAll("input[type=checkbox]:checked") || [])]
-      .map(input => ticketImageAttachments(activeTicket?.data)[Number(input.value)])
+      .map(input => media[Number(input.value)])
       .filter(Boolean);
   }
   function splitTicketReplyTemplate(value) {
@@ -5094,10 +5146,19 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     return shared / source.length >= 0.35 && (result.length ? shared / result.length : 0) >= 0.25;
   }
 
-  function ticketReplyEmailBody(ticket, typedReply, images = []) {
+  function ticketReplyEmailBody(ticket, typedReply, attachments = []) {
     const body = formatTicketReplyEmail(ticket, typedReply);
-    if (!images.length) return body;
-    return `${body}\n\nImages included for reference:\n${images.map(file => `${file.name || "Ticket image"}: ${file.url}`).join("\n")}`;
+    const images = attachments.filter(file => !isTicketVideoAttachment(file));
+    const videos = attachments.filter(file => isTicketVideoAttachment(file));
+    const sections = [];
+    if (images.length) {
+      sections.push(`Images included for reference:\n${images.map(file => `${file.name || "Ticket image"}: ${file.url}`).join("\n")}`);
+    }
+    if (videos.length) {
+      sections.push(`Videos included for reference:\n${videos.map(file => `${file.name || "Reference video"}: ${file.url}`).join("\n")}`);
+    }
+    if (!sections.length) return body;
+    return `${body}\n\n${sections.join("\n\n")}`;
   }
   async function removeTicketAttachment(file, button) {
     const currentTicket = activeTicket;
@@ -5116,9 +5177,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       await showTicketDetails(currentTicket.id);
       const replyInput = byId("ticket-reply-input");
       if (replyInput) replyInput.value = draft;
-      const remainingImages = ticketImageAttachments(activeTicket?.data);
+      const remainingMedia = ticketMediaAttachments(activeTicket?.data);
       byId("ticket-reply-image-picker")?.querySelectorAll('input[type="checkbox"]').forEach(input => {
-        input.checked = selectedUrls.includes(remainingImages[Number(input.value)]?.url);
+        input.checked = selectedUrls.includes(remainingMedia[Number(input.value)]?.url);
       });
       updateTicketEmailPreview();
       window.showAdminToast?.("Image removed from the support ticket.", "success");
@@ -5132,22 +5193,25 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   function renderTicketReplyImagePicker(ticket, container) {
     container.replaceChildren();
     const images = ticketImageAttachments(ticket);
+    const videos = ticketVideoAttachments(ticket);
+    const allMedia = ticketMediaAttachments(ticket);
     const heading = document.createElement("strong");
-    heading.textContent = "Images to include in this email";
+    heading.textContent = "Media & video links to include in this email";
     const helper = document.createElement("p");
     helper.className = "admin-helper";
-    helper.textContent = "Selected images are added as clickable links in the Gmail message.";
+    helper.textContent = "Selected images and video links are added as clickable links in the Gmail message.";
     container.append(heading, helper);
-    if (!images.length) {
+    if (!images.length && !videos.length) {
       const empty = document.createElement("p");
       empty.className = "admin-helper";
-      empty.textContent = "No ticket images are available to include.";
+      empty.textContent = "No ticket images or videos are available to include.";
       container.append(empty);
       return;
     }
     [
       ["Original images", images.filter(file => !file.reviewedAt)],
-      ["Annotated review images", images.filter(file => !!file.reviewedAt)]
+      ["Annotated review images", images.filter(file => !!file.reviewedAt)],
+      ["Videos & video links", videos]
     ].forEach(([title, group]) => {
       if (!group.length) return;
       const groupEl = document.createElement("fieldset");
@@ -5157,40 +5221,57 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const grid = document.createElement("div");
       grid.className = "ticket-reply-image-grid";
       group.forEach(file => {
-        const index = images.indexOf(file);
+        const mediaIndex = allMedia.indexOf(file);
+        const isVideo = isTicketVideoAttachment(file);
         const label = document.createElement("label");
         label.className = "ticket-reply-image-option";
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
-        checkbox.value = String(index);
+        checkbox.value = String(mediaIndex);
         checkbox.addEventListener("change", updateTicketEmailPreview);
-        const thumbWrap = document.createElement("div");
-        thumbWrap.className = "ticket-reply-thumb-wrap";
-        thumbWrap.title = "Click to view full photo";
-        thumbWrap.setAttribute("role", "button");
-        thumbWrap.setAttribute("tabindex", "0");
-        thumbWrap.setAttribute("aria-label", `View ${file.name || "ticket photo"}`);
-        const img = document.createElement("img");
-        img.src = file.thumbnailUrl || file.url;
-        img.alt = file.name || "Ticket photo";
-        const viewIcon = document.createElement("span");
-        viewIcon.className = "ticket-reply-thumb-view-icon";
-        viewIcon.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="13" r="3"/></svg>`;
-        thumbWrap.append(img, viewIcon);
+        let thumbEl;
+        if (isVideo) {
+          const videoThumb = document.createElement("a");
+          videoThumb.className = "ticket-reply-video-thumb";
+          videoThumb.href = file.url;
+          videoThumb.target = "_blank";
+          videoThumb.rel = "noopener noreferrer";
+          videoThumb.title = "Open video in new tab";
+          videoThumb.setAttribute("aria-label", `Open ${file.name || "reference video"}`);
+          videoThumb.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+          videoThumb.addEventListener("click", e => e.stopPropagation());
+          thumbEl = videoThumb;
+        } else {
+          const index = images.indexOf(file);
+          const thumbWrap = document.createElement("div");
+          thumbWrap.className = "ticket-reply-thumb-wrap";
+          thumbWrap.title = "Click to view full photo";
+          thumbWrap.setAttribute("role", "button");
+          thumbWrap.setAttribute("tabindex", "0");
+          thumbWrap.setAttribute("aria-label", `View ${file.name || "ticket photo"}`);
+          const img = document.createElement("img");
+          img.src = file.thumbnailUrl || file.url;
+          img.alt = file.name || "Ticket photo";
+          const viewIcon = document.createElement("span");
+          viewIcon.className = "ticket-reply-thumb-view-icon";
+          viewIcon.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="13" r="3"/></svg>`;
+          thumbWrap.append(img, viewIcon);
 
-        const openViewer = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openTicketImageViewer(images, index);
-        };
-        thumbWrap.addEventListener("click", openViewer);
-        thumbWrap.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") openViewer(e);
-        });
+          const openViewer = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openTicketImageViewer(images, index);
+          };
+          thumbWrap.addEventListener("click", openViewer);
+          thumbWrap.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") openViewer(e);
+          });
+          thumbEl = thumbWrap;
+        }
 
         const name = document.createElement("span");
-        name.textContent = file.name || "Ticket image";
-        label.append(checkbox, thumbWrap, name);
+        name.textContent = file.name || (isVideo ? "Reference video" : "Ticket image");
+        label.append(checkbox, thumbEl, name);
         grid.append(label);
       });
       groupEl.append(legend, grid);
@@ -6715,11 +6796,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   const ticketMediaUploads = new WeakMap();
   function validateTicketMedia(files) {
     for (const file of files) {
-      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+      const type = String(file.type || "").toLowerCase();
+      const isKnownMediaExt = /\.(jpe?g|png|gif|webp|avif|heic|bmp|mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)$/i.test(file.name || "");
+      if (!type.startsWith("image/") && !type.startsWith("video/") && !isKnownMediaExt) {
         throw new Error(`${file.name} is not a photo or video. Please choose image or video files.`);
-      }
-      if (file.size > IMAGEKIT_MAX_FILE_BYTES) {
-        throw new Error(`${file.name} is larger than 25 MB. Please choose a smaller photo or video.`);
       }
     }
   }
@@ -6821,11 +6901,17 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         attachments: firebase.firestore.FieldValue.arrayUnion(...attachments)
       });
       window.showAdminToast?.("Photos and videos saved to the ticket in ImageKit.", "success");
+      const replyDraft = byId("ticket-reply-input")?.value || "";
+      const selectedUrls = selectedTicketReplyImages().map(item => item.url);
       await loadTickets();
       if (activeTicket === currentTicket && byId("ticket-detail-dialog").open) {
-        const replyDraft = byId("ticket-reply-input")?.value || "";
-        await showTicketDetails(currentTicket.id, currentTicket.data);
-        byId("ticket-reply-input").value = replyDraft;
+        await showTicketDetails(currentTicket.id);
+        const replyInput = byId("ticket-reply-input");
+        if (replyInput) replyInput.value = replyDraft;
+        const remainingMedia = ticketMediaAttachments(activeTicket?.data);
+        byId("ticket-reply-image-picker")?.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.checked = selectedUrls.includes(remainingMedia[Number(cb.value)]?.url);
+        });
         updateTicketEmailPreview();
       }
     } catch (error) {
@@ -6835,6 +6921,75 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       button.disabled = false;
       input.disabled = false;
       button.textContent = "Upload to ticket";
+    }
+  }
+  let stagedTicketVideoLinks = [];
+  function buildTicketVideoLinkAttachment(rawUrl, rawLabel = "") {
+    const trimmed = String(rawUrl || "").trim();
+    if (!trimmed) throw new Error("Enter a video link URL.");
+    let parsed;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      throw new Error("Enter a valid video URL starting with https:// or http://.");
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw new Error("Video link must start with https:// or http://.");
+    }
+    const label = String(rawLabel || "").trim();
+    const host = parsed.hostname.replace(/^www\./i, "");
+    return {
+      url: parsed.href,
+      thumbnailUrl: "",
+      fileId: "",
+      name: label || (host ? `Reference video (${host})` : "Reference video"),
+      fileType: "video/link",
+      isExternalLink: true,
+      size: 0
+    };
+  }
+  async function addAdminTicketVideoLink() {
+    if (!activeTicket) return;
+    const currentTicket = activeTicket;
+    const urlInput = byId("ticket-video-link-input");
+    const labelInput = byId("ticket-video-link-label");
+    const button = byId("ticket-video-link-save");
+    const message = byId("ticket-video-link-status");
+    if (button.disabled) return;
+    message.textContent = "";
+    try {
+      const attachment = buildTicketVideoLinkAttachment(urlInput.value, labelInput.value);
+      button.disabled = true;
+      urlInput.disabled = true;
+      labelInput.disabled = true;
+      button.textContent = "Adding link…";
+      await db.collection("tickets").doc(currentTicket.id).update({
+        attachments: firebase.firestore.FieldValue.arrayUnion(attachment)
+      });
+      urlInput.value = "";
+      labelInput.value = "";
+      window.showAdminToast?.("Video link added to the ticket.", "success");
+      const replyDraft = byId("ticket-reply-input")?.value || "";
+      const selectedUrls = selectedTicketReplyImages().map(item => item.url);
+      await loadTickets();
+      if (activeTicket === currentTicket && byId("ticket-detail-dialog").open) {
+        await showTicketDetails(currentTicket.id);
+        const replyInput = byId("ticket-reply-input");
+        if (replyInput) replyInput.value = replyDraft;
+        const remainingMedia = ticketMediaAttachments(activeTicket?.data);
+        byId("ticket-reply-image-picker")?.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.checked = selectedUrls.includes(remainingMedia[Number(cb.value)]?.url);
+        });
+        updateTicketEmailPreview();
+      }
+    } catch (error) {
+      message.textContent = errorText(error);
+      console.error("Could not add ticket video link:", error);
+    } finally {
+      button.disabled = false;
+      urlInput.disabled = false;
+      labelInput.disabled = false;
+      button.textContent = "Add video link";
     }
   }
   const ticketImageViewerState = { files: [], index: 0, image: null, zoom: 1, mode: "draw", marks: [], marksByImage: new Map(), undo: [], redo: [], undoByImage: new Map(), redoByImage: new Map(), selectedMarkIndex: -1, drawing: null, loadToken: 0 };
@@ -7400,11 +7555,21 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         const figure = document.createElement("figure");
         const caption = document.createElement("figcaption");
         if (isVideo) {
-          const video = document.createElement("video");
-          video.src = file.url;
-          video.controls = true;
-          video.preload = "metadata";
-          figure.append(video);
+          if (isExternalVideoLink(file) && !isDirectVideoFileUrl(file.url)) {
+            const linkCard = document.createElement("a");
+            linkCard.className = "ticket-video-link-card";
+            linkCard.href = file.url || "#";
+            linkCard.target = "_blank";
+            linkCard.rel = "noopener noreferrer";
+            linkCard.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Open video link</span>`;
+            figure.append(linkCard);
+          } else {
+            const video = document.createElement("video");
+            video.src = file.url;
+            video.controls = true;
+            video.preload = "metadata";
+            figure.append(video);
+          }
           const link = document.createElement("a");
           link.href = file.url || "#";
           link.target = "_blank";
@@ -7458,7 +7623,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       box.className = "ticket-media-upload";
       const label = document.createElement("label");
       label.htmlFor = "ticket-media-input";
-      label.textContent = "Select photos or videos (maximum 25 MB per file). Stored in ImageKit.";
+      label.textContent = "Select photos or videos (no file size limit). Stored in ImageKit.";
       const input = document.createElement("input");
       input.id = "ticket-media-input";
       input.type = "file";
@@ -7491,7 +7656,41 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       message.className = "admin-status";
       message.setAttribute("role", "alert");
       label.className = "admin-helper";
-      box.append(label, dropzone, preview, button, message);
+      const videoLinkBox = document.createElement("div");
+      videoLinkBox.className = "ticket-video-link-box";
+      const videoLinkLabel = document.createElement("label");
+      videoLinkLabel.className = "admin-helper";
+      videoLinkLabel.htmlFor = "ticket-video-link-input";
+      videoLinkLabel.textContent = "Or add a video link for reference (YouTube, Google Drive, Loom, or direct video URL).";
+      const videoLinkInputs = document.createElement("div");
+      videoLinkInputs.className = "ticket-video-link-inputs";
+      const videoUrlInput = document.createElement("input");
+      videoUrlInput.id = "ticket-video-link-input";
+      videoUrlInput.type = "url";
+      videoUrlInput.placeholder = "https://…";
+      const videoNameInput = document.createElement("input");
+      videoNameInput.id = "ticket-video-link-label";
+      videoNameInput.type = "text";
+      videoNameInput.placeholder = "Optional label (e.g. Unboxing video)";
+      const videoLinkBtn = document.createElement("button");
+      videoLinkBtn.id = "ticket-video-link-save";
+      videoLinkBtn.type = "button";
+      videoLinkBtn.className = "btn-secondary";
+      videoLinkBtn.textContent = "Add video link";
+      videoLinkBtn.addEventListener("click", addAdminTicketVideoLink);
+      [videoUrlInput, videoNameInput].forEach(el => el.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addAdminTicketVideoLink();
+        }
+      }));
+      videoLinkInputs.append(videoUrlInput, videoNameInput, videoLinkBtn);
+      const videoLinkStatus = document.createElement("p");
+      videoLinkStatus.id = "ticket-video-link-status";
+      videoLinkStatus.className = "admin-status";
+      videoLinkStatus.setAttribute("role", "alert");
+      videoLinkBox.append(videoLinkLabel, videoLinkInputs, videoLinkStatus);
+      box.append(label, dropzone, preview, button, message, videoLinkBox);
       section.append(box);
     });
 
@@ -7672,7 +7871,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const reply = {
         body: typed,
         formatted_body: formatted,
-        included_images: selectedImages.map(file => ({ name: file.name || "Ticket image", url: file.url, reviewedAt: file.reviewedAt || "" })),
+        included_images: selectedImages.map(file => ({ name: file.name || (isTicketVideoAttachment(file) ? "Reference video" : "Ticket image"), url: file.url, reviewedAt: file.reviewedAt || "", fileType: file.fileType || "" })),
         admin_email: firebase.auth().currentUser?.email || ADMIN_EMAIL,
         created_at: new Date().toISOString()
       };
@@ -7806,6 +8005,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       address: byId("tc-address")?.value || "",
       productExtra: byId("tc-product-extra")?.value || "",
       issue: byId("tc-issue")?.value || "",
+      videoLinks: stagedTicketVideoLinks,
       savedAt: new Date().toISOString()
     };
     try {
@@ -7831,6 +8031,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (byId("tc-address")) byId("tc-address").value = draft.address || "";
       if (byId("tc-product-extra")) byId("tc-product-extra").value = draft.productExtra || "";
       if (byId("tc-issue")) byId("tc-issue").value = draft.issue || "";
+      stagedTicketVideoLinks = Array.isArray(draft.videoLinks) ? draft.videoLinks.filter(item => item && item.url) : [];
+      renderTicketCreateVideoLinks();
       if (draft.order && findOrderByInput(draft.order)) applyTicketCreateOrder();
       const savedTime = new Date(draft.savedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       window.showAdminToast?.(`📝 Draft restored from ${savedTime}. Clear it once submitted.`, "info");
@@ -7941,8 +8143,53 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     byId("tc-address").value = order.pickup_location || order.address || "";
     renderTicketCreateProducts(Array.isArray(order.items) ? order.items : []);
   }
+  function renderTicketCreateVideoLinks() {
+    const list = byId("tc-video-links-list");
+    if (!list) return;
+    list.replaceChildren();
+    stagedTicketVideoLinks.forEach((link, index) => {
+      const chip = document.createElement("div");
+      chip.className = "ticket-video-link-chip";
+      const anchor = document.createElement("a");
+      anchor.href = link.url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.textContent = link.name ? `${link.name} — ${link.url}` : link.url;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Remove ${link.name || link.url}`);
+      remove.textContent = "×";
+      remove.addEventListener("click", () => {
+        stagedTicketVideoLinks.splice(index, 1);
+        renderTicketCreateVideoLinks();
+      });
+      chip.append(anchor, remove);
+      list.append(chip);
+    });
+  }
+  function addStagedTicketVideoLink() {
+    setTicketCreateError("");
+    const urlInput = byId("tc-video-url");
+    const labelInput = byId("tc-video-label");
+    try {
+      const link = buildTicketVideoLinkAttachment(urlInput.value, labelInput.value);
+      if (!stagedTicketVideoLinks.some(item => item.url === link.url)) {
+        stagedTicketVideoLinks.push(link);
+      }
+      urlInput.value = "";
+      labelInput.value = "";
+      renderTicketCreateVideoLinks();
+    } catch (error) {
+      setTicketCreateError(errorText(error));
+    }
+  }
   function openTicketCreateDialog(prefillOrder) {
-    ["tc-order", "tc-name", "tc-email", "tc-phone", "tc-address", "tc-product-extra", "tc-issue", "tc-media"].forEach(id => { byId(id).value = ""; });
+    ["tc-order", "tc-name", "tc-email", "tc-phone", "tc-address", "tc-product-extra", "tc-issue", "tc-media", "tc-video-url", "tc-video-label"].forEach(id => {
+      const el = byId(id);
+      if (el) el.value = "";
+    });
+    stagedTicketVideoLinks = [];
+    renderTicketCreateVideoLinks();
     renderTicketMediaSelection(byId("tc-media"), byId("tc-media-preview"));
     byId("tc-send-email").checked = true;
     byId("tc-order-hint").textContent = "";
@@ -8006,8 +8253,15 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const saveBtn = byId("ticket-create-save");
     const mediaInput = byId("tc-media");
     const files = [...mediaInput.files];
+    const videoLinks = [...stagedTicketVideoLinks];
+    const pendingVideoUrl = String(byId("tc-video-url")?.value || "").trim();
+    const pendingVideoLabel = String(byId("tc-video-label")?.value || "").trim();
     try {
       validateTicketMedia(files);
+      if (pendingVideoUrl) {
+        const pendingLink = buildTicketVideoLinkAttachment(pendingVideoUrl, pendingVideoLabel);
+        if (!videoLinks.some(item => item.url === pendingLink.url)) videoLinks.push(pendingLink);
+      }
     } catch (error) {
       setTicketCreateError(error.message);
       return;
@@ -8017,7 +8271,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     saveBtn.textContent = "Creating…";
     try {
       const ticketId = await generateUniqueTicketId();
-      const attachments = await uploadAdminTicketMedia(files, orderData?.order_id || orderInput || ticketId, saveBtn);
+      const uploadedAttachments = await uploadAdminTicketMedia(files, orderData?.order_id || orderInput || ticketId, saveBtn);
+      const attachments = [...uploadedAttachments, ...videoLinks];
       saveBtn.textContent = "Saving ticket…";
       const adminEmail = firebase.auth().currentUser?.email || ADMIN_EMAIL;
       const ticket = {
@@ -8065,6 +8320,15 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     openTicketCreateDialog();
     requestAnimationFrame(() => restoreTicketCreateDraft());
   });
+  byId("tc-video-add")?.addEventListener("click", addStagedTicketVideoLink);
+  ["tc-video-url", "tc-video-label"].forEach(id => {
+    byId(id)?.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addStagedTicketVideoLink();
+      }
+    });
+  });
   byId("tc-order")?.addEventListener("change", applyTicketCreateOrder);
   byId("tc-order")?.addEventListener("input", () => { if (findOrderByInput(byId("tc-order").value)) applyTicketCreateOrder(); });
   byId("ticket-create-save")?.addEventListener("click", () => {
@@ -8079,22 +8343,44 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   // Admin Photo Lightbox (for viewing final product photos & media)
   let adminLightboxState = { images: [], index: 0, title: "" };
 
+  function isAdminLightboxVideo(item) {
+    if (!item) return false;
+    const type = String(item.fileType || item.type || "").toLowerCase();
+    const url = typeof item === "string" ? item : String(item.url || "");
+    const name = typeof item === "string" ? "" : String(item.name || "");
+    return type.includes("video") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(url) || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)$/i.test(name);
+  }
+
+  function stopAdminLightboxVideo() {
+    const videoEl = byId("admin-lightbox-video");
+    if (videoEl) {
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      videoEl.hidden = true;
+    }
+  }
+
   function updateAdminLightboxView() {
     if (!adminLightboxState.images.length) return;
     const total = adminLightboxState.images.length;
     adminLightboxState.index = (adminLightboxState.index + total) % total;
     const cur = adminLightboxState.images[adminLightboxState.index];
     const url = typeof cur === "string" ? cur : (cur.url || cur.thumbnailUrl || "");
-    const name = typeof cur === "string" ? "Photo" : (cur.name || "Photo");
+    const isVideo = isAdminLightboxVideo(cur);
+    const name = typeof cur === "string" ? (isVideo ? "Video" : "Photo") : (cur.name || (isVideo ? "Video" : "Photo"));
 
+    const eyebrowEl = byId("admin-lightbox-eyebrow");
     const titleEl = byId("admin-lightbox-title");
     const counterEl = byId("admin-lightbox-counter");
     const extLink = byId("admin-lightbox-external");
     const imgEl = byId("admin-lightbox-img");
+    const videoEl = byId("admin-lightbox-video");
     const loadingEl = byId("admin-lightbox-loading");
     const prevBtn = byId("admin-lightbox-prev");
     const nextBtn = byId("admin-lightbox-next");
 
+    if (eyebrowEl) eyebrowEl.textContent = isVideo ? "Product Video" : "Product Photo";
     if (titleEl) titleEl.textContent = name;
     if (counterEl) counterEl.textContent = total > 1 ? `${adminLightboxState.index + 1} / ${total}` : "";
     if (extLink) extLink.href = url;
@@ -8102,22 +8388,38 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (prevBtn) prevBtn.style.display = total > 1 ? "flex" : "none";
     if (nextBtn) nextBtn.style.display = total > 1 ? "flex" : "none";
 
-    if (imgEl) {
-      const hideLoading = () => {
-        if (loadingEl) {
-          loadingEl.hidden = true;
-          loadingEl.style.display = "none";
-          loadingEl.classList.add("is-hidden");
-        }
-      };
-      const showLoading = () => {
-        if (loadingEl) {
-          loadingEl.hidden = false;
-          loadingEl.style.display = "grid";
-          loadingEl.classList.remove("is-hidden");
-        }
-      };
+    const hideLoading = () => {
+      if (loadingEl) {
+        loadingEl.hidden = true;
+        loadingEl.style.display = "none";
+        loadingEl.classList.add("is-hidden");
+      }
+    };
+    const showLoading = () => {
+      if (loadingEl) {
+        loadingEl.hidden = false;
+        loadingEl.style.display = "grid";
+        loadingEl.classList.remove("is-hidden");
+      }
+    };
 
+    if (isVideo && videoEl) {
+      if (imgEl) {
+        imgEl.hidden = true;
+        imgEl.removeAttribute("src");
+      }
+      videoEl.hidden = false;
+      videoEl.onloadeddata = hideLoading;
+      videoEl.onerror = hideLoading;
+      if (videoEl.getAttribute("src") !== url) {
+        showLoading();
+        videoEl.src = url;
+      } else {
+        hideLoading();
+      }
+    } else if (imgEl) {
+      stopAdminLightboxVideo();
+      imgEl.hidden = false;
       imgEl.onload = hideLoading;
       imgEl.onerror = hideLoading;
 
@@ -8157,6 +8459,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       updateAdminLightboxView();
     });
     const dialog = byId("admin-photo-lightbox");
+    dialog?.addEventListener("close", stopAdminLightboxVideo);
     dialog?.addEventListener("click", (event) => {
       if (event.target === dialog) dialog.close();
     });

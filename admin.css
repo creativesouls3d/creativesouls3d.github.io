@@ -2041,6 +2041,38 @@ button.btn-secondary:hover,
 .ticket-media-dropzone:focus-within .ticket-media-browse { outline: 2px solid var(--accent, #5b4bdb); outline-offset: 2px; }
 .ticket-media-upload { display: grid; gap: 8px; }
 .ticket-media-upload input { max-width: 100%; }
+.ticket-video-link-box { display: grid; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.ticket-video-link-inputs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.ticket-video-link-inputs input[type="url"] { grid-column: 1 / -1; }
+.ticket-video-link-inputs input:not([type="button"]):not([type="submit"]) {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 0.86rem;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ticket-video-link-inputs input:focus {
+  outline: none;
+  border-color: var(--accent, #5b4bdb);
+  box-shadow: 0 0 0 3px rgba(91, 75, 219, 0.14);
+}
+.ticket-video-links-list { display: grid; gap: 6px; margin-top: 6px; }
+.ticket-video-link-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 0.82rem; }
+.ticket-video-link-chip a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent, #5b4bdb); font-weight: 500; text-decoration: none; }
+.ticket-video-link-chip a:hover { text-decoration: underline; }
+.ticket-video-link-chip button { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; border: 0; background: transparent; color: var(--text-3); font-size: 16px; line-height: 1; cursor: pointer; border-radius: 6px; transition: background 0.15s, color 0.15s; }
+.ticket-video-link-chip button:hover, .ticket-video-link-chip button:focus-visible { background: rgba(180, 35, 24, 0.12); color: #b42318; }
+.ticket-video-link-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 110px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.25); background: linear-gradient(145deg, #0f172a, #1e293b); color: #f8fafc !important; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
+.ticket-video-link-card:hover { border-color: var(--accent, #5b4bdb); transform: translateY(-1px); }
+.ticket-reply-video-thumb { display: grid; place-items: center; width: 48px; height: 42px; border-radius: 5px; background: linear-gradient(145deg, #0f172a, #1e293b); color: #f8fafc; text-decoration: none; transition: background 0.15s ease; }
+.ticket-reply-video-thumb:hover { background: #334155; }
+@media (max-width: 520px) { .ticket-video-link-inputs { grid-template-columns: 1fr; } }
 .ticket-reply-box { display: grid; gap: 8px; }
 @media (min-width: 900px) {
   .ticket-reply-box {
@@ -2512,8 +2544,10 @@ dialog:not([open]) { display: none !important; }
 .admin-order-final-images { margin-top: 16px; }
 .admin-order-final-image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 10px; margin: 10px 0 14px; }
 .admin-order-final-image-card { display: grid; gap: 5px; min-width: 0; margin: 0; }
-.admin-order-final-image-card img { display: block; width: 100%; height: 108px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.admin-order-final-image-card img,
+.admin-order-final-image-card video { display: block; width: 100%; height: 108px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: #0f172a; }
 .admin-order-final-image-thumb-btn {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -2523,19 +2557,40 @@ dialog:not([open]) { display: none !important; }
   border-radius: 8px;
   overflow: hidden;
 }
-.admin-order-final-image-thumb-btn img {
+.admin-order-final-image-thumb-btn img,
+.admin-order-final-image-thumb-btn video {
   display: block;
   width: 100%;
   height: 108px;
   object-fit: cover;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: #0f172a;
   transition: transform 0.15s ease, filter 0.15s ease;
 }
-.admin-order-final-image-thumb-btn:hover img {
+.admin-order-final-image-thumb-btn:hover img,
+.admin-order-final-image-thumb-btn:hover video {
   filter: brightness(0.92);
   transform: scale(1.02);
+}
+.admin-media-play-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.8);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  line-height: 1;
+  padding-left: 2px;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 .admin-order-final-image-card figcaption { overflow: hidden; color: var(--text-2); font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
 .admin-order-final-image-remove { justify-self: start; padding: 3px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text-2); font-size: .72rem; cursor: pointer; }
@@ -2578,12 +2633,16 @@ dialog:not([open]) { display: none !important; }
   overflow: hidden;
   margin: 0;
 }
-.admin-order-final-staging-card img {
+.admin-order-final-staging-card img,
+.admin-order-final-staging-card video {
   width: 100%;
   height: 80px;
   object-fit: cover;
   background: #0f172a;
   display: block;
+}
+.admin-order-final-staging-card .admin-media-play-badge {
+  top: 40px;
 }
 .admin-order-final-staging-info {
   display: flex;
@@ -2721,13 +2780,31 @@ dialog:not([open]) { display: none !important; }
   max-width: 100%;
   max-height: 70vh;
 }
-.admin-lightbox-img {
+.admin-lightbox-img,
+#admin-lightbox-video {
   max-width: 100%;
   max-height: 70vh;
   object-fit: contain;
   border-radius: 6px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
   transition: opacity 0.15s ease;
+}
+.admin-photo-lightbox-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  max-height: 75vh;
+  padding: 16px;
+  background: #080d1a;
+}
+.admin-photo-lightbox-stage img,
+.admin-photo-lightbox-stage video {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 6px;
 }
 .admin-lightbox-loading {
   position: absolute;

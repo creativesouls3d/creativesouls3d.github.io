@@ -2663,9 +2663,10 @@
       <button type="button" id="admin-lightbox-close" aria-label="Close photo preview">✕</button>
     </div>
     <div class="admin-photo-lightbox-stage">
-      <button type="button" class="admin-lightbox-arrow arrow-prev" id="admin-lightbox-prev" aria-label="Previous photo">‹</button>
+      <button type="button" class="admin-lightbox-arrow arrow-prev" id="admin-lightbox-prev" aria-label="Previous media">‹</button>
       <img id="admin-lightbox-img" src="" alt="Product Photo" />
-      <button type="button" class="admin-lightbox-arrow arrow-next" id="admin-lightbox-next" aria-label="Next photo">›</button>
+      <video id="admin-lightbox-video" controls playsinline hidden></video>
+      <button type="button" class="admin-lightbox-arrow arrow-next" id="admin-lightbox-next" aria-label="Next media">›</button>
     </div>
     <div class="admin-photo-lightbox-foot">
       <span id="admin-lightbox-caption"></span>
@@ -2739,8 +2740,18 @@
               <label class="btn-secondary ticket-media-browse" for="tc-media">Choose files</label>
               <input id="tc-media" type="file" accept="image/*,video/*" multiple class="ticket-media-input" aria-describedby="tc-media-help" />
             </div>
-            <span id="tc-media-help" class="admin-field-help">JPG, PNG, GIF, MP4 and more · Up to 25 MB each · Stored securely in ImageKit</span>
+            <span id="tc-media-help" class="admin-field-help">JPG, PNG, GIF, MP4 and more · No file size limit · Stored securely in ImageKit</span>
             <div id="tc-media-preview" class="ticket-media-selection" aria-live="polite"></div>
+          </div>
+
+          <div class="admin-field">
+            <div class="admin-field-label"><label for="tc-video-url">Video links for reference (optional)</label></div>
+            <div class="ticket-video-link-inputs">
+              <input id="tc-video-url" type="url" placeholder="https://… (YouTube, Drive, Loom, or video URL)" />
+              <input id="tc-video-label" type="text" placeholder="Optional label" />
+              <button type="button" id="tc-video-add" class="btn-secondary">Add link</button>
+            </div>
+            <div id="tc-video-links-list" class="ticket-video-links-list" aria-live="polite"></div>
           </div>
 
           <label class="ticket-create-check">
