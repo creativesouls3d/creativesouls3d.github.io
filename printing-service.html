@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Printing Service &amp; Image to 3D Model | Creative Souls 3D</title>
+  <link rel="icon" type="image/png" href="logo_creativesouls.jpg" />
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body data-service-page="printing_service">
+  <header>
+    <button class="back-nav" type="button" data-back data-fallback="index.html">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      Back
+    </button>
+    <a class="logo-section" href="index.html">
+      <img src="logo_creativesouls.jpg" alt="Creative Souls 3D Logo" />
+      <span>Creative Souls <strong>3D</strong></span>
+    </a>
+    <nav class="cart-link" aria-label="Main navigation">
+      <a class="nav-pill" href="orders.html">My Requests &amp; Orders</a>
+      <a class="nav-pill" href="cart.html">Cart</a>
+    </nav>
+  </header>
+
+  <main class="service-request-container">
+    <section class="service-hero-banner">
+      <div class="service-hero-copy">
+        <span class="eyebrow">Custom 3D Printing &amp; Modeling</span>
+        <h1>3D Printing Service</h1>
+        <p>Already have a 3D file (STL, OBJ, 3MF), or only have a reference photo? Choose how you want to start — we’ll review your project, share a transparent quote, and print it with care. Questions? <a href="https://www.instagram.com/creative.souls3d/" target="_blank" rel="noopener noreferrer">DM us on Instagram @creative.souls3d</a>.</p>
+      </div>
+      <div class="service-hero-switch-link">
+        <span>Planning a large batch or event order?</span>
+        <a href="bulk-order.html">Go to Bulk Orders →</a>
+      </div>
+    </section>
+
+    <div class="service-mode-switcher" role="tablist" aria-label="Printing service mode">
+      <button type="button" class="service-mode-tab" role="tab" data-service-type="printing_service" aria-pressed="true" aria-selected="true">
+        <span class="service-mode-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </span>
+        <span>
+          <strong>Print Your 3D File</strong>
+          <small>Share an STL, OBJ, or 3MF file link for custom printing</small>
+        </span>
+      </button>
+      <button type="button" class="service-mode-tab" role="tab" data-service-type="image_to_3d" aria-pressed="false" aria-selected="false">
+        <span class="service-mode-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <path d="M21 15l-5-5L5 21"></path>
+          </svg>
+        </span>
+        <span>
+          <strong>Image to 3D Model <span class="service-mode-badge">Design + Print</span></strong>
+          <small>Upload photo(s) or a link — we create the 3D model &amp; print it</small>
+        </span>
+      </button>
+    </div>
+
+    <div id="printing-steps-strip" class="service-steps-strip" aria-label="How 3D printing works">
+      <div class="service-step-item">
+        <span class="service-step-num">1</span>
+        <div>
+          <strong>Share your 3D file link</strong>
+          <small>Upload to Google Drive, Dropbox, or OneDrive and paste the public link.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">2</span>
+        <div>
+          <strong>Model check &amp; quote</strong>
+          <small>We check printability, wall thickness, and material needs, then send a quote.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">3</span>
+        <div>
+          <strong>Approve &amp; print</strong>
+          <small>Confirm your quote and we’ll 3D print, inspect, and deliver your part.</small>
+        </div>
+      </div>
+    </div>
+
+    <div id="img3d-steps-strip" class="service-steps-strip" aria-label="How Image to 3D Model works" hidden>
+      <div class="service-step-item">
+        <span class="service-step-num">1</span>
+        <div>
+          <strong>Upload clear photo(s)</strong>
+          <small>Front/side angles or a clear reference image give the best 3D sculpt detail.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">2</span>
+        <div>
+          <strong>3D modeling &amp; quote</strong>
+          <small>Our team designs the 3D model from your image and shares pricing before printing.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">3</span>
+        <div>
+          <strong>Approve &amp; we print</strong>
+          <small>Once you approve the quote, we print, finish, and ship your custom piece.</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="service-request-card">
+      <div id="service-login-prompt" class="service-login-card" style="display:none;">
+        <div>
+          <strong>Sign in to submit your printing request</strong>
+          <p>Sign in with Google so you can upload reference images securely and track your quote.</p>
+        </div>
+        <button id="service-login-button" class="add-card-btn" type="button">Sign in with Google</button>
+      </div>
+
+      <form id="service-request-form" class="service-request-form" hidden>
+        <div class="service-section-header full-width">
+          <h2>Contact &amp; Delivery</h2>
+          <p>We’ll use these details to send your quote and deliver your order.</p>
+        </div>
+
+        <label>Name<input id="request-name" autocomplete="name" required /></label>
+        <label>Email<input id="request-email" type="email" autocomplete="email" readonly required /></label>
+        <label>Phone number<input id="request-phone" type="tel" autocomplete="tel" placeholder="+91 ..." required /></label>
+        <label>How would you like to receive it?
+          <select id="request-fulfillment">
+            <option value="delivery">Home delivery</option>
+            <option value="pickup">Store pickup (Andheri West, Mumbai)</option>
+          </select>
+        </label>
+        <label id="request-address-wrap" class="full-width">Delivery address<textarea id="request-address" autocomplete="street-address" rows="2" required></textarea></label>
+
+        <fieldset id="printing-request-fields" class="service-fields full-width">
+          <legend>3D File Printing Details</legend>
+          <div class="service-request-form nested-service-form">
+            <label class="full-width">Link to your 3D file (STL, OBJ, 3MF, STEP)
+              <input id="print-file-url" type="url" placeholder="https://drive.google.com/..." required />
+            </label>
+            <label>Quantity<input id="print-quantity" type="number" min="1" step="1" inputmode="numeric" value="1" required /></label>
+            <label>Approximate size / dimensions<input id="print-dimensions" placeholder="For example: 10 × 8 × 5 cm" required /></label>
+            <label>Material preference
+              <input id="print-material" list="printing-material-options" placeholder="e.g. PLA, PETG, Resin" />
+            </label>
+            <label>Color preference<input id="print-colour" placeholder="Color or multiple colors" /></label>
+            <label class="full-width">Finish and other instructions<textarea id="print-notes" rows="3" placeholder="Layer height, infill strength, supports, assembly, or other requirements"></textarea></label>
+          </div>
+          <p class="full-width service-file-note">Make sure the file link is set to “Anyone with the link can view”. We’ll inspect the mesh before confirming your quote.</p>
+        </fieldset>
+
+        <fieldset id="image-to-3d-fields" class="service-fields full-width" hidden>
+          <legend>Image to 3D Model Details</legend>
+          <div class="service-request-form nested-service-form">
+            <div class="full-width service-upload-panel">
+              <div class="service-upload-header">
+                <div>
+                  <strong>Reference Image(s)</strong>
+                  <small>Upload up to 5 photos (JPG, PNG, WEBP, HEIC • max 25 MB each)</small>
+                </div>
+                <span id="img3d-count-badge" class="service-count-badge">0 / 5 images</span>
+              </div>
+
+              <div id="img3d-dropzone" class="service-dropzone" tabindex="0" role="button" aria-label="Upload reference images by clicking, dragging, or pasting">
+                <input id="img3d-file" type="file" accept="image/*" multiple class="service-dropzone-input" />
+                <div class="service-dropzone-content">
+                  <span class="service-dropzone-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                  </span>
+                  <strong>Drop reference photos here, or <span class="service-dropzone-browse">browse files</span></strong>
+                  <small>Tip: You can also paste an image with Ctrl+V. Front &amp; side angles help us model accurately.</small>
+                </div>
+              </div>
+
+              <div id="img3d-preview-bar" class="service-preview-bar" hidden>
+                <span id="img3d-preview-summary"></span>
+                <button id="img3d-clear-all" type="button" class="service-clear-btn">Clear all</button>
+              </div>
+              <div id="img3d-preview" class="service-image-preview-list" hidden></div>
+
+              <div id="img3d-upload-progress" class="service-upload-progress" hidden>
+                <div class="service-upload-progress-track">
+                  <div id="img3d-upload-progress-fill" class="service-upload-progress-fill"></div>
+                </div>
+                <span id="img3d-upload-progress-text">Uploading…</span>
+              </div>
+            </div>
+
+            <div class="service-or-divider full-width"><span>OR PASTE AN IMAGE LINK</span></div>
+
+            <label class="full-width">Reference image link (if hosted on Drive, Pinterest, Instagram, etc.)
+              <input id="img3d-reference-url" type="url" placeholder="https://..." />
+            </label>
+
+            <div class="service-chip-row full-width" aria-label="Popular Image to 3D product types">
+              <span class="service-chip-label">Product style:</span>
+              <button type="button" class="service-preset-chip" data-fill-target="img3d-description" data-fill-value="Custom 3D figurine / miniature based on the reference image — ">Figurine / Miniature</button>
+              <button type="button" class="service-preset-chip" data-fill-target="img3d-description" data-fill-value="Custom 3D keychain / bag charm shaped from the reference image — ">Custom Keychain</button>
+              <button type="button" class="service-preset-chip" data-fill-target="img3d-description" data-fill-value="3D printed lithophane photo lamp / plaque from the image — ">3D Lithophane</button>
+              <button type="button" class="service-preset-chip" data-fill-target="img3d-description" data-fill-value="3D bust / portrait sculpture from the reference photo — ">Bust / Portrait</button>
+              <button type="button" class="service-preset-chip" data-fill-target="img3d-description" data-fill-value="Custom desk decor / trophy / prop modeled from the image — ">Desk Decor / Prop</button>
+            </div>
+
+            <label class="full-width">What 3D model product would you like?
+              <textarea id="img3d-description" rows="3" placeholder="Describe what you want made from the image (pose, base, text engraving, keychain loop, or flat/3D relief)" required></textarea>
+            </label>
+
+            <label>Quantity<input id="img3d-quantity" type="number" min="1" step="1" inputmode="numeric" value="1" required /></label>
+            <label>Approximate size / dimensions<input id="img3d-dimensions" placeholder="For example: 12 × 8 × 8 cm" required /></label>
+
+            <label>Material preference
+              <input id="img3d-material" list="img3d-material-options" placeholder="e.g. PLA, Resin, or Recommend best" />
+            </label>
+            <label>Color / finish preference
+              <input id="img3d-colour" list="img3d-colour-options" placeholder="e.g. Single color, Multicolor, Hand-painted" />
+            </label>
+
+            <label class="full-width">Additional instructions (optional)
+              <textarea id="img3d-notes" rows="3" placeholder="Pose details, custom base text, smooth finish, or anything else we should know"></textarea>
+            </label>
+          </div>
+          <p class="full-width service-file-note">Share at least one clear photo or reference link. Our team will design the 3D model, share a quote, and confirm with you before printing.</p>
+        </fieldset>
+
+        <datalist id="printing-material-options">
+          <option value="PLA (Standard Matte)"></option>
+          <option value="PLA Silk (Glossy)"></option>
+          <option value="PETG (Strong &amp; Heat-Resistant)"></option>
+          <option value="Resin (Ultra-Fine Detail)"></option>
+          <option value="TPU (Flexible)"></option>
+          <option value="Not sure — recommend best"></option>
+        </datalist>
+
+        <datalist id="img3d-material-options">
+          <option value="PLA (Standard)"></option>
+          <option value="PLA Silk (Metallic / Glossy)"></option>
+          <option value="Resin (High Detail)"></option>
+          <option value="Multicolor PLA"></option>
+          <option value="Not sure — recommend best"></option>
+        </datalist>
+
+        <datalist id="img3d-colour-options">
+          <option value="Single Color (Matte White / Black / Gold)"></option>
+          <option value="Multicolor 3D Print"></option>
+          <option value="Hand-Painted Finish"></option>
+          <option value="Match Reference Photo Colors"></option>
+        </datalist>
+
+        <div class="service-submit-row full-width">
+          <button type="submit" class="service-submit-btn">Send Request for a Quote</button>
+          <p class="service-submit-hint">No payment is charged now. We’ll review and share a quote first.</p>
+        </div>
+      </form>
+
+      <div id="service-request-message" class="service-request-message" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <footer></footer>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloudflare-worker-config.js"></script>
+  <script src="imagekit-config.js"></script>
+  <script src="navigation.js"></script>
+  <script src="site-footer.js"></script>
+  <script src="service-request.js"></script>
+</body>
+</html>

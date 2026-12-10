@@ -393,17 +393,47 @@ To confirm your print order or discuss custom finish options, simply reply to th
   let appState = Object.assign({}, DEFAULT_STATE);
   let isInitialized = false;
 
+  function populateFilamentSelects() {
+    const selects = [
+      document.getElementById('calc-b-filament'),
+      document.getElementById('calc-c-filament')
+    ].filter(Boolean);
+
+    if (!selects.length) return;
+
+    const optionsHtml = Object.values(FILAMENT_PRESETS)
+      .map(preset => `<option value="${escapeHtml(preset.id)}">${escapeHtml(preset.name)} (₹${preset.spoolPrice}/kg)</option>`)
+      .join('');
+
+    selects.forEach(select => {
+      select.innerHTML = optionsHtml;
+      select.value = FILAMENT_PRESETS[appState.filamentKey] ? appState.filamentKey : 'pla_std';
+    });
+  }
+
   function initUI() {
-    if (isInitialized) return;
+    if (isInitialized) {
+      const bFilament = document.getElementById('calc-b-filament');
+      const cFilament = document.getElementById('calc-c-filament');
+      if ((bFilament && bFilament.options && bFilament.options.length === 0) ||
+          (cFilament && cFilament.options && cFilament.options.length === 0)) {
+        populateFilamentSelects();
+      }
+      return;
+    }
     isInitialized = true;
 
     // Load saved custom presets from localStorage if available
     loadStoredSettings();
 
+    // Populate filament dropdowns before syncing & binding
+    populateFilamentSelects();
+
     // Bind all inputs and interactive elements
     bindUIEvents();
 
-    // Perform initial calculation and render
+    // Sync inputs & perform initial calculation and render
+    syncAllInputsFromState();
     updateAll();
   }
 
@@ -1082,6 +1112,9 @@ To confirm your print order or discuss custom finish options, simply reply to th
   }
 
   function syncAllInputsFromState() {
+    setVal('calc-b-filament', FILAMENT_PRESETS[appState.filamentKey] ? appState.filamentKey : 'pla_std');
+    setVal('calc-c-filament', FILAMENT_PRESETS[appState.filamentKey] ? appState.filamentKey : 'pla_std');
+
     setVal('calc-b-hours', appState.hours);
     setVal('calc-b-minutes', appState.minutes);
     setVal('calc-b-weight', appState.weightGrams);
@@ -1151,6 +1184,17 @@ To confirm your print order or discuss custom finish options, simply reply to th
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const bootCalc = () => {
+      if (document.getElementById('section-calculator')) initUI();
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootCalc);
+    } else {
+      bootCalc();
+    }
   }
 
   // ── 9. PUBLIC API ────────────────────────────────────────────────

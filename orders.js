@@ -266,7 +266,8 @@ firebase.auth().onAuthStateChanged(async (user) => {
       const statusClass = getStatusClass(order.status);
       const itemCount = (order.items || []).length;
       const requestLabel = order.order_type === "bulk_order" ? "Bulk order request" :
-        order.order_type === "printing_service" ? "3D printing request" : "";
+        order.order_type === "printing_service" ? "3D printing request" :
+        order.order_type === "image_to_3d" ? "Image to 3D model request" : "";
       
       const card = document.createElement("a");
       card.href = `order-details.html?id=${encodeURIComponent(idWithoutHash)}`;

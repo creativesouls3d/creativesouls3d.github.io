@@ -578,12 +578,14 @@ firebase.auth().onAuthStateChanged(async (user) => {
       </tr>
     `).join("");
     const paymentMode = String(data.payment_ref || "Cash on Delivery").replaceAll("-", " ");
-    const isServiceRequest = data.order_type === "bulk_order" || data.order_type === "printing_service";
+    const isServiceRequest = data.order_type === "bulk_order" || data.order_type === "printing_service" || data.order_type === "image_to_3d";
     const serviceRequest = data.service_request || {};
     const requestLabels = {
       description: "Products / design requested",
       quantity: "Quantity",
       reference_url: "Reference link",
+      reference_image_url: "Reference image",
+      reference_images: "Uploaded reference images",
       needed_by: "Needed by",
       file_url: "3D file",
       dimensions: "Approximate dimensions",
@@ -591,9 +593,15 @@ firebase.auth().onAuthStateChanged(async (user) => {
       colour: "Color preference",
       notes: "Additional instructions"
     };
-    const requestDetailsHTML = Object.entries(serviceRequest).filter(([, value]) => value !== "" && value != null).map(([key, value]) => {
+    const requestDetailsHTML = Object.entries(serviceRequest).filter(([, value]) => value !== "" && value != null && (!Array.isArray(value) || value.length > 0)).map(([key, value]) => {
       const label = requestLabels[key] || key;
-      if ((key === "file_url" || key === "reference_url") && /^https?:\/\//i.test(String(value))) {
+      if (key === "reference_images" && Array.isArray(value)) {
+        const thumbs = value.filter(img => img && /^https?:\/\//i.test(String(img.url || ""))).map(img =>
+          `<a href="${escapeHTML(img.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:4px 6px 0 0;"><img src="${escapeHTML(img.thumbnailUrl || img.url)}" alt="${escapeHTML(img.name || "Reference image")}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" /></a>`
+        ).join("");
+        return thumbs ? `<div><dt>${escapeHTML(label)}</dt><dd>${thumbs}</dd></div>` : "";
+      }
+      if ((key === "file_url" || key === "reference_url" || key === "reference_image_url") && /^https?:\/\//i.test(String(value))) {
         return `<div><dt>${escapeHTML(label)}</dt><dd><a href="${escapeHTML(value)}" target="_blank" rel="noopener noreferrer">Open link</a></dd></div>`;
       }
       return `<div><dt>${escapeHTML(label)}</dt><dd>${escapeHTML(value)}</dd></div>`;
@@ -678,7 +686,7 @@ firebase.auth().onAuthStateChanged(async (user) => {
 
         ${isServiceRequest ? `
           <section class="order-panel">
-            <h2>${data.order_type === "bulk_order" ? "Bulk Order Request" : "3D Printing Service Request"}</h2>
+            <h2>${data.order_type === "bulk_order" ? "Bulk Order Request" : data.order_type === "image_to_3d" ? "Image to 3D Model Request" : "3D Printing Service Request"}</h2>
             <dl class="detail-list">${requestDetailsHTML}</dl>
           </section>
         ` : ""}

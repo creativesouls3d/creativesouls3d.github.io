@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulk Orders &amp; Custom Batches | Creative Souls 3D</title>
+  <link rel="icon" type="image/png" href="logo_creativesouls.jpg" />
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body data-service-page="bulk_order">
+  <header>
+    <button class="back-nav" type="button" data-back data-fallback="index.html">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      Back
+    </button>
+    <a class="logo-section" href="index.html">
+      <img src="logo_creativesouls.jpg" alt="Creative Souls 3D Logo" />
+      <span>Creative Souls <strong>3D</strong></span>
+    </a>
+    <nav class="cart-link" aria-label="Main navigation">
+      <a class="nav-pill" href="orders.html">My Requests &amp; Orders</a>
+      <a class="nav-pill" href="cart.html">Cart</a>
+    </nav>
+  </header>
+
+  <main class="service-request-container">
+    <section class="service-hero-banner">
+      <div class="service-hero-copy">
+        <span class="eyebrow">Wholesale &amp; Event Batches</span>
+        <h1>Bulk Orders</h1>
+        <p>Planning corporate gifts, wedding favors, event giveaways, or personalized batches? Tell us what you need and we’ll send custom tiered pricing and production timelines before we start. Questions? <a href="https://www.instagram.com/creative.souls3d/" target="_blank" rel="noopener noreferrer">DM us on Instagram @creative.souls3d</a>.</p>
+      </div>
+      <div class="service-hero-switch-link">
+        <span>Need custom 3D printing or a model from an image?</span>
+        <a href="printing-service.html">Go to 3D Printing Service →</a>
+      </div>
+    </section>
+
+    <div class="service-steps-strip" aria-label="How bulk orders work">
+      <div class="service-step-item">
+        <span class="service-step-num">1</span>
+        <div>
+          <strong>Share your batch details</strong>
+          <small>Tell us the item style, quantity, and any personalization or deadline.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">2</span>
+        <div>
+          <strong>Get tiered bulk pricing</strong>
+          <small>We review your request and send a custom quote with estimated delivery.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">3</span>
+        <div>
+          <strong>Approve &amp; we produce</strong>
+          <small>Once confirmed, we 3D print, finish, pack, and ship your batch.</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="service-request-card">
+      <div id="service-login-prompt" class="service-login-card" style="display:none;">
+        <div>
+          <strong>Sign in to submit your bulk request</strong>
+          <p>Sign in with Google so you can track quotes, updates, and order progress in one place.</p>
+        </div>
+        <button id="service-login-button" class="add-card-btn" type="button">Sign in with Google</button>
+      </div>
+
+      <form id="service-request-form" class="service-request-form" hidden>
+        <div class="service-section-header full-width">
+          <h2>Contact &amp; Delivery</h2>
+          <p>Where should we send your quote updates and finished order?</p>
+        </div>
+
+        <label>Name<input id="request-name" autocomplete="name" required /></label>
+        <label>Email<input id="request-email" type="email" autocomplete="email" readonly required /></label>
+        <label>Phone number<input id="request-phone" type="tel" autocomplete="tel" placeholder="+91 ..." required /></label>
+        <label>How would you like to receive it?
+          <select id="request-fulfillment">
+            <option value="delivery">Home delivery</option>
+            <option value="pickup">Store pickup (Andheri West, Mumbai)</option>
+          </select>
+        </label>
+        <label id="request-address-wrap" class="full-width">Delivery address<textarea id="request-address" autocomplete="street-address" rows="2" required></textarea></label>
+
+        <fieldset id="bulk-request-fields" class="service-fields full-width">
+          <legend>Bulk Order Specifications</legend>
+          <div class="service-chip-row full-width" aria-label="Quick bulk categories">
+            <span class="service-chip-label">Popular uses:</span>
+            <button type="button" class="service-preset-chip" data-fill-target="bulk-description" data-fill-value="Custom 3D printed keychains with logo/names for ">Corporate Gifts</button>
+            <button type="button" class="service-preset-chip" data-fill-target="bulk-description" data-fill-value="Personalized wedding / party favors — ">Party &amp; Wedding Favors</button>
+            <button type="button" class="service-preset-chip" data-fill-target="bulk-description" data-fill-value="Event merchandise / name badges / giveaways — ">Event Merchandise</button>
+            <button type="button" class="service-preset-chip" data-fill-target="bulk-description" data-fill-value="Wholesale batch of catalog items — ">Retail / Reselling</button>
+          </div>
+          <div class="service-request-form nested-service-form">
+            <label class="full-width">Product or item description<textarea id="bulk-description" rows="3" placeholder="Describe the products, design, sizes, or personalization needed (e.g. 50 custom logo keychains in black &amp; gold)" required></textarea></label>
+            <label>Quantity<input id="bulk-quantity" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 25" required /></label>
+            <label>Needed by (optional)<input id="bulk-needed-by" type="date" /></label>
+            <label class="full-width">Reference product or design link (optional)<input id="bulk-reference" type="url" placeholder="https://..." /></label>
+            <label class="full-width">Additional notes (optional)<textarea id="bulk-notes" rows="2" placeholder="Colors, individual names, gift packaging, or other requirements"></textarea></label>
+          </div>
+        </fieldset>
+
+        <div class="service-submit-row full-width">
+          <button type="submit" class="service-submit-btn">Send Bulk Quote Request</button>
+          <p class="service-submit-hint">No payment is charged now. We’ll review and share a quote first.</p>
+        </div>
+      </form>
+
+      <div id="service-request-message" class="service-request-message" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <footer></footer>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="cloudflare-worker-config.js"></script>
+  <script src="imagekit-config.js"></script>
+  <script src="navigation.js"></script>
+  <script src="site-footer.js"></script>
+  <script src="service-request.js"></script>
+</body>
+</html>

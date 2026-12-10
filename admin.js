@@ -293,6 +293,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       byId("customer-record-select").value = "";
       populateCustomerRecordSelect();
       updateOrderProductVariantPicker();
+      if (byId("custom-order-item-name")) byId("custom-order-item-name").value = "";
+      if (byId("custom-order-item-qty")) byId("custom-order-item-qty").value = "1";
+      if (byId("custom-order-item-price")) byId("custom-order-item-price").value = "0";
+      if (byId("custom-order-item-notes")) byId("custom-order-item-notes").value = "";
     }
     if (isProduct) renderProductVariantRows();
     renderEditorFields();
@@ -1762,9 +1766,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       row.dataset.customizable = String(item.customizable === true);
       row.dataset.customization = String(item.customization || "");
       const name = document.createElement("strong"); name.textContent = row.dataset.productName;
-      const variantSummary = [row.dataset.colour && `Colour: ${row.dataset.colour}`, row.dataset.size && `Size: ${row.dataset.size}`].filter(Boolean).join(" — ");
-      row.append(name);
-      if (variantSummary) { const summary = document.createElement("small"); summary.className = "order-item-variant-summary"; summary.textContent = variantSummary; row.append(summary); }
+      const variantSummary = [row.dataset.colour && `Colour: ${row.dataset.colour}`, row.dataset.size && `Size: ${row.dataset.size}`, row.dataset.customization && `Specs: ${row.dataset.customization}`].filter(Boolean).join(" — ");
+      const infoWrap = document.createElement("div"); infoWrap.className = "order-item-row-info";
+      infoWrap.append(name);
+      if (variantSummary) { const summary = document.createElement("small"); summary.className = "order-item-variant-summary"; summary.textContent = variantSummary; infoWrap.append(summary); }
+      row.append(infoWrap);
       const fields = document.createElement("div"); fields.className = "order-item-row-fields";
       const quantityLabel = document.createElement("label"); quantityLabel.textContent = "Qty";
       const quantity = document.createElement("input"); quantity.type = "number"; quantity.min = "1"; quantity.step = "1"; quantity.value = Math.max(1, Number(item.quantity) || 1); quantity.dataset.itemQuantity = "true"; quantityLabel.append(quantity);
@@ -2506,7 +2512,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       value.forEach((entry, index) => {
         const card = document.createElement("div"); card.className = "admin-detail-card-item";
         if (entry && typeof entry === "object") {
-          const imgUrl = entry.imageUrl || entry.image_url || entry.image || entry.photo;
+          const imgUrl = entry.imageUrl || entry.image_url || entry.image || entry.photo || (String(entry.fileType || "").startsWith("image/") || /\.(jpe?g|png|gif|webp|avif|heic|bmp)(?:[?#]|$)/i.test(String(entry.url || "")) ? entry.url : "");
           if (imgUrl && typeof imgUrl === "string" && (imgUrl.startsWith("http://") || imgUrl.startsWith("https://"))) {
             const thumb = document.createElement("img");
             thumb.className = "admin-item-thumbnail";
@@ -2940,6 +2946,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       byId("order-detail-dialog").close();
       openEditor({ collection: "orders", id, data: order, creating: false });
     };
+    const orderGenBtn = byId("order-detail-generate-order");
+    if (orderGenBtn) {
+      orderGenBtn.onclick = () => {
+        byId("order-detail-dialog").close();
+        generateOrderFromRequest(order, id);
+      };
+    }
     const orderDupBtn = byId("order-detail-duplicate");
     if (orderDupBtn) {
       orderDupBtn.onclick = () => {
@@ -4043,6 +4056,82 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       customization: ""
     });
     byId("editor-error").textContent = "";
+    renderOrderItemRows();
+  });
+  const addCustomOrderItem = () => {
+    orderItemsDraft = readOrderItemRows();
+    const nameInput = byId("custom-order-item-name");
+    const qtyInput = byId("custom-order-item-qty");
+    const priceInput = byId("custom-order-item-price");
+    const notesInput = byId("custom-order-item-notes");
+    const itemName = String(nameInput?.value || "").trim();
+    if (!itemName) {
+      byId("editor-error").textContent = "Enter a name for the custom item.";
+      nameInput?.focus();
+      return;
+    }
+    const quantity = Math.max(1, Math.floor(Number(qtyInput?.value) || 1));
+    const price = Math.max(0, Number(priceInput?.value) || 0);
+    const notes = String(notesInput?.value || "").trim();
+    orderItemsDraft.push({
+      id: `custom-${Date.now()}`,
+      productName: itemName,
+      imageUrl: "",
+      price,
+      quantity,
+      colour: "",
+      size: "",
+      customizable: Boolean(notes),
+      customization: notes
+    });
+    if (nameInput) nameInput.value = "";
+    if (qtyInput) qtyInput.value = "1";
+    if (priceInput) priceInput.value = "0";
+    if (notesInput) notesInput.value = "";
+    byId("editor-error").textContent = "";
+    renderOrderItemRows();
+    nameInput?.focus();
+  };
+  byId("add-custom-order-item")?.addEventListener("click", addCustomOrderItem);
+  ["custom-order-item-name", "custom-order-item-qty", "custom-order-item-price", "custom-order-item-notes"].forEach(id => {
+    byId(id)?.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        addCustomOrderItem();
+      }
+    });
+  });
+  byId("add-custom-order-item")?.addEventListener("click", () => {
+    orderItemsDraft = readOrderItemRows();
+    const nameInput = byId("custom-order-item-name");
+    const qtyInput = byId("custom-order-item-qty");
+    const priceInput = byId("custom-order-item-price");
+    const notesInput = byId("custom-order-item-notes");
+    const productName = String(nameInput?.value || "").trim();
+    if (!productName) {
+      byId("editor-error").textContent = "Enter a name for the custom item.";
+      nameInput?.focus();
+      return;
+    }
+    const quantity = Math.max(1, Math.floor(Number(qtyInput?.value) || 1));
+    const price = Math.max(0, Number(priceInput?.value) || 0);
+    const customization = String(notesInput?.value || "").trim();
+    orderItemsDraft.push({
+      id: `custom-${Date.now()}`,
+      productName,
+      imageUrl: "logo_creativesouls.jpg",
+      price,
+      quantity,
+      colour: "",
+      size: "",
+      customizable: true,
+      customization
+    });
+    byId("editor-error").textContent = "";
+    if (nameInput) nameInput.value = "";
+    if (qtyInput) qtyInput.value = "1";
+    if (priceInput) priceInput.value = "0";
+    if (notesInput) notesInput.value = "";
     renderOrderItemRows();
   });
   byId("order-item-rows").addEventListener("input", updateOrderItemPreview);

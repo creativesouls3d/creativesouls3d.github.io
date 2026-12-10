@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="admin.css?v=20261209" />
 
 </head>
 <body>
@@ -137,6 +137,30 @@
             </span>
             <span class="admin-nav-label">Batch Order Print</span>
             <span class="nav-badge" style="background: rgba(16, 185, 129, 0.15); color: #059669; font-weight: 700; font-size: 0.65rem;">Print</span>
+          </button>
+          <button class="admin-nav-item" data-section="stickers" data-tip="Packaging Stickers">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"></path>
+                <polyline points="12 2 12 10 20 10"></polyline>
+                <path d="M8 14h8"></path>
+                <path d="M8 18h5"></path>
+              </svg>
+            </span>
+            <span class="admin-nav-label">Packaging Stickers</span>
+            <span class="nav-badge" style="background: rgba(245, 158, 11, 0.16); color: #d97706; font-weight: 700; font-size: 0.65rem;">16</span>
+          </button>
+          <button class="admin-nav-item" data-section="quotations" data-tip="Quotation Generator">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line>
+                <line x1="8" y1="17" x2="13" y2="17"></line>
+              </svg>
+            </span>
+            <span class="admin-nav-label">Quotations</span>
+            <span class="nav-badge" style="background: rgba(59, 130, 246, 0.14); color: #2563eb; font-weight: 700; font-size: 0.65rem;">PDF</span>
           </button>
           <button class="admin-nav-item" data-section="tickets" data-tip="Support Tickets">
             <span class="admin-nav-icon">
@@ -1704,6 +1728,182 @@
           </div>
         </section>
 
+        <!-- ══════════════════════════════════════════════════════════
+             PACKAGING STICKERS STUDIO
+        ══════════════════════════════════════════════════════════ -->
+        <section class="admin-section" id="section-stickers">
+          <div class="admin-page-hdr">
+            <div class="admin-page-hdr-left">
+              <p class="eyebrow">Brand Packaging &amp; Dispatch</p>
+              <h1>Bulk Packaging Stickers Studio</h1>
+              <p class="sub">Generate and download print-ready sheets of handling, warning, quality-check, and brand appreciation stickers for Creative Souls 3D parcels.</p>
+            </div>
+            <div class="admin-page-hdr-right batch-hdr-actions">
+              <button id="stickers-download-svg-btn" type="button" class="btn btn-secondary" title="Download Vector SVG Sheets">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Download SVG</span>
+              </button>
+              <button id="stickers-download-png-btn" type="button" class="btn btn-secondary" title="Download 300 DPI PNG Sheets">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Download PNG (300 DPI)</span>
+              </button>
+              <button id="stickers-download-html-btn" type="button" class="btn btn-secondary" title="Download Standalone Printable HTML">
+                <span>Download HTML</span>
+              </button>
+              <button id="stickers-print-btn" type="button" class="btn btn-primary" title="Print or Save as PDF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stickers-workspace-grid">
+            <!-- LEFT: TEMPLATE PICKER & SETTINGS -->
+            <div class="stickers-controls-col">
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">1</span>
+                    <div>
+                      <strong>Select Stickers &amp; Quantities</strong>
+                      <span>Pick from 16 brand &amp; packaging stickers or mix on one sheet</span>
+                    </div>
+                  </div>
+                  <span class="batch-pill-badge" id="stickers-total-count-pill">18 Stickers</span>
+                </div>
+
+                <div class="stickers-quick-bar">
+                  <button type="button" id="stickers-fill-active-btn" class="batch-btn-compact accent">Fill Sheet (Selected)</button>
+                  <button type="button" id="stickers-variety-btn" class="batch-btn-compact">Add All 16 Variety Pack</button>
+                  <button type="button" id="stickers-clear-btn" class="batch-btn-compact danger">Clear All</button>
+                </div>
+
+                <div id="stickers-template-grid" class="stickers-template-grid"></div>
+              </article>
+
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">2</span>
+                    <div>
+                      <strong>Sheet, Size &amp; Style</strong>
+                      <span>Auto-packs to fit maximum stickers per sheet</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="stickers-settings-grid">
+                  <label class="stickers-field">
+                    <span>Paper / Roll Format</span>
+                    <select id="stickers-paper-select">
+                      <option value="a4">A4 Sheet (210 × 297 mm)</option>
+                      <option value="letter">US Letter (215.9 × 279.4 mm)</option>
+                      <option value="a5">A5 Half Sheet (148 × 210 mm)</option>
+                      <option value="thermal4x6">Thermal 4×6 in (101.6 × 152.4 mm)</option>
+                      <option value="thermal4x4">Thermal 4×4 in (101.6 × 101.6 mm)</option>
+                      <option value="thermal3x2">Thermal 3×2 in (76.2 × 50.8 mm)</option>
+                    </select>
+                  </label>
+
+                  <label class="stickers-field">
+                    <span>Sticker Size</span>
+                    <select id="stickers-size-select">
+                      <option value="parcel">Classic Parcel (67 × 45 mm)</option>
+                      <option value="square">Square Seal (50 × 50 mm)</option>
+                      <option value="large">Large Warning (95 × 55 mm)</option>
+                      <option value="compact">Compact Strip (66 × 30 mm)</option>
+                      <option value="boxtop">Box Topper (100 × 70 mm)</option>
+                      <option value="custom">Custom Dimensions (mm)</option>
+                    </select>
+                  </label>
+
+                  <div id="stickers-custom-size-wrap" class="stickers-custom-size-wrap" hidden>
+                    <label class="stickers-field">
+                      <span>Width (mm)</span>
+                      <input id="stickers-custom-w" type="number" min="25" max="200" value="70" />
+                    </label>
+                    <label class="stickers-field">
+                      <span>Height (mm)</span>
+                      <input id="stickers-custom-h" type="number" min="20" max="200" value="45" />
+                    </label>
+                  </div>
+
+                  <label class="stickers-field">
+                    <span>Color / Printer Theme</span>
+                    <select id="stickers-theme-select">
+                      <option value="color">Brand Full Color</option>
+                      <option value="bw">High-Contrast B&amp;W (Thermal)</option>
+                      <option value="kraft">Warm Kraft / Amber</option>
+                    </select>
+                  </label>
+
+                  <div class="stickers-toggles-row">
+                    <label class="stickers-check">
+                      <input type="checkbox" id="stickers-autofit-toggle" checked />
+                      <span>Min Waste (Auto-Fit Paper)</span>
+                    </label>
+                    <label class="stickers-check">
+                      <input type="checkbox" id="stickers-rounded-toggle" checked />
+                      <span>Rounded Corners</span>
+                    </label>
+                    <label class="stickers-check">
+                      <input type="checkbox" id="stickers-guides-toggle" checked />
+                      <span>Cut Guides</span>
+                    </label>
+                  </div>
+                </div>
+              </article>
+
+              <article class="admin-panel batch-panel">
+                <div class="batch-panel-header">
+                  <div class="batch-panel-title">
+                    <span class="batch-step-badge">3</span>
+                    <div>
+                      <strong>Customize Brand &amp; Copy</strong>
+                      <span>Editing: <em id="sticker-editing-name">Fragile — Handle With Care</em></span>
+                    </div>
+                  </div>
+                  <button type="button" id="sticker-reset-text-btn" class="batch-btn-compact">Reset Copy</button>
+                </div>
+
+                <div class="stickers-settings-grid">
+                  <label class="stickers-field">
+                    <span>Brand Name</span>
+                    <input id="stickers-brand-name" type="text" value="Creative Souls 3D" maxlength="32" />
+                  </label>
+                  <label class="stickers-field">
+                    <span>Footer Handle / Website</span>
+                    <input id="stickers-brand-url" type="text" value="creativesouls3d.github.io" maxlength="40" />
+                  </label>
+                  <label class="stickers-field">
+                    <span>Headline</span>
+                    <input id="sticker-edit-headline" type="text" maxlength="28" />
+                  </label>
+                  <label class="stickers-field">
+                    <span>Subline</span>
+                    <input id="sticker-edit-subline" type="text" maxlength="42" />
+                  </label>
+                  <label class="stickers-field full">
+                    <span>Detail Line</span>
+                    <input id="sticker-edit-detail" type="text" maxlength="90" />
+                  </label>
+                </div>
+              </article>
+            </div>
+
+            <!-- RIGHT: LIVE SHEET PREVIEW -->
+            <div class="stickers-preview-col">
+              <div class="admin-panel stickers-preview-panel">
+                <div class="stickers-preview-toolbar">
+                  <strong>Live Printable Sheet Preview</strong>
+                  <span class="batch-pill-badge" id="stickers-stats-pill">3×6 (18/sheet) · 1 Sheet</span>
+                </div>
+                <div id="stickers-preview-stage" class="stickers-preview-stage"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- ── 3D PRINT RATE CALCULATOR ────────────────────────────── -->
         <section id="section-calculator" class="admin-section">
           <div class="admin-section-header">
@@ -1827,7 +2027,16 @@
                     </div>
                     <div class="calc-field-group">
                       <label for="calc-b-filament" class="calc-label">Filament Type</label>
-                      <select id="calc-b-filament" class="calc-select"></select>
+                      <select id="calc-b-filament" class="calc-select">
+                        <option value="pla_std" selected>PLA Standard (₹850/kg)</option>
+                        <option value="pla_plus">PLA+ / Tough High-Speed (₹1050/kg)</option>
+                        <option value="petg">PETG Functional (₹950/kg)</option>
+                        <option value="abs">ABS / ASA Technical (₹1150/kg)</option>
+                        <option value="tpu">TPU 95A Flexible (₹1450/kg)</option>
+                        <option value="silk">Silk / Dual-Tone PLA (₹1250/kg)</option>
+                        <option value="cf">Carbon Fiber PLA-CF (₹1850/kg)</option>
+                        <option value="custom">Custom Filament (₹900/kg)</option>
+                      </select>
                     </div>
                     <div class="calc-field-group">
                       <label for="calc-b-spool-price" class="calc-label">Spool Price (1 kg)</label>
@@ -1942,7 +2151,16 @@
                     </div>
                     <div class="calc-field-group">
                       <label for="calc-c-filament" class="calc-label">Filament Type</label>
-                      <select id="calc-c-filament" class="calc-select"></select>
+                      <select id="calc-c-filament" class="calc-select">
+                        <option value="pla_std" selected>PLA Standard (₹850/kg)</option>
+                        <option value="pla_plus">PLA+ / Tough High-Speed (₹1050/kg)</option>
+                        <option value="petg">PETG Functional (₹950/kg)</option>
+                        <option value="abs">ABS / ASA Technical (₹1150/kg)</option>
+                        <option value="tpu">TPU 95A Flexible (₹1450/kg)</option>
+                        <option value="silk">Silk / Dual-Tone PLA (₹1250/kg)</option>
+                        <option value="cf">Carbon Fiber PLA-CF (₹1850/kg)</option>
+                        <option value="custom">Custom Filament (₹900/kg)</option>
+                      </select>
                     </div>
                     <div class="calc-field-group">
                       <label for="calc-c-spool-price" class="calc-label">Spool Price (₹)</label>
@@ -2125,6 +2343,240 @@
           </div>
         </section>
 
+        <!-- ════════════════════════════════════════════════════════════════
+             QUOTATION GENERATOR & PDF EXPORT
+        ════════════════════════════════════════════════════════════════ -->
+        <section id="section-quotations" class="admin-section">
+          <div class="admin-section-header">
+            <div>
+              <h2>Quotation Generator</h2>
+              <p class="admin-section-sub">Choose a quotation type, add customer and product details, then save or print.</p>
+            </div>
+            <div class="quote-hdr-actions">
+              <label class="quote-mode-picker"><span>Quotation type</span><select id="quote-mode-input" aria-label="Quotation type"><option value="quotation">Customer Quotation</option><option value="bulk">Bulk Price List</option></select></label>
+              <div class="quote-bulk-image-options" id="quote-bulk-image-options">
+                <label class="quote-mode-picker"><span>Products per row</span><select id="quote-bulk-product-layout" aria-label="Products per row"><option value="list">One product per row</option><option value="grid">Two products per row</option></select></label>
+                <label class="quote-mode-picker"><span>Photo size</span><select id="quote-bulk-image-size" aria-label="Product photo size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+              </div>
+              <button type="button" id="quote-new-btn" class="btn btn-secondary" title="Start a fresh quotation with a new ID">
+                <span>New Quotation</span>
+              </button>
+              <button type="button" id="quote-save-btn" class="btn btn-primary" title="Save or update this quotation">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                <span>Save Quotation</span>
+              </button>
+              <button type="button" id="quote-copy-btn" class="btn btn-secondary" title="Copy text summary for WhatsApp or Email">
+                <span>Copy Summary</span>
+              </button>
+              <button type="button" id="quote-export-pdf-btn" class="btn btn-secondary" title="Print or save quotation as PDF">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Saved Quotations Repository -->
+          <div class="admin-panel quote-saved-panel" id="quote-saved-panel">
+            <div class="quote-saved-head">
+              <div>
+                <strong>Saved Quotations</strong>
+                <span>Open, revise, print, or delete a saved quotation</span>
+              </div>
+              <span class="batch-pill-badge" id="quote-saved-count-pill">0 Saved</span>
+            </div>
+            <div class="quote-saved-toolbar">
+              <input type="search" id="quote-saved-search" placeholder="Search by Quotation ID, customer name, phone, or item…" aria-label="Search saved quotations" />
+              <select id="quote-saved-status-filter" aria-label="Filter saved quotations by status">
+                <option value="">All Statuses</option>
+                <option value="Draft">Draft</option>
+                <option value="Sent to Client">Sent to Client</option>
+                <option value="Approved">Approved</option>
+                <option value="Revised">Revised</option>
+              </select>
+              <button type="button" id="quote-saved-refresh-btn" class="batch-btn-compact" title="Reload saved quotations">↻ Refresh</button>
+            </div>
+            <div id="quote-saved-list" class="quote-saved-list"></div>
+          </div>
+
+          <div class="quote-workspace-grid">
+            <!-- Left: Form & Controls -->
+            <div class="quote-editor-col">
+
+              <!-- Quotation Metadata -->
+              <div class="admin-panel quote-card">
+                <div class="quote-card-head">
+                  <div>
+                    <strong>1. Quotation Details</strong>
+                    <span>Unique ID, dates, status &amp; accent theme</span>
+                  </div>
+                  <span class="batch-pill-badge" id="quote-id-badge">CS3D-QT-...</span>
+                </div>
+                <div class="quote-form-grid">
+                  <label class="quote-field">
+                    <span>Quotation ID</span>
+                    <div class="quote-id-row">
+                      <input type="text" id="quote-id-input" maxlength="40" placeholder="CS3D-QT-20261206-1001" />
+                      <button type="button" id="quote-regen-id-btn" class="batch-btn-compact" title="Generate new Quotation ID">↻ New ID</button>
+                    </div>
+                  </label>
+                  <label class="quote-field">
+                    <span>Status</span>
+                    <select id="quote-status-input">
+                      <option value="Draft">Draft</option>
+                      <option value="Sent to Client" selected>Sent to Client</option>
+                      <option value="Approved">Approved</option>
+                      <option value="Revised">Revised</option>
+                    </select>
+                  </label>
+                  <label class="quote-field">
+                    <span>Issue Date</span>
+                    <input type="date" id="quote-date-input" />
+                  </label>
+                  <label class="quote-field">
+                    <span>Issue Time</span>
+                    <input type="time" id="quote-time-input" />
+                  </label>
+                  <label class="quote-field">
+                    <span>Reference / Inquiry #</span>
+                    <input type="text" id="quote-ref-input" maxlength="50" placeholder="e.g. WA-Inquiry / Order Ref" />
+                  </label>
+                  <label class="quote-field">
+                    <span>PDF Accent Colour</span>
+                    <select id="quote-accent-input">
+                      <option value="#f59e0b" selected>Creative Amber (#f59e0b)</option>
+                      <option value="#2563eb">Studio Blue (#2563eb)</option>
+                      <option value="#059669">Emerald Green (#059669)</option>
+                      <option value="#0f172a">Classic Slate (#0f172a)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Customer Details -->
+              <div class="admin-panel quote-card">
+                <div class="quote-card-head">
+                  <div>
+                    <strong>2. Customer Information</strong>
+                    <span>Load an existing customer from your customer book or enter manually</span>
+                  </div>
+                </div>
+                <div class="quote-customer-picker">
+                  <div class="quote-customer-picker-row">
+                    <input type="search" id="quote-customer-book-search" placeholder="Search customer book by name, phone, email…" aria-label="Search customer book" />
+                    <select id="quote-customer-book-select" aria-label="Select existing customer">
+                      <option value="">Load from Customer Book…</option>
+                    </select>
+                    <button type="button" id="quote-load-customer-btn" class="batch-btn-compact accent">Load</button>
+                  </div>
+                  <span id="quote-customer-book-count" class="quote-helper-text">Loading customer book…</span>
+                </div>
+                <div class="quote-form-grid">
+                  <label class="quote-field">
+                    <span>Customer Name *</span>
+                    <input type="text" id="quote-cust-name" maxlength="80" placeholder="e.g. Aarav Sharma" />
+                  </label>
+                  <label class="quote-field">
+                    <span>Company / Organization</span>
+                    <input type="text" id="quote-cust-company" maxlength="80" placeholder="Optional (B2B / Studio)" />
+                  </label>
+                  <label class="quote-field">
+                    <span>Phone / WhatsApp</span>
+                    <input type="tel" id="quote-cust-phone" maxlength="30" placeholder="+91 98765 43210" />
+                  </label>
+                  <label class="quote-field">
+                    <span>Email Address</span>
+                    <input type="email" id="quote-cust-email" maxlength="80" placeholder="client@example.com" />
+                  </label>
+                  <label class="quote-field full">
+                    <span>Billing / Delivery Address</span>
+                    <textarea id="quote-cust-address" rows="2" maxlength="240" placeholder="Street, City, State, PIN Code"></textarea>
+                  </label>
+                  <label class="quote-field">
+                    <span>Customer GSTIN (Optional)</span>
+                    <input type="text" id="quote-cust-gstin" maxlength="20" placeholder="e.g. 27ABCDE1234F1Z5" />
+                  </label>
+                  <label class="quote-field">
+                    <span>Prepared By</span>
+                    <input type="text" id="quote-prepared-by" maxlength="60" value="Creative Souls 3D" />
+                  </label>
+                </div>
+              </div>
+
+              <!-- Product Line Items -->
+              <div class="admin-panel quote-card">
+                <div class="quote-card-head">
+                  <div>
+                    <strong>3. Product &amp; Service Items</strong>
+                    <span>Add catalog products or custom 3D print line items</span>
+                  </div>
+                  <span class="batch-pill-badge" id="quote-items-count-pill">1 Item</span>
+                </div>
+
+                <div class="quote-catalog-picker">
+                  <select id="quote-catalog-select" aria-label="Pick product from catalog">
+                    <option value="">+ Quick-add from Product Catalog…</option>
+                  </select>
+                  <button type="button" id="quote-add-catalog-btn" class="batch-btn-compact accent">Add Selected</button>
+                  <button type="button" id="quote-add-item-btn" class="batch-btn-compact">+ Custom Item</button>
+                </div>
+
+                <div id="quote-items-list" class="quote-items-list"></div>
+              </div>
+
+              <!-- Pricing, Taxes & Terms -->
+              <div class="admin-panel quote-card">
+                <div class="quote-card-head">
+                  <div>
+                    <strong>4. Charges, Taxes &amp; Terms</strong>
+                    <span>Shipping, overall discount, GST &amp; delivery terms</span>
+                  </div>
+                </div>
+                <div class="quote-form-grid">
+                  <label class="quote-field">
+                    <span>Shipping / Delivery (₹)</span>
+                    <input type="number" id="quote-shipping-input" min="0" step="1" value="0" />
+                  </label>
+                  <label class="quote-field">
+                    <span>Extra Discount (₹)</span>
+                    <input type="number" id="quote-discount-input" min="0" step="1" value="0" />
+                  </label>
+                  <label class="quote-field">
+                    <span>GST / Tax Rate (%)</span>
+                    <select id="quote-tax-input">
+                      <option value="0" selected>0% (No GST)</option>
+                      <option value="5">5% GST</option>
+                      <option value="12">12% GST</option>
+                      <option value="18">18% GST</option>
+                    </select>
+                  </label>
+                  <label class="quote-field full">
+                    <span>Payment Terms</span>
+                    <input type="text" id="quote-payment-terms-input" maxlength="120" value="50% Advance on confirmation, 50% prior to dispatch." />
+                  </label>
+                  <label class="quote-field full">
+                    <span>Notes &amp; Terms &amp; Conditions</span>
+                    <textarea id="quote-notes-input" rows="3" maxlength="600">1. This quotation is valid for 24 hours from the date of creation. Prices may change after that.
+2. Custom 3D prints begin production after advance payment &amp; design approval.
+3. Minor layer lines are natural to FDM/SLA 3D printing.</textarea>
+                  </label>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right: Live A4 Document Preview -->
+            <div class="quote-preview-col">
+              <div class="admin-panel quote-preview-panel">
+                <div class="quote-preview-toolbar">
+                  <strong>Live Quotation Preview (A4)</strong>
+                  <span class="batch-pill-badge" id="quote-grand-total-pill">Total: ₹0</span>
+                </div>
+                <div id="quote-preview-stage" class="quote-preview-stage"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -2200,6 +2652,27 @@
             <select id="order-product-size-select"><option value="">Choose a product first</option></select>
           </label>
           <span id="order-product-price-preview" class="order-product-price-preview" aria-live="polite"></span>
+        </div>
+        <div class="order-custom-item-picker">
+          <div class="order-custom-item-head">
+            <strong>Custom / 3D Model Item</strong>
+            <span>Add a one-off, Image-to-3D, or bespoke item not in the catalog.</span>
+          </div>
+          <div class="order-custom-item-grid">
+            <label for="custom-order-item-name">Item Name
+              <input id="custom-order-item-name" type="text" placeholder="e.g. Custom 3D Model (from image)" autocomplete="off" />
+            </label>
+            <label for="custom-order-item-qty">Qty
+              <input id="custom-order-item-qty" type="number" min="1" step="1" value="1" />
+            </label>
+            <label for="custom-order-item-price">Unit Price (INR)
+              <input id="custom-order-item-price" type="number" min="0" step="1" value="0" />
+            </label>
+            <button type="button" id="add-custom-order-item" class="btn-secondary">+ Add Custom</button>
+            <label for="custom-order-item-notes" class="order-custom-item-notes-field">Custom specs / notes (optional)
+              <input id="custom-order-item-notes" type="text" placeholder="Size, material, color, or reference details" autocomplete="off" />
+            </label>
+          </div>
         </div>
         <div id="order-item-rows" class="order-item-rows"></div>
         <strong id="order-item-subtotal" class="order-item-subtotal">Items subtotal: ₹0</strong>
@@ -2516,6 +2989,7 @@
     <div class="admin-actions admin-order-detail-actions">
       <div class="admin-actions-secondary">
         <button type="button" id="order-detail-ignore" class="btn-secondary btn-ignore">Ignore Customer</button>
+        <button type="button" id="order-detail-generate-order" class="btn-secondary">Generate Customer Order</button>
         <button type="button" id="order-detail-duplicate" class="btn-secondary">Duplicate Order</button>
         <button type="button" id="order-detail-invoice" class="btn-secondary">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
@@ -3132,6 +3606,8 @@
         offers:    { title: 'Sales & Offers', sub: 'Create, schedule & publish storefront promotions' },
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
         batchprint:{ title: 'Batch Order Print & Packer', sub: 'Enter order IDs, select paper size, auto-pack sheets & print shipping labels or invoices' },
+        stickers:  { title: 'Packaging Stickers', sub: 'Generate & download bulk brand packaging, handling & care stickers' },
+        quotations:{ title: 'Quotation Generator', sub: 'Create itemized customer quotations with ID, product specs & export as PDF' },
         calculator:{ title: '3D Print Rate Calculator', sub: 'Calculate filament, depreciation, maintenance, electricity & profit quotes' },
       };
 
@@ -3206,6 +3682,8 @@
           { group: 'Sections', label: 'All Orders', hint: 'Search, filter & update orders', run: () => navigateTo('orders') },
           { group: 'Sections', label: 'Needs Attention', hint: 'Overdue or missing details', run: () => navigateTo('attention') },
           { group: 'Sections', label: 'Batch Order Print', hint: 'Labels, invoices & packing slips', run: () => navigateTo('batchprint') },
+          { group: 'Sections', label: 'Packaging Stickers', hint: 'Bulk fragile, care & brand stickers', run: () => navigateTo('stickers') },
+          { group: 'Sections', label: 'Quotation Generator', hint: 'Generate client quotes & export PDF', run: () => navigateTo('quotations') },
           { group: 'Sections', label: 'Support Tickets', hint: 'Customer issues & Gmail replies', run: () => navigateTo('tickets') },
           { group: 'Sections', label: 'Customer Feedback', hint: 'Post-purchase ratings & reviews', run: () => navigateTo('feedback') },
           { group: 'Sections', label: 'Wallets & Refunds', hint: 'Balances, refunds & reward points', run: () => navigateTo('wallets') },
@@ -3348,6 +3826,8 @@
   </script>
 
   <script src="batch-order-print.js"></script>
+  <script src="packaging-stickers.js"></script>
+  <script src="quotation-generator.js"></script>
   <script src="rate-calculator.js"></script>
   <script src="rich-text.js"></script>
   <script src="admin.js"></script>
