@@ -80,6 +80,15 @@
 
   const ADMIN_EMAIL = "luvs2006@gmail.com";
 const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // permitted admin emails
+  const CREDENTIAL_SESSION_KEY = "csAdminCredentialSession";
+  const CREDENTIAL_ADMIN_USER = "Luv.Singh-Admin";
+  const CREDENTIAL_ADMIN_PASS = "Luv1206";
+  const isCredentialAdminSession = () => {
+    try { return sessionStorage.getItem(CREDENTIAL_SESSION_KEY) === CREDENTIAL_ADMIN_USER; }
+    catch { return false; }
+  };
+  const isAuthorizedAdmin = user =>
+    ALLOWED_ADMINS.includes(String(user?.email || "").trim().toLowerCase()) || isCredentialAdminSession();
   const NOTIFY_EMAIL = "hello.creative.souls3d@gmail.com"; // Always the sender for order & support emails
   const byId = id => document.getElementById(id);
   window.byId = byId;
@@ -327,6 +336,27 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   }
 
   // -- Product variant helpers (colour & size options) --------------------
+  const PRODUCT_VIDEO_EXT_RE = /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i;
+
+  function isProductVideo(target) {
+    if (!target) return false;
+    if (typeof target === "string") return PRODUCT_VIDEO_EXT_RE.test(target.trim());
+    if (target.isVideo) return true;
+    const fileType = String(target.fileType || target.file?.type || "").toLowerCase();
+    if (fileType.startsWith("video/")) return true;
+    const rawType = String(target.type || "").toLowerCase();
+    if (rawType !== "file" && rawType !== "url" && rawType.startsWith("video/")) return true;
+    const url = String(target.url || "").trim();
+    const name = String(target.name || target.file?.name || "").trim();
+    return PRODUCT_VIDEO_EXT_RE.test(url) || PRODUCT_VIDEO_EXT_RE.test(name);
+  }
+
+  function isProductMediaFile(file) {
+    if (!file) return false;
+    const type = String(file.type || "").toLowerCase();
+    return type.startsWith("image/") || type.startsWith("video/") || PRODUCT_VIDEO_EXT_RE.test(String(file.name || ""));
+  }
+
   function renderProductMedia() {
     if (typeof productImageItems === "undefined") {
       productImageItems = [];
@@ -337,8 +367,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         type: "url",
         url: String(url).trim(),
         previewUrl: String(url).trim(),
-        name: (String(url).split("/").pop() || `Image ${index + 1}`).split("?")[0],
-        size: 0
+        name: (String(url).split("/").pop() || `Media ${index + 1}`).split("?")[0],
+        size: 0,
+        isVideo: isProductVideo(String(url))
       }));
     }
 
@@ -348,18 +379,26 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
     const countBadge = byId("product-image-count-badge");
     if (countBadge) {
-      countBadge.textContent = `${productImageItems.length} image${productImageItems.length === 1 ? "" : "s"}`;
+      const videoCount = productImageItems.filter(isProductVideo).length;
+      const imageCount = productImageItems.length - videoCount;
+      if (videoCount > 0 && imageCount > 0) {
+        countBadge.textContent = `${imageCount} image${imageCount === 1 ? "" : "s"}, ${videoCount} video${videoCount === 1 ? "" : "s"}`;
+      } else if (videoCount > 0) {
+        countBadge.textContent = `${videoCount} video${videoCount === 1 ? "" : "s"}`;
+      } else {
+        countBadge.textContent = `${productImageItems.length} image${productImageItems.length === 1 ? "" : "s"}`;
+      }
     }
 
     const selection = byId("product-image-selection");
     if (selection) {
       const pendingFiles = productImageItems.filter(item => item.type === "file");
       if (pendingFiles.length > 0) {
-        selection.textContent = `${productImageItems.length} total image${productImageItems.length === 1 ? "" : "s"} (${pendingFiles.length} new upload${pendingFiles.length === 1 ? "" : "s"} pending on save). Image 1 is the cover.`;
+        selection.textContent = `${productImageItems.length} total file${productImageItems.length === 1 ? "" : "s"} (${pendingFiles.length} new upload${pendingFiles.length === 1 ? "" : "s"} pending on save). First item is the cover.`;
       } else if (productImageItems.length > 0) {
-        selection.textContent = `${productImageItems.length} image${productImageItems.length === 1 ? "" : "s"} configured. Image 1 is the cover.`;
+        selection.textContent = `${productImageItems.length} file${productImageItems.length === 1 ? "" : "s"} configured. First item is the cover.`;
       } else {
-        selection.textContent = "No images added yet.";
+        selection.textContent = "No images or videos added yet.";
       }
     }
 
@@ -374,15 +413,15 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
             <polyline points="21 15 16 10 5 21"/>
           </svg>
         </div>
-        <h4>No product images yet</h4>
-        <p>Add at least one photo for this product. You can reorder, set the cover photo, and delete images anytime.</p>
+        <h4>No product images or videos yet</h4>
+        <p>Add photos or videos for this product. You can reorder, set the cover photo, and delete files anytime.</p>
       `;
       const btnGroup = document.createElement("div");
       btnGroup.className = "product-gallery-empty-actions";
       const upBtn = document.createElement("button");
       upBtn.type = "button";
       upBtn.className = "btn-secondary";
-      upBtn.innerHTML = `<span>+ Upload Images</span>`;
+      upBtn.innerHTML = `<span>+ Upload Files</span>`;
       upBtn.addEventListener("click", () => byId("product-image-files")?.click());
       const urlBtn = document.createElement("button");
       urlBtn.type = "button";
@@ -401,11 +440,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     } else {
       productImageItems.forEach((item, index) => {
         const isCover = index === 0;
+        const isVideo = isProductVideo(item);
+        const mediaLabel = isVideo ? "video" : "image";
         const card = document.createElement("div");
         card.className = `product-img-card ${isCover ? "is-cover" : ""}`;
         card.setAttribute("draggable", "true");
         card.dataset.index = String(index);
-        card.setAttribute("aria-label", `Product image ${index + 1}${isCover ? ", cover image" : ""}. Use the arrow buttons to change its position.`);
+        card.setAttribute("aria-label", `Product ${mediaLabel} ${index + 1}${isCover ? ", cover" : ""}. Use the arrow buttons to change its position.`);
 
         const header = document.createElement("div");
         header.className = "product-img-card-header";
@@ -416,6 +457,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Cover`
           : `#${index + 1}`;
         header.append(badge);
+
+        if (isVideo) {
+          const videoBadge = document.createElement("span");
+          videoBadge.className = "product-img-pending-badge badge-video";
+          videoBadge.textContent = "Video";
+          header.append(videoBadge);
+        }
 
         if (item.isEdited) {
           const editBadge = document.createElement("span");
@@ -438,24 +486,42 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
         const thumbWrap = document.createElement("div");
         thumbWrap.className = "product-img-thumb-wrap";
-        const img = document.createElement("img");
-        img.src = item.previewUrl || item.url || "logo_creativesouls.jpg";
-        img.alt = `Product image ${index + 1}`;
-        img.loading = "lazy";
-        img.onerror = () => { img.src = "logo_creativesouls.jpg"; };
-        thumbWrap.append(img);
+        if (isVideo) {
+          const video = document.createElement("video");
+          video.src = item.previewUrl || item.url || "";
+          video.muted = true;
+          video.playsInline = true;
+          video.preload = "metadata";
+          video.controls = true;
+          video.setAttribute("aria-label", `Product video ${index + 1}`);
+          thumbWrap.append(video);
+          const editVideoBtn = document.createElement("button");
+          editVideoBtn.type = "button";
+          editVideoBtn.className = "btn-thumb-edit";
+          editVideoBtn.textContent = "Edit video";
+          editVideoBtn.title = "Trim, crop, or remove audio";
+          editVideoBtn.addEventListener("click", e => { e.stopPropagation(); openProductVideoEditor(index); });
+          thumbWrap.append(editVideoBtn);
+        } else {
+          const img = document.createElement("img");
+          img.src = item.previewUrl || item.url || "logo_creativesouls.jpg";
+          img.alt = `Product image ${index + 1}`;
+          img.loading = "lazy";
+          img.onerror = () => { img.src = "logo_creativesouls.jpg"; };
+          thumbWrap.append(img);
 
-        const editThumbBtn = document.createElement("button");
-        editThumbBtn.type = "button";
-        editThumbBtn.className = "btn-thumb-edit";
-        editThumbBtn.title = "Edit picture (crop, rotate, adjust)";
-        editThumbBtn.setAttribute("aria-label", `Edit image ${index + 1}`);
-        editThumbBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg><span>Edit</span>`;
-        editThumbBtn.addEventListener("click", e => {
-          e.stopPropagation();
-          openProductImageEditor(index);
-        });
-        thumbWrap.append(editThumbBtn);
+          const editThumbBtn = document.createElement("button");
+          editThumbBtn.type = "button";
+          editThumbBtn.className = "btn-thumb-edit";
+          editThumbBtn.title = "Edit picture (crop, rotate, adjust)";
+          editThumbBtn.setAttribute("aria-label", `Edit image ${index + 1}`);
+          editThumbBtn.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg><span>Edit</span>`;
+          editThumbBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            openProductImageEditor(index);
+          });
+          thumbWrap.append(editThumbBtn);
+        }
 
         const info = document.createElement("div");
         info.className = "product-img-card-info";
@@ -503,17 +569,28 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         });
         reorderGroup.append(rightBtn);
 
-        const editCardBtn = document.createElement("button");
-        editCardBtn.type = "button";
-        editCardBtn.className = "btn-card-action btn-edit-img";
-        editCardBtn.title = "Edit picture (crop, rotate, adjust)";
-        editCardBtn.setAttribute("aria-label", `Edit image ${index + 1}`);
-        editCardBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
-        editCardBtn.addEventListener("click", e => {
-          e.stopPropagation();
-          openProductImageEditor(index);
-        });
-        reorderGroup.append(editCardBtn);
+        if (isVideo) {
+          const editVideoCardBtn = document.createElement("button");
+          editVideoCardBtn.type = "button";
+          editVideoCardBtn.className = "btn-card-action btn-edit-img";
+          editVideoCardBtn.title = "Trim, crop, or remove audio";
+          editVideoCardBtn.setAttribute("aria-label", `Edit video ${index + 1}`);
+          editVideoCardBtn.textContent = "Edit";
+          editVideoCardBtn.addEventListener("click", e => { e.stopPropagation(); openProductVideoEditor(index); });
+          reorderGroup.append(editVideoCardBtn);
+        } else {
+          const editCardBtn = document.createElement("button");
+          editCardBtn.type = "button";
+          editCardBtn.className = "btn-card-action btn-edit-img";
+          editCardBtn.title = "Edit picture (crop, rotate, adjust)";
+          editCardBtn.setAttribute("aria-label", `Edit image ${index + 1}`);
+          editCardBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+          editCardBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            openProductImageEditor(index);
+          });
+          reorderGroup.append(editCardBtn);
+        }
 
         if (!isCover) {
           const coverBtn = document.createElement("button");
@@ -602,8 +679,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       type: "url",
       url: String(url).trim(),
       previewUrl: String(url).trim(),
-      name: (String(url).split("/").pop() || `Image ${index + 1}`).split("?")[0],
-      size: 0
+      name: (String(url).split("/").pop() || `Media ${index + 1}`).split("?")[0],
+      size: 0,
+      isVideo: isProductVideo(String(url))
     }));
     syncProductImageUrls();
   }
@@ -667,7 +745,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   }
 
   function convertGalleryItemToPngInBackground(item) {
-    if (!item || !canConvertImagesToPng()) return null;
+    if (!item || isProductVideo(item) || !canConvertImagesToPng()) return null;
     const task = (async () => {
       try {
         let pngFile;
@@ -732,6 +810,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         id: "file_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
         type: "file",
         file,
+        fileType: file.type || "",
+        isVideo: isProductVideo(file),
         previewUrl,
         name: file.name,
         size: file.size
@@ -743,14 +823,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (input) input.value = "";
     syncProductImageUrls();
     renderProductMedia();
-    const needsConvert = addedItems.filter(it => String(it.file?.type || "").toLowerCase() !== "image/png" || !/\.png$/i.test(it.name || ""));
+    const needsConvert = addedItems.filter(it => !isProductVideo(it) && (String(it.file?.type || "").toLowerCase() !== "image/png" || !/\.png$/i.test(it.name || "")));
     if (needsConvert.length && canConvertImagesToPng()) {
       needsConvert.forEach(it => convertGalleryItemToPngInBackground(it));
       if (typeof showAdminToast === "function") {
-        showAdminToast(`${fileList.length} image${fileList.length === 1 ? "" : "s"} added and converting to PNG…`, "info");
+        showAdminToast(`${fileList.length} file${fileList.length === 1 ? "" : "s"} added (converting images to PNG…)`, "info");
       }
     } else if (typeof showAdminToast === "function") {
-      showAdminToast(`${fileList.length} image${fileList.length === 1 ? "" : "s"} added.`, "success");
+      showAdminToast(`${fileList.length} file${fileList.length === 1 ? "" : "s"} added.`, "success");
     }
   }
 
@@ -770,23 +850,25 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (typeof showAdminToast === "function") showAdminToast("That image is already in this product gallery.", "info");
       return;
     }
+    const isVideo = isProductVideo(trimmed);
     const item = {
       id: "url_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
       type: "url",
       url: trimmed,
       previewUrl: trimmed,
-      name: (trimmed.split("/").pop() || "Custom URL Image").split("?")[0],
+      name: (trimmed.split("/").pop() || (isVideo ? "Custom URL Video" : "Custom URL Image")).split("?")[0],
       size: 0,
-      needsPngConversion: true
+      isVideo,
+      needsPngConversion: !isVideo
     };
     productImageItems.push(item);
     syncProductImageUrls();
     renderProductMedia();
-    if (canConvertImagesToPng()) {
+    if (!isVideo && canConvertImagesToPng()) {
       convertGalleryItemToPngInBackground(item);
       if (typeof showAdminToast === "function") showAdminToast("Image URL added and converting to PNG…", "info");
     } else if (typeof showAdminToast === "function") {
-      showAdminToast("Image URL added.", "success");
+      showAdminToast(isVideo ? "Video URL added." : "Image URL added.", "success");
     }
   }
 
@@ -847,8 +929,105 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   let imageEditorOffset = { x: 0, y: 0 };
   let imageEditorOrientedDim = { width: 0, height: 0 };
 
+  let activeEditingVideoIndex = -1;
+  let videoEditSource = null;
+  function openProductVideoEditor(index) {
+    const item = productImageItems[index];
+    const dialog = byId("product-video-editor-dialog");
+    const preview = byId("pve-preview");
+    if (!item || !dialog || !preview) return;
+    if (!item.file && !item.previewUrl && !item.url) {
+      showAdminToast?.("This video is unavailable for editing.", "error");
+      return;
+    }
+    activeEditingVideoIndex = index;
+    videoEditSource = item.file || item.previewUrl || item.url;
+    preview.crossOrigin = typeof videoEditSource === "string" && /^https?:/i.test(videoEditSource) ? "anonymous" : "";
+    preview.src = typeof videoEditSource === "string" ? videoEditSource : URL.createObjectURL(videoEditSource);
+    preview.onloadedmetadata = () => {
+      const end = Math.max(0.1, preview.duration || 0.1);
+      for (const id of ["pve-start", "pve-end"]) { byId(id).max = String(end); }
+      byId("pve-start").value = "0";
+      byId("pve-end").value = String(end);
+      byId("pve-start-label").textContent = "0.0s";
+      byId("pve-end-label").textContent = `${end.toFixed(1)}s`;
+    };
+    byId("pve-crop").value = "none";
+    byId("pve-remove-audio").checked = false;
+    dialog.showModal();
+  }
+
+  async function applyProductVideoEdit() {
+    const index = activeEditingVideoIndex;
+    const item = productImageItems[index];
+    const preview = byId("pve-preview");
+    const button = byId("pve-apply");
+    const note = byId("pve-note");
+    if (!item || !preview || !Number.isFinite(preview.duration) || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      showAdminToast?.("Video editing is not supported by this browser.", "error"); return;
+    }
+    const start = Number(byId("pve-start").value) || 0;
+    const end = Number(byId("pve-end").value) || preview.duration;
+    if (end <= start) { showAdminToast?.("Trim end must be after trim start.", "error"); return; }
+    const tokenItem = item;
+    button.disabled = true;
+    note.textContent = "Processing video in real time…";
+    let canvasStream;
+    try {
+      const crop = byId("pve-crop").value;
+      const sourceW = preview.videoWidth || 640, sourceH = preview.videoHeight || 360;
+      let outW = Math.min(sourceW, 1280), outH = Math.round(outW * sourceH / sourceW);
+      const ratio = crop === "1:1" ? 1 : crop === "4:3" ? 4 / 3 : crop === "16:9" ? 16 / 9 : crop === "9:16" ? 9 / 16 : 0;
+      if (ratio) { if (sourceW / sourceH > ratio) outW = Math.round(outH * ratio); else outH = Math.round(outW / ratio); }
+      const canvas = document.createElement("canvas"); canvas.width = outW; canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      canvasStream = canvas.captureStream(25);
+      const tracks = [...canvasStream.getVideoTracks()];
+      if (!byId("pve-remove-audio").checked && preview.captureStream) {
+        const audioStream = preview.captureStream(); tracks.push(...audioStream.getAudioTracks());
+      }
+      const stream = new MediaStream(tracks);
+      const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+      const result = new Promise((resolve, reject) => { recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || "video/webm" })); recorder.onerror = () => reject(new Error("Video processing failed.")); });
+      const draw = () => {
+        if (recorder.state !== "recording") return;
+        if (preview.currentTime >= end || preview.ended) { recorder.stop(); preview.pause(); return; }
+        const sx = crop && ratio ? (sourceW - Math.min(sourceW, sourceH * ratio)) / 2 : 0;
+        const sy = crop && ratio ? (sourceH - Math.min(sourceH, sourceW / ratio)) / 2 : 0;
+        const sw = crop && ratio ? Math.min(sourceW, sourceH * ratio) : sourceW;
+        const sh = crop && ratio ? Math.min(sourceH, sourceW / ratio) : sourceH;
+        ctx.drawImage(preview, sx, sy, sw, sh, 0, 0, outW, outH);
+        requestAnimationFrame(draw);
+      };
+      preview.pause();
+      await new Promise(resolve => { preview.onseeked = resolve; preview.currentTime = start; });
+      recorder.start(); await preview.play(); draw();
+      const blob = await result;
+      if (blob.size < 1000) throw new Error("No video data was recorded. Try another browser or video format.");
+      if (productImageItems[index] !== tokenItem) throw new Error("This gallery video changed while it was being edited.");
+      const name = `${(item.name || "product-video").replace(/\.[^/.]+$/, "")}-edited.webm`;
+      const file = new File([blob], name, { type: blob.type || "video/webm" });
+      if (item.type === "file" && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      productImageItems[index] = { id: `video-edited-${Date.now()}`, type: "file", file, previewUrl: URL.createObjectURL(file), name, size: file.size, isVideo: true, isEdited: true };
+      syncProductImageUrls(); renderProductMedia(); byId("product-video-editor-dialog").close();
+      showAdminToast?.("Video edits applied. Save the product to publish them.", "success");
+    } catch (error) {
+      showAdminToast?.(error.message || "Could not process this video.", "error");
+    } finally {
+      canvasStream?.getTracks().forEach(track => track.stop());
+      button.disabled = false; note.textContent = "Edited videos are processed in real time in your browser and saved as WebM. Keep this tab open until processing finishes.";
+    }
+  }
+
   async function openProductImageEditor(index) {
     if (typeof productImageItems === "undefined" || !productImageItems[index]) return;
+    if (isProductVideo(productImageItems[index])) {
+      if (typeof showAdminToast === "function") showAdminToast("Videos cannot be edited in the Image Studio.", "info");
+      return;
+    }
     const loadToken = ++imageEditorLoadToken;
     activeEditingImageIndex = index;
     const item = productImageItems[index];
@@ -1374,8 +1553,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
   function validateProductMedia(files, gif = false) {
     for (const file of files) {
-      if (gif ? file.type !== "image/gif" : !file.type.startsWith("image/")) throw new Error(`${file.name}: choose ${gif ? "a GIF" : "an image"} file.`);
-      if (file.size > IMAGEKIT_MAX_FILE_BYTES) throw new Error(`${file.name} is larger than 25 MB.`);
+      if (gif ? file.type !== "image/gif" : !isProductMediaFile(file)) throw new Error(`${file.name}: choose ${gif ? "a GIF" : "an image or video"} file.`);
+      if (!isProductVideo(file) && file.size > IMAGEKIT_MAX_FILE_BYTES) throw new Error(`${file.name} is larger than 25 MB.`);
     }
   }
 
@@ -1414,6 +1593,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
             id: "direct_" + Math.random().toString(36).slice(2, 8),
             type: "file",
             file,
+            fileType: file.type || "",
+            isVideo: isProductVideo(file),
             previewUrl: "",
             name: file.name,
             size: file.size
@@ -1437,7 +1618,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
     const finalUrls = [];
     const itemsToUpload = productImageItems.filter(
-      item => item && (item.type === "file" || (item.type === "url" && item.needsPngConversion && canConvertImagesToPng()))
+      item => item && (item.type === "file" || (item.type === "url" && item.needsPngConversion && !isProductVideo(item) && canConvertImagesToPng()))
     );
     let uploadCount = 0;
 
@@ -1450,7 +1631,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (item.type === "url") {
         const trimmedUrl = String(item.url || "").trim();
         if (!trimmedUrl) continue;
-        if (item.needsPngConversion && canConvertImagesToPng()) {
+        if (item.needsPngConversion && !isProductVideo(item) && canConvertImagesToPng()) {
           uploadCount++;
           if (button) button.textContent = `Converting & uploading image ${uploadCount} of ${itemsToUpload.length}…`;
           const pngFile = await convertImageUrlToPngFile(trimmedUrl, item.name);
@@ -1466,14 +1647,23 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         }
       } else if (item.type === "file") {
         uploadCount++;
-        if (button) button.textContent = `Converting & uploading image ${uploadCount} of ${itemsToUpload.length}…`;
-        const pngFile = await convertImageBlobToPngFile(item.file, item.name || item.file?.name);
-        validateProductMedia([pngFile]);
-        const uploadedUrl = await upload(pngFile);
-        item.type = "url";
-        item.url = uploadedUrl;
-        item.name = pngFile.name;
-        finalUrls.push(uploadedUrl);
+        if (isProductVideo(item)) {
+          if (button) button.textContent = `Uploading video ${uploadCount} of ${itemsToUpload.length}…`;
+          const uploadedUrl = await upload(item.file);
+          item.type = "url";
+          item.url = uploadedUrl;
+          item.isVideo = true;
+          finalUrls.push(uploadedUrl);
+        } else {
+          if (button) button.textContent = `Converting & uploading image ${uploadCount} of ${itemsToUpload.length}…`;
+          const pngFile = await convertImageBlobToPngFile(item.file, item.name || item.file?.name);
+          validateProductMedia([pngFile]);
+          const uploadedUrl = await upload(pngFile);
+          item.type = "url";
+          item.url = uploadedUrl;
+          item.name = pngFile.name;
+          finalUrls.push(uploadedUrl);
+        }
       }
     }
 
@@ -4211,11 +4401,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       dropzone.classList.remove("drag-active");
       const dt = e.dataTransfer;
       if (dt && dt.files && dt.files.length) {
-        const imageFiles = [...dt.files].filter(f => f.type.startsWith("image/"));
-        if (imageFiles.length) {
-          addProductImageFiles(imageFiles);
+        const mediaFiles = [...dt.files].filter(f => isProductMediaFile(f));
+        if (mediaFiles.length) {
+          addProductImageFiles(mediaFiles);
         } else {
-          if (typeof showAdminToast === "function") showAdminToast("Only image files can be dropped here.", "error");
+          if (typeof showAdminToast === "function") showAdminToast("Only image or video files can be dropped here.", "error");
         }
       }
     });
@@ -4398,9 +4588,47 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   });
 
   byId("pie-apply")?.addEventListener("click", applyCurrentProductImageEdit);
+
+  byId("pve-close")?.addEventListener("click", () => byId("product-video-editor-dialog")?.close());
+  byId("pve-cancel")?.addEventListener("click", () => byId("product-video-editor-dialog")?.close());
+  byId("pve-apply")?.addEventListener("click", applyProductVideoEdit);
+  byId("pve-start")?.addEventListener("input", event => {
+    const input = event.currentTarget; const end = byId("pve-end");
+    if (Number(input.value) >= Number(end.value)) end.value = String(Math.min(Number(end.max), Number(input.value) + 0.1));
+    byId("pve-start-label").textContent = `${Number(input.value).toFixed(1)}s`;
+  });
+  byId("pve-end")?.addEventListener("input", event => {
+    const input = event.currentTarget; const start = byId("pve-start");
+    if (Number(input.value) <= Number(start.value)) start.value = String(Math.max(0, Number(input.value) - 0.1));
+    byId("pve-end-label").textContent = `${Number(input.value).toFixed(1)}s`;
+  });
   setupImageEditorCropInteraction();
 
   login.addEventListener("click", () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(reportError));
+
+  byId("admin-credentials-form")?.addEventListener("submit", event => {
+    event.preventDefault();
+    const usernameInput = byId("admin-username-input");
+    const passwordInput = byId("admin-password-input");
+    const signinStatus = byId("admin-status-signin");
+    const username = String(usernameInput?.value || "").trim();
+    const password = String(passwordInput?.value || "");
+    if (username === CREDENTIAL_ADMIN_USER && password === CREDENTIAL_ADMIN_PASS) {
+      try { sessionStorage.setItem(CREDENTIAL_SESSION_KEY, CREDENTIAL_ADMIN_USER); } catch {}
+      if (passwordInput) passwordInput.value = "";
+      if (signinStatus) {
+        signinStatus.classList.remove("is-error");
+        signinStatus.textContent = "Signed in.";
+      }
+      syncAdminAuthState(auth.currentUser);
+      window.dispatchEvent(new Event("cs-admin-auth-change"));
+      return;
+    }
+    if (signinStatus) {
+      signinStatus.classList.add("is-error");
+      signinStatus.textContent = "Invalid username or password.";
+    }
+  });
 
   // -- Catalog state ------------------------------------------------------
   let catalogDocuments = [];
@@ -4560,6 +4788,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   }
 
   const fakeSaleSettingRef = db.collection("settings").doc("storefront");
+  const couponSettingsRef = db.collection("shopping app").doc("coupon_code");
   let storefrontOffers = [];
   let offerCropSource = null;
   let offerCropFile = null;
@@ -4728,6 +4957,172 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       reportError(error);
     }
   }
+
+  let adminCoupons = {};
+  function parseAdminCoupon(raw) {
+    const parts = String(raw || "").split(",").map(value => value.trim());
+    const discountMatch = (parts[0] || "").match(/^([\d.]+)\s*(%|rs)\s*off/i);
+    return {
+      discountText: parts[0] || "",
+      discountValue: discountMatch ? discountMatch[1] : "",
+      discountType: discountMatch && discountMatch[2] === "%" ? "percent" : "rs",
+      expiry: parts[1] || "",
+      minimum: parts[2] || "",
+      maximum: parts[3] || "",
+      email: parts[4] || ""
+    };
+  }
+  function couponDateForInput(value) {
+    const match = String(value || "").match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    if (!match) return "";
+    const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return "";
+    return `${match[3]}-${match[2]}-${match[1]}`;
+  }
+  function couponDateForStorage(value) {
+    const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return match ? `${match[3]}-${match[2]}-${match[1]}` : "";
+  }
+  function renderAdminCoupons() {
+    const list = byId("coupon-admin-list");
+    if (!list) return;
+    const query = String(byId("coupon-search")?.value || "").trim().toLowerCase();
+    const entries = Object.entries(adminCoupons).filter(([code, raw]) => `${code} ${raw}`.toLowerCase().includes(query));
+    byId("coupon-count").textContent = `${entries.length} coupon${entries.length === 1 ? "" : "s"}`;
+    if (!entries.length) {
+      list.innerHTML = `<p class="admin-helper">${Object.keys(adminCoupons).length ? "No coupons match your search." : "No checkout coupons yet. Create the first one above."}</p>`;
+      return;
+    }
+    list.innerHTML = entries.sort(([a], [b]) => a.localeCompare(b)).map(([code, raw]) => {
+      const coupon = parseAdminCoupon(raw);
+      const barcode = window.CouponStickerPrint?.barcodeSvg(code, 32) || "";
+      const discount = coupon.discountText || "Discount not recognized";
+      return `<article class="coupon-admin-row"><label class="coupon-select"><input type="checkbox" data-coupon-select="${offerEscape(code)}" aria-label="Select ${offerEscape(code)} for coupon sticker printing"></label><div class="coupon-admin-code"><strong>${offerEscape(code)}</strong><span>${offerEscape(discount)}</span>${barcode}</div><div class="coupon-admin-meta"><span>Expires ${offerEscape(coupon.expiry || "Not set")}</span><span>${coupon.minimum ? `Minimum ₹${offerEscape(coupon.minimum)}` : "No minimum"}${coupon.maximum ? ` · Max ₹${offerEscape(coupon.maximum)}` : ""}</span><span>${coupon.email ? `For ${offerEscape(coupon.email)}` : "Available to all customers"}</span></div><div class="coupon-row-actions"><button type="button" class="btn-secondary" data-coupon-edit="${offerEscape(code)}">Edit</button><button type="button" class="btn-secondary" data-coupon-print="${offerEscape(code)}">Print label</button><button type="button" class="btn-secondary" data-coupon-delete="${offerEscape(code)}">Delete</button></div></article>`;
+    }).join("");
+  }
+  async function loadAdminCoupons() {
+    const list = byId("coupon-admin-list");
+    if (!list) return;
+    list.textContent = "Loading coupons…";
+    try {
+      const snapshot = await couponSettingsRef.get();
+      adminCoupons = snapshot.exists ? Object.fromEntries(Object.entries(snapshot.data()).filter(([key, value]) => key !== "updatedAt" && typeof value === "string")) : {};
+      renderAdminCoupons();
+    } catch (error) {
+      list.textContent = "Could not load coupons. Check your connection and permissions, then refresh.";
+      reportError(error);
+    }
+  }
+  function resetCouponForm() {
+    byId("coupon-form")?.reset();
+    byId("coupon-edit-code").value = "";
+    byId("coupon-code-input").readOnly = false;
+    byId("coupon-form-heading").textContent = "Create a coupon";
+    byId("coupon-save").textContent = "Save coupon";
+    byId("coupon-cancel").hidden = true;
+    byId("coupon-form-status").textContent = "";
+    byId("coupon-discount-type").value = "rs";
+    byId("coupon-discount-value").value = "50";
+  }
+  byId("coupon-search")?.addEventListener("input", renderAdminCoupons);
+  byId("coupon-cancel")?.addEventListener("click", resetCouponForm);
+  byId("coupon-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const status = byId("coupon-form-status");
+    const originalCode = byId("coupon-edit-code").value;
+    const code = byId("coupon-code-input").value.trim().toUpperCase();
+    const discountValue = Number(byId("coupon-discount-value").value);
+    const discountType = byId("coupon-discount-type").value;
+    const expiry = couponDateForStorage(byId("coupon-expiry").value);
+    const minimum = byId("coupon-minimum").value.trim();
+    const maximum = byId("coupon-maximum").value.trim();
+    const email = byId("coupon-email").value.trim().toLowerCase();
+    if (!/^[A-Z0-9-]{3,24}$/.test(code)) { status.textContent = "Use 3–24 letters, numbers, or hyphens for the coupon code."; return; }
+    if (code !== originalCode && Object.prototype.hasOwnProperty.call(adminCoupons, code)) { status.textContent = "That coupon code already exists."; return; }
+    if (!expiry) { status.textContent = "Choose a valid expiry date."; return; }
+    if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === "percent" && discountValue > 100)) { status.textContent = discountType === "percent" ? "Percentage must be between 1 and 100." : "Enter a discount greater than zero."; return; }
+    if ([minimum, maximum].some(value => value && (!Number.isFinite(Number(value)) || Number(value) < 0))) { status.textContent = "Cart limits must be zero or greater."; return; }
+    const discountText = `${discountValue}${discountType === "percent" ? "%" : "rs"} off`;
+    const raw = `${discountText}, ${expiry}, ${minimum}, ${maximum}, ${email}`;
+    const save = byId("coupon-save");
+    save.disabled = true;
+    status.textContent = "Saving coupon…";
+    try {
+      const update = { [code]: raw };
+      if (originalCode && originalCode !== code) update[originalCode] = firebase.firestore.FieldValue.delete();
+      await couponSettingsRef.set(update, { merge: true });
+      adminCoupons = { ...adminCoupons };
+      if (originalCode && originalCode !== code) delete adminCoupons[originalCode];
+      adminCoupons[code] = raw;
+      renderAdminCoupons();
+      resetCouponForm();
+      window.showAdminToast?.("Coupon saved and ready for checkout.", "success");
+    } catch (error) {
+      status.textContent = `Could not save coupon: ${error?.message || "Check your connection and try again."}`;
+      reportError(error);
+    } finally { save.disabled = false; }
+  });
+  byId("coupon-admin-list")?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-coupon-edit], [data-coupon-delete], [data-coupon-print]");
+    if (!button) return;
+    const code = button.dataset.couponEdit || button.dataset.couponDelete || button.dataset.couponPrint;
+    const raw = adminCoupons[code];
+    if (raw == null) return;
+    if (button.dataset.couponEdit) {
+      const coupon = parseAdminCoupon(raw);
+      byId("coupon-edit-code").value = code;
+      byId("coupon-code-input").value = code;
+      byId("coupon-code-input").readOnly = false;
+      byId("coupon-discount-type").value = coupon.discountType;
+      byId("coupon-discount-value").value = coupon.discountValue;
+      byId("coupon-expiry").value = couponDateForInput(coupon.expiry);
+      byId("coupon-minimum").value = coupon.minimum;
+      byId("coupon-maximum").value = coupon.maximum;
+      byId("coupon-email").value = coupon.email;
+      byId("coupon-form-heading").textContent = `Edit ${code}`;
+      byId("coupon-save").textContent = "Update coupon";
+      byId("coupon-cancel").hidden = false;
+      byId("coupon-form-status").textContent = couponDateForInput(coupon.expiry) ? "" : `This legacy expiry (${coupon.expiry}) is not a valid calendar date. Choose a valid date to save.`;
+      byId("coupon-code-input").focus();
+      byId("section-coupons").scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const coupon = parseAdminCoupon(raw);
+    if (button.dataset.couponPrint) {
+      window.CouponStickerPrint?.printLabels([{ code, discountText: coupon.discountText, expiry: coupon.expiry }]);
+      return;
+    }
+    if (!window.confirm(`Delete coupon ${code}? Customers will no longer be able to use it.`)) return;
+    button.disabled = true;
+    try {
+      await couponSettingsRef.update({ [code]: firebase.firestore.FieldValue.delete() });
+      delete adminCoupons[code];
+      renderAdminCoupons();
+      window.showAdminToast?.("Coupon deleted.", "success");
+    } catch (error) {
+      button.disabled = false;
+      reportError(error);
+      window.showAdminToast?.("Could not delete coupon. Please retry.", "error");
+    }
+  });
+  byId("coupon-queue-selected")?.addEventListener("click", () => {
+    const selected = [...(byId("coupon-admin-list")?.querySelectorAll("[data-coupon-select]:checked") || [])].map(input => {
+      const code = input.dataset.couponSelect;
+      const coupon = parseAdminCoupon(adminCoupons[code]);
+      return { code, discountText: coupon.discountText, expiry: coupon.expiry };
+    });
+    if (!selected.length) { window.showAdminToast?.("Select at least one coupon to add it to the sticker studio.", "error"); return; }
+    localStorage.setItem("couponStickerQueue", JSON.stringify(selected));
+    window.navigateTo?.("stickers");
+    window.showAdminToast?.(`${selected.length} coupon${selected.length === 1 ? "" : "s"} ready to print in Sticker Studio.`, "success");
+  });
+  byId("stickers-print-coupons-btn")?.addEventListener("click", () => {
+    let queued = [];
+    try { queued = JSON.parse(localStorage.getItem("couponStickerQueue") || "[]"); } catch { queued = []; }
+    if (!queued.length) { window.showAdminToast?.("Select coupons in Coupon Manager, then send them to Sticker Studio.", "error"); return; }
+    window.CouponStickerPrint?.printLabels(queued);
+  });
   function renderSalesOffers() {
     const list = byId("offers-list");
     if (!list) return;
@@ -9838,9 +10233,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   const _origNavigateTo = window.navigateTo;
   window.navigateTo = function(id, options) {
     const sectionId = _origNavigateTo(id, options);
-    const isAdmin = ALLOWED_ADMINS.includes(String(auth.currentUser?.email || "").trim().toLowerCase());
+    const isAdmin = isAuthorizedAdmin(auth.currentUser);
     if (isAdmin && sectionId === "products" && catalogDocuments.length === 0) loadCatalogProducts();
     if (isAdmin && sectionId === "offers") loadSalesOffers();
+    if (isAdmin && sectionId === "coupons") loadAdminCoupons();
     if (isAdmin && sectionId === "tickets") loadTickets();
     if (sectionId === "feedback") loadCustomerFeedback();
     if (isAdmin && sectionId === "wallets") loadWalletsSection();
@@ -9849,15 +10245,17 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     return sectionId;
   };
 
-  auth.onAuthStateChanged(user => {
-    const isAdmin = ALLOWED_ADMINS.includes(String(user?.email || "").trim().toLowerCase());
+  function syncAdminAuthState(user) {
+    const isAdmin = isAuthorizedAdmin(user);
     tools.hidden = !isAdmin;
-    login.hidden = !!user;
+    login.hidden = !!user || isCredentialAdminSession();
     if (isAdmin) {
-      identity.textContent = `Signed in as ${user.email}`;
+      const signedInLabel = user?.email || CREDENTIAL_ADMIN_USER;
+      identity.textContent = `Signed in as ${signedInLabel}`;
       status.textContent = "Loading dashboard…";
       loadFakeSaleSetting();
       if (document.querySelector("#section-offers.active")) loadSalesOffers();
+      if (document.querySelector("#section-coupons.active")) loadAdminCoupons();
       loadOrders(); loadCollection(); loadTickets(); loadCustomerFeedback();
       if (document.querySelector("#section-products.active")) loadCatalogProducts();
       if (document.querySelector("#section-wallets.active")) loadWalletsSection();
@@ -9867,10 +10265,12 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       identity.textContent = `Signed in as ${user.email}. This account is not authorized for the admin dashboard.`;
       status.textContent = "Access denied.";
     } else {
-      identity.textContent = "Sign in with the administrator Google account to continue.";
+      identity.textContent = "Sign in with the administrator Google account or credentials to continue.";
       status.textContent = "Not signed in.";
     }
-  });
+  }
+
+  auth.onAuthStateChanged(syncAdminAuthState);
 
   // ══════════════════════════════════════════════════════════════════
   //  SCAD PARAMETRIC CUSTOMIZATION BUILDER

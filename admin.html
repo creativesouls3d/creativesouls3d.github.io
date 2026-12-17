@@ -39,6 +39,14 @@
         Sign in with Google
       </button>
 
+      <div class="admin-signin-divider"><span>or sign in with credentials</span></div>
+
+      <form id="admin-credentials-form" class="admin-credentials-form" novalidate>
+        <input id="admin-username-input" type="text" autocomplete="username" placeholder="Username" aria-label="Admin username" required />
+        <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="Password" aria-label="Admin password" required />
+        <button id="admin-credentials-submit" type="submit">Sign in with Username</button>
+      </form>
+
       <p id="admin-status-signin" class="admin-status"></p>
 
       <div class="admin-signin-notice">
@@ -215,6 +223,10 @@
           <button class="admin-nav-item" data-section="offers" data-tip="Sales &amp; Offers">
             <span class="admin-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>
             <span class="admin-nav-label">Sales &amp; Offers</span>
+          </button>
+          <button class="admin-nav-item" data-section="coupons" data-tip="Coupon Manager">
+            <span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>
+            <span class="admin-nav-label">Coupon Manager</span>
           </button>
           <button class="admin-nav-item" data-section="calculator" data-tip="3D Print Rate Calculator">
             <span class="admin-nav-icon">
@@ -1168,6 +1180,29 @@
           <p id="offer-preview-footnote" class="offer-preview-footnote">This preview does not publish or save changes.</p>
         </dialog>
 
+        <section class="admin-section" id="section-coupons">
+          <div class="admin-page-hdr"><div class="admin-page-hdr-left"><p class="eyebrow">Customer Rewards</p><h1>Coupon Manager</h1><p class="sub">Create and manage checkout coupons, print branded barcode stickers, and keep every code compatible with your store.</p></div></div>
+          <article class="admin-panel coupon-manager-panel">
+            <div class="admin-panel-header"><div><h2 id="coupon-form-heading">Create a coupon</h2><p class="admin-helper">Saved in the existing checkout coupon list. Expiry dates use your store’s DD-MM-YYYY format.</p></div></div>
+            <form id="coupon-form" class="coupon-admin-form">
+              <input id="coupon-edit-code" type="hidden" />
+              <label>Coupon code<input id="coupon-code-input" required maxlength="24" pattern="[A-Za-z0-9-]{3,24}" placeholder="THANKYOU50" /></label>
+              <label>Discount type<select id="coupon-discount-type"><option value="rs">Fixed amount (₹)</option><option value="percent">Percentage (%)</option></select></label>
+              <label>Discount value<input id="coupon-discount-value" required type="number" min="1" max="100000" step="1" value="50" /></label>
+              <label>Expiry date<input id="coupon-expiry" required type="date" /></label>
+              <label>Minimum cart value (₹)<input id="coupon-minimum" type="number" min="0" step="1" placeholder="No minimum" /></label>
+              <label>Maximum discount (₹)<input id="coupon-maximum" type="number" min="0" step="1" placeholder="No limit" /></label>
+              <label class="coupon-field-wide">Restricted customer email<input id="coupon-email" type="email" maxlength="120" placeholder="Leave blank for any customer" /></label>
+              <div class="coupon-form-actions"><button class="btn-primary" type="submit" id="coupon-save">Save coupon</button><button class="btn-secondary" type="button" id="coupon-cancel" hidden>Cancel edit</button><span id="coupon-form-status" role="status" aria-live="polite"></span></div>
+            </form>
+          </article>
+          <article class="admin-panel">
+            <div class="admin-panel-header"><div><h2>Checkout coupons</h2><p class="admin-helper">Select coupons to send to the sticker studio, where you can print branded barcode labels.</p></div><button id="coupon-queue-selected" type="button" class="btn-secondary">Send selected to Sticker Studio</button></div>
+            <div class="coupon-toolbar"><input id="coupon-search" type="search" placeholder="Search code, email, or discount" aria-label="Search coupons" /><span id="coupon-count" class="offer-size-note"></span></div>
+            <div id="coupon-admin-list" class="coupon-admin-list" aria-live="polite">Loading coupons…</div>
+          </article>
+        </section>
+
         <section class="admin-section" id="section-products">
           <div class="admin-page-hdr">
             <div class="admin-page-hdr-left">
@@ -1766,7 +1801,7 @@
                     <span class="batch-step-badge">1</span>
                     <div>
                       <strong>Select Stickers &amp; Quantities</strong>
-                      <span>Pick from 16 brand &amp; packaging stickers or mix on one sheet</span>
+                      <span>Choose an inside-the-box insert, handling label, or brand sticker</span>
                     </div>
                   </div>
                   <span class="batch-pill-badge" id="stickers-total-count-pill">18 Stickers</span>
@@ -1774,10 +1809,12 @@
 
                 <div class="stickers-quick-bar">
                   <button type="button" id="stickers-fill-active-btn" class="batch-btn-compact accent">Fill Sheet (Selected)</button>
-                  <button type="button" id="stickers-variety-btn" class="batch-btn-compact">Add All 16 Variety Pack</button>
+                  <button type="button" id="stickers-variety-btn" class="batch-btn-compact">Add All Variety Pack</button>
                   <button type="button" id="stickers-clear-btn" class="batch-btn-compact danger">Clear All</button>
+                  <button type="button" id="stickers-print-coupons-btn" class="batch-btn-compact accent">Print Coupon Stickers</button>
                 </div>
 
+                <div id="stickers-category-filters" class="stickers-category-filters" aria-label="Filter sticker categories"></div>
                 <div id="stickers-template-grid" class="stickers-template-grid"></div>
               </article>
 
@@ -2766,31 +2803,31 @@
         <div class="product-gallery-header">
           <div class="product-gallery-title-group">
             <div class="product-gallery-title-row">
-              <h3>Product Images</h3>
-              <span id="product-image-count-badge" class="product-gallery-badge">0 images</span>
+              <h3>Product Images &amp; Videos</h3>
+              <span id="product-image-count-badge" class="product-gallery-badge">0 files</span>
             </div>
-            <p class="admin-helper">The first image is the <strong>Primary Cover Image</strong> shown on catalog cards and store listings. Reorder using arrow buttons or drag &amp; drop. Max 25 MB per image.</p>
+            <p class="admin-helper">The first image is the <strong>Primary Cover Image</strong> shown on catalog cards and store listings. Upload photos or videos, and reorder using arrow buttons or drag &amp; drop. Photos are limited to 25 MB per file; videos can be larger.</p>
           </div>
         </div>
 
         <!-- Upload Dropzone & Action Bar -->
         <div class="product-gallery-toolbar">
-          <div id="product-image-dropzone" class="product-dropzone" role="button" tabindex="0" aria-label="Drop images here or click to browse">
+          <div id="product-image-dropzone" class="product-dropzone" role="button" tabindex="0" aria-label="Drop images or videos here or click to browse">
             <svg class="product-dropzone-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
               <circle cx="8.5" cy="8.5" r="1.5"/>
               <polyline points="21 15 16 10 5 21"/>
             </svg>
             <div class="product-dropzone-text">
-              <strong>Drag &amp; drop images here</strong> or <span>browse from device</span>
+              <strong>Drag &amp; drop images or videos here</strong> or <span>browse from device</span>
             </div>
-            <input id="product-image-files" type="file" accept="image/*" multiple />
+            <input id="product-image-files" type="file" accept="image/*,video/*" multiple />
           </div>
 
           <div class="product-gallery-actions">
             <button type="button" id="btn-browse-product-images" class="btn-secondary product-gallery-btn">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              + Upload Images
+              + Upload Files
             </button>
             <button type="button" id="btn-toggle-url-input" class="btn-secondary product-gallery-btn">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -2803,8 +2840,8 @@
         <div id="product-url-input-bar" class="product-url-bar" hidden>
           <div class="product-url-input-group">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-            <input id="product-url-input" type="url" placeholder="Paste image URL (https://...)" aria-label="Image URL to add" />
-            <button type="button" id="btn-add-product-url" class="btn-primary">Add Image</button>
+            <input id="product-url-input" type="url" placeholder="Paste image or video URL (https://...)" aria-label="Image or video URL to add" />
+            <button type="button" id="btn-add-product-url" class="btn-primary">Add Media</button>
             <button type="button" id="btn-cancel-product-url" class="btn-secondary">Cancel</button>
           </div>
         </div>
@@ -2861,6 +2898,19 @@
         Save Draft
       </button>
       <button type="button" id="editor-save">Save Changes</button>
+    </div>
+  </dialog>
+
+  <dialog id="product-video-editor-dialog" class="admin-dialog" aria-labelledby="pve-title">
+    <div class="admin-dialog-head"><div><p class="eyebrow">VIDEO STUDIO</p><h2 id="pve-title">Edit Product Video</h2></div><button type="button" id="pve-close" aria-label="Close video editor">×</button></div>
+    <div class="admin-modal-body" style="display:grid;gap:14px">
+      <video id="pve-preview" controls playsinline style="width:100%;max-height:42vh;background:#111;border-radius:10px"></video>
+      <label>Trim start <span id="pve-start-label">0.0s</span><input id="pve-start" type="range" min="0" max="0" step="0.1" value="0" style="width:100%"></label>
+      <label>Trim end <span id="pve-end-label">0.0s</span><input id="pve-end" type="range" min="0" max="0" step="0.1" value="0" style="width:100%"></label>
+      <label>Crop <select id="pve-crop"><option value="none">Original frame</option><option value="1:1">Square (1:1)</option><option value="4:3">Landscape (4:3)</option><option value="16:9">Widescreen (16:9)</option><option value="9:16">Portrait (9:16)</option></select></label>
+      <label><input id="pve-remove-audio" type="checkbox"> Remove audio</label>
+      <p id="pve-note" class="admin-helper">Edited videos are processed in real time in your browser and saved as WebM. Keep this tab open until processing finishes.</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="pve-cancel" class="btn-secondary">Cancel</button><button type="button" id="pve-apply">Apply edits</button></div>
     </div>
   </dialog>
 
@@ -3604,6 +3654,7 @@
         wallets:   { title: 'Wallets & Refunds',  sub: 'Search client wallets, credit refunds, issue goodwill points & audit logs' },
         products:  { title: 'Products Catalog',  sub: 'Browse, manage & export your product catalog PDF' },
         offers:    { title: 'Sales & Offers', sub: 'Create, schedule & publish storefront promotions' },
+        coupons:   { title: 'Coupon Manager', sub: 'Manage checkout codes and print branded barcode labels' },
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
         batchprint:{ title: 'Batch Order Print & Packer', sub: 'Enter order IDs, select paper size, auto-pack sheets & print shipping labels or invoices' },
         stickers:  { title: 'Packaging Stickers', sub: 'Generate & download bulk brand packaging, handling & care stickers' },
@@ -3658,8 +3709,12 @@
 
       // Logout button
       const handleLogout = () => {
-        if (!window.firebase?.auth) return;
-        firebase.auth().signOut().then(() => {
+        try { sessionStorage.removeItem('csAdminCredentialSession'); } catch {}
+        if (!window.firebase?.auth) {
+          window.location.reload();
+          return;
+        }
+        firebase.auth().signOut().finally(() => {
           window.location.reload();
         });
       };
@@ -3683,6 +3738,7 @@
           { group: 'Sections', label: 'Needs Attention', hint: 'Overdue or missing details', run: () => navigateTo('attention') },
           { group: 'Sections', label: 'Batch Order Print', hint: 'Labels, invoices & packing slips', run: () => navigateTo('batchprint') },
           { group: 'Sections', label: 'Packaging Stickers', hint: 'Bulk fragile, care & brand stickers', run: () => navigateTo('stickers') },
+          { group: 'Sections', label: 'Coupon Manager', hint: 'Create checkout coupons and print barcode labels', run: () => navigateTo('coupons') },
           { group: 'Sections', label: 'Quotation Generator', hint: 'Generate client quotes & export PDF', run: () => navigateTo('quotations') },
           { group: 'Sections', label: 'Support Tickets', hint: 'Customer issues & Gmail replies', run: () => navigateTo('tickets') },
           { group: 'Sections', label: 'Customer Feedback', hint: 'Post-purchase ratings & reviews', run: () => navigateTo('feedback') },
@@ -3827,6 +3883,7 @@
 
   <script src="batch-order-print.js"></script>
   <script src="packaging-stickers.js"></script>
+  <script src="coupon-sticker-print.js"></script>
   <script src="quotation-generator.js"></script>
   <script src="rate-calculator.js"></script>
   <script src="rich-text.js"></script>
@@ -3840,23 +3897,39 @@
       const statusEl = document.getElementById('admin-status');
       const statusSignin = document.getElementById('admin-status-signin');
       const ALLOWED_ADMINS = ['luvs2006@gmail.com', 'hello.creative.souls3d@gmail.com'];
+      const CREDENTIAL_SESSION_KEY = 'csAdminCredentialSession';
+      const CREDENTIAL_ADMIN_USER = 'Luv.Singh-Admin';
+      let latestUser = null;
+      let statusObserverAttached = false;
+      let badgeObserverAttached = false;
 
-      firebase.auth().onAuthStateChanged(function (user) {
-        const isAdmin = ALLOWED_ADMINS.includes(String(user?.email || '').trim().toLowerCase());
+      function applyAuthBridgeState(user) {
+        latestUser = user || null;
+        const isGoogleAdmin = ALLOWED_ADMINS.includes(String(user?.email || '').trim().toLowerCase());
+        let isCredentialAdmin = false;
+        try {
+          isCredentialAdmin = sessionStorage.getItem(CREDENTIAL_SESSION_KEY) === CREDENTIAL_ADMIN_USER;
+        } catch {}
+        const isAdmin = isGoogleAdmin || isCredentialAdmin;
 
         if (isAdmin) {
           signinScreen.hidden = true;
           shell.hidden = false;
+          const displayIdentity = isGoogleAdmin ? user.email : CREDENTIAL_ADMIN_USER;
           const emailEl = document.getElementById('user-email-display');
           const avatarEl = document.getElementById('user-avatar-initials');
-          if (emailEl) emailEl.textContent = user.email;
-          if (avatarEl) avatarEl.textContent = (user.email || 'A').charAt(0).toUpperCase();
+          if (emailEl) emailEl.textContent = displayIdentity;
+          if (avatarEl) avatarEl.textContent = (displayIdentity || 'A').charAt(0).toUpperCase();
         } else {
           signinScreen.hidden = false;
           shell.hidden = true;
           // Mirror status text to sign-in screen
-          if (statusEl && statusSignin) {
-            const obs = new MutationObserver(() => { statusSignin.textContent = statusEl.textContent; });
+          if (statusEl && statusSignin && !statusObserverAttached) {
+            statusObserverAttached = true;
+            const obs = new MutationObserver(() => {
+              statusSignin.classList.remove('is-error');
+              statusSignin.textContent = statusEl.textContent;
+            });
             obs.observe(statusEl, { childList: true, characterData: true, subtree: true });
           }
         }
@@ -3873,10 +3946,16 @@
             bnavBadge.hidden = n < 1;
           }
         };
-        if (countEl) {
+        if (countEl && !badgeObserverAttached) {
+          badgeObserverAttached = true;
           syncBadge();
           new MutationObserver(syncBadge).observe(countEl, { childList: true, characterData: true, subtree: true });
         }
+      }
+
+      firebase.auth().onAuthStateChanged(applyAuthBridgeState);
+      window.addEventListener('cs-admin-auth-change', function () {
+        applyAuthBridgeState(latestUser || firebase.auth().currentUser);
       });
     })();
   </script>

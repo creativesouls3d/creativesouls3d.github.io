@@ -284,7 +284,7 @@ function setCartQuantity(product, quantity) {
     cart.push({
       id,
       productName: product.productName || "Untitled product",
-      imageUrl: String(product.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg",
+      imageUrl: getFirstProductImageUrl(product.imageUrl),
       basePrice: Number(product.price || 0),
       price: getEffectivePrice(product.price),
       salesOfferId: getLiveOffer("automatic")?.id || "",
@@ -601,6 +601,13 @@ document.body.addEventListener("click", (e) => {
   }
 });
 
+function getFirstProductImageUrl(imageUrl) {
+  return String(imageUrl || "")
+    .split(",")
+    .map(url => url.trim())
+    .find(url => url && !/\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(url)) || "logo_creativesouls.jpg";
+}
+
 function renderProduct(data) {
   const key = getProductKey(data);
   if (renderedProductKeys.has(key)) return;
@@ -613,7 +620,7 @@ function renderProduct(data) {
 
   const id = encodeURIComponent(String(data.productId || data.id || ""));
   const name = escapeHTML(data.productName || "Untitled product");
-  const firstImage = String(data.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg";
+  const firstImage = getFirstProductImageUrl(data.imageUrl);
   const image = escapeHTML(firstImage || "logo_creativesouls.jpg");
   const category = escapeHTML(data.category || "Custom Print");
 

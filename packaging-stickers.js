@@ -74,7 +74,7 @@
     },
     {
       id: 'thank-you',
-      category: 'Brand',
+      category: 'Inside the Box',
       name: 'Thank You For Your Order',
       badge: 'WITH LOVE',
       headline: 'THANK YOU!',
@@ -242,6 +242,28 @@
       iconType: 'star'
     }
   ];
+
+  // These designs are printed as small inserts or seals placed inside the parcel.
+  STICKER_TEMPLATES.push(
+    {
+      id: 'custom-insert', category: 'Inside the Box', name: 'Custom Message Sticker',
+      badge: 'MADE FOR YOU', headline: 'A LITTLE NOTE', subline: 'MADE ESPECIALLY FOR YOU',
+      detail: 'Add your own message in Customize Brand & Copy', accent: '#db2777',
+      bgTint: '#fdf2f8', border: '#db2777', iconType: 'heart'
+    },
+    {
+      id: 'care-card', category: 'Inside the Box', name: 'Care Instructions',
+      badge: 'A QUICK TIP', headline: 'MADE TO LAST', subline: 'HANDLE YOUR 3D PRINT WITH CARE',
+      detail: 'Keep away from high heat & clean gently with a soft cloth', accent: '#0891b2',
+      bgTint: '#ecfeff', border: '#0891b2', iconType: 'check-seal'
+    },
+    {
+      id: 'share-unboxing', category: 'Inside the Box', name: 'Share Your Unboxing',
+      badge: 'WE LOVE TO SEE IT', headline: 'ENJOY YOUR NEW TREASURE!', subline: 'SHARE YOUR UNBOXING WITH US',
+      detail: 'Tag Creative Souls 3D and show us where your new piece lives', accent: '#7c3aed',
+      bgTint: '#f5f3ff', border: '#7c3aed', iconType: 'star'
+    }
+  );
 
   // ── 3. HELPERS ───────────────────────────────────────────────────
   function escapeXml(str) {
@@ -738,6 +760,7 @@
       qrUrl: 'https://creativesouls3d.github.io/track-order.html',
       activeTemplateId: 'fragile',
       counts: { fragile: 18 },
+      categoryFilter: 'All',
       overrides: {}
     };
 
@@ -752,7 +775,10 @@
     }
 
     function renderTemplateCards() {
-      gridEl.innerHTML = STICKER_TEMPLATES.map(tpl => {
+      const visibleTemplates = state.categoryFilter === 'All'
+        ? STICKER_TEMPLATES
+        : STICKER_TEMPLATES.filter(tpl => tpl.category === state.categoryFilter);
+      gridEl.innerHTML = visibleTemplates.map(tpl => {
         const qty = state.counts[tpl.id] || 0;
         const isActive = state.activeTemplateId === tpl.id;
         const previewSvg = renderSingleStickerSVG(tpl, {
@@ -775,6 +801,13 @@
           </div>
         </div>`;
       }).join('');
+    }
+
+    function renderCategoryFilters() {
+      const filterEl = byId('stickers-category-filters');
+      if (!filterEl) return;
+      const categories = ['All', ...new Set(STICKER_TEMPLATES.map(tpl => tpl.category))];
+      filterEl.innerHTML = categories.map(category => `<button type="button" class="stickers-category-chip ${state.categoryFilter === category ? 'active' : ''}" data-category="${escapeXml(category)}" aria-pressed="${state.categoryFilter === category}">${escapeXml(category)}</button>`).join('');
     }
 
     function syncEditorFields() {
@@ -802,7 +835,7 @@
       if (result.sheets.length === 0) {
         stage.innerHTML = `<div class="stickers-empty-state">
           <h3>No Stickers Selected</h3>
-          <p>Increase a sticker's quantity or click <strong>Fill Sheet</strong> / <strong>Add All 10 Variety Pack</strong> to preview and download.</p>
+          <p>Increase a sticker's quantity or click <strong>Fill Sheet</strong> / <strong>Add All Variety Pack</strong> to preview and download.</p>
         </div>`;
         return;
       }
@@ -822,9 +855,18 @@
     }
 
     function refreshAll() {
+      renderCategoryFilters();
       renderTemplateCards();
       renderPreview();
     }
+
+    byId('stickers-category-filters')?.addEventListener('click', e => {
+      const chip = e.target.closest('[data-category]');
+      if (!chip) return;
+      state.categoryFilter = chip.dataset.category;
+      renderCategoryFilters();
+      renderTemplateCards();
+    });
 
     // Card clicks & quantity changes
     gridEl.addEventListener('click', (e) => {

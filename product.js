@@ -49,12 +49,20 @@ function getCachedProduct(id) {
   }
 }
 
+function getFirstProductImageUrl(imageUrl) {
+  return String(imageUrl || "")
+    .split(",")
+    .map(url => url.trim())
+    .find(url => url && !/\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(url)) || "logo_creativesouls.jpg";
+}
+
 function renderProduct(data) {
   if (!container) return;
+  const coverImageUrl = getFirstProductImageUrl(data.imageUrl);
 
   container.innerHTML = `
     <h1>${data.productName || "Untitled product"}</h1>
-    <img src="${String(data.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg"}" alt="${data.productName || "Product image"}" />
+    <img src="${coverImageUrl}" alt="${data.productName || "Product image"}" />
     <p><strong>Price:</strong> ${formatPrice(data.price)}</p>
     <p><strong>Category:</strong> ${data.category || "Uncategorized"}</p>
     <p><strong>Color:</strong> ${data.color || "N/A"}</p>
@@ -89,7 +97,7 @@ function renderProduct(data) {
     addToCart({
       id: data.productId || data.id || productId,
       productName: data.productName || "Untitled product",
-      imageUrl: String(data.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg",
+      imageUrl: coverImageUrl,
       price: Number(data.price || 0),
       quantity: qty
     });
@@ -104,7 +112,7 @@ function renderProduct(data) {
     addToCart({
       id: data.productId || data.id || productId,
       productName: data.productName || "Untitled product",
-      imageUrl: String(data.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg",
+      imageUrl: coverImageUrl,
       price: Number(data.price || 0),
       quantity: qty
     });

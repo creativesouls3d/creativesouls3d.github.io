@@ -788,8 +788,9 @@
       <!-- Photo Gallery View -->
       <div id="product-photo-container" class="product-image">
         <img id="product-image" src="" alt="Product image" />
-        <p class="product-image-hint">Click to view and zoom</p>
-        <div id="product-thumbnails" class="product-thumbnails" aria-label="Product images"></div>
+        <video id="product-video" controls playsinline preload="metadata" hidden></video>
+        <p id="product-image-hint" class="product-image-hint">Click to view and zoom</p>
+        <div id="product-thumbnails" class="product-thumbnails" aria-label="Product images and videos"></div>
       </div>
 
       <!-- 3D Interactive Viewport -->
@@ -1043,6 +1044,8 @@
     const addToCartBtn = document.getElementById("add-to-cart");
     const shareProductBtn = document.getElementById("share-product");
     const productImage = document.getElementById("product-image");
+    const productVideo = document.getElementById("product-video");
+    const productImageHint = document.getElementById("product-image-hint");
     const productThumbnails = document.getElementById("product-thumbnails");
     const imageDialog = document.getElementById("product-image-dialog");
     const largeImage = document.getElementById("product-image-large");
@@ -1050,13 +1053,37 @@
     let activeImageIndex = 0;
     let zoom = 1;
 
+    function isProductVideoUrl(url) {
+      return /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(String(url || "").trim());
+    }
+
+    function firstProductImageUrl(urls) {
+      return (urls || []).find(url => url && !isProductVideoUrl(url)) || "logo_creativesouls.jpg";
+    }
+
     function selectProductImage(index) {
       activeImageIndex = index;
       const src = productImages[index];
-      productImage.src = src;
-      largeImage.src = src;
-      productImage.alt = `${currentProduct?.productName || "Product"} image ${index + 1}`;
-      largeImage.alt = productImage.alt;
+      const isVideo = isProductVideoUrl(src);
+      if (isVideo && productVideo) {
+        productImage.hidden = true;
+        productVideo.hidden = false;
+        productVideo.src = src;
+        if (productImageHint) productImageHint.textContent = "Click play to watch video";
+      } else {
+        if (productVideo) {
+          productVideo.pause();
+          productVideo.removeAttribute("src");
+          productVideo.load();
+          productVideo.hidden = true;
+        }
+        productImage.hidden = false;
+        productImage.src = src;
+        largeImage.src = src;
+        productImage.alt = `${currentProduct?.productName || "Product"} image ${index + 1}`;
+        largeImage.alt = productImage.alt;
+        if (productImageHint) productImageHint.textContent = "Click to view and zoom";
+      }
       productThumbnails.querySelectorAll("button").forEach((button, i) => {
         button.classList.toggle("active", i === index);
         button.setAttribute("aria-pressed", String(i === index));
@@ -1081,7 +1108,7 @@
         ? window.productDescriptionToPlainText(rawDescription)
         : String(rawDescription);
       const description = (plainDescription || "Personalized 3D printed creation from Creative Souls 3D.").slice(0, 300);
-      const image = productImages[0] || "logo_creativesouls.jpg";
+      const image = firstProductImageUrl(productImages);
       const absoluteImage = new URL(image, window.location.href).href;
       const canonicalUrl = window.location.href;
       document.title = `${name} | Creative Souls 3D`;
@@ -2729,11 +2756,21 @@
             const button = document.createElement("button");
             button.type = "button";
             button.className = "product-thumbnail";
-            button.setAttribute("aria-label", `Show product image ${index + 1}`);
-            const thumbnail = document.createElement("img");
-            thumbnail.src = src;
-            thumbnail.alt = "";
-            button.appendChild(thumbnail);
+            const isVideo = isProductVideoUrl(src);
+            button.setAttribute("aria-label", `Show product ${isVideo ? "video" : "image"} ${index + 1}`);
+            if (isVideo) {
+              const thumbnail = document.createElement("video");
+              thumbnail.src = src;
+              thumbnail.muted = true;
+              thumbnail.playsInline = true;
+              thumbnail.preload = "metadata";
+              button.appendChild(thumbnail);
+            } else {
+              const thumbnail = document.createElement("img");
+              thumbnail.src = src;
+              thumbnail.alt = "";
+              button.appendChild(thumbnail);
+            }
             button.addEventListener("click", () => selectProductImage(index));
             productThumbnails.appendChild(button);
           });
@@ -2850,7 +2887,7 @@
         ? window.productDescriptionToPlainText(rawDescription) || "A custom handcrafted 3D printed piece by Creative Souls 3D."
         : String(rawDescription).replace(/\s+/g, " ").trim();
       const teaser = description.length > 150 ? `${description.slice(0, 147).trimEnd()}…` : description;
-      const imageUrl = productImages[0] || "";
+      const imageUrl = firstProductImageUrl(productImages);
       const shareUrl = new URL(window.location.href);
       if (selectedColour) shareUrl.searchParams.set("colour", selectedColour);
       if (selectedSize) shareUrl.searchParams.set("size", selectedSize);
@@ -2918,7 +2955,7 @@
         cart.push({
           id: productId,
           productName: currentProduct.productName || "Untitled product",
-          imageUrl: productImages[0] || String(currentProduct.imageUrl || "").split(",").map(url => url.trim()).find(Boolean) || "logo_creativesouls.jpg",
+          imageUrl: firstProductImageUrl(productImages) || String(currentProduct.imageUrl || "").split(",").map(url => url.trim()).find(u => u && !isProductVideoUrl(u)) || "logo_creativesouls.jpg",
           price,
           basePrice,
           salesOfferId: offer?.id || "",

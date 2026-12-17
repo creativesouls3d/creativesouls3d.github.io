@@ -325,6 +325,7 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               </div>
               <input id="order-id-input" type="text" placeholder="Enter Order ID (e.g. 253751 or #253751)" autocomplete="off" autofocus required />
+              <input id="order-phone-input" type="tel" inputmode="tel" autocomplete="tel" placeholder="Phone number used at checkout" aria-label="Phone number used at checkout" />
               <button type="submit" class="track-search-btn">
                 <span>Track Order</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -389,7 +390,7 @@
 
         const cleanId = orderId.replace(/^#/, "");
         window.history.replaceState(null, "", `track-order.html?id=${encodeURIComponent(cleanId)}`);
-        loadOrder(orderId);
+        loadOrder(orderId, document.getElementById("order-phone-input").value.trim());
       });
 
       // Show user's recent orders if authenticated
@@ -422,7 +423,7 @@
                     const date = ord.timestamp?.toDate ? ord.timestamp.toDate().toLocaleDateString("en-IN", { day:"numeric", month:"short" }) : "";
                     const itemCount = Array.isArray(ord.items) ? ord.items.length : 1;
                     return `
-                      <a href="track-order.html?id=${encodeURIComponent(clean)}" class="track-recent-item" onclick="event.preventDefault(); window.history.replaceState(null, '', 'track-order.html?id=${encodeURIComponent(clean)}'); loadOrder('#${clean}');">
+                      <a href="track-order.html?id=${encodeURIComponent(clean)}" class="track-recent-item" onclick="event.preventDefault(); window.history.replaceState(null, '', 'track-order.html?id=${encodeURIComponent(clean)}'); loadOrder('#${clean}', '', true);">
                         <div class="track-recent-info">
                           <span class="track-recent-id">#${escapeHTML(clean)}</span>
                           <span class="track-recent-meta">${escapeHTML(date)} &bull; ${itemCount} ${itemCount === 1 ? 'item' : 'items'} &bull; ${formatPrice(ord.total)}</span>
@@ -614,7 +615,7 @@
       }
     }
 
-    async function loadOrder(orderId = getOrderId()) {
+    async function loadOrder(orderId = getOrderId(), phone = document.getElementById("order-phone-input")?.value.trim() || "", allowSignedIn = false) {
       const container = document.getElementById("track-info");
 
       if (!orderId) {
@@ -631,18 +632,21 @@
       `;
 
       try {
-        let doc = await db.collection("orders").doc(orderId).get();
-        if (!doc.exists) {
-          const cleanId = orderId.replace(/^#/, "");
-          doc = await db.collection("orders").doc(cleanId).get();
-        }
-
-        if (!doc.exists) {
-          showTrackForm(`Order ${orderId} was not found. Please verify the 6-digit ID or check your confirmation email.`);
+        const user = allowSignedIn ? firebase.auth().currentUser : null;
+        if (!phone && !user) {
+          showTrackForm("Enter the phone number used at checkout, or sign in to view one of your orders.");
           return;
         }
-
-        const data = doc.data();
+        const headers = { "Content-Type": "application/json" };
+        if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+        const workerUrl = window.PRODUCT_MARKETING_WORKER_URL;
+        if (!workerUrl) throw new Error("Order tracking is temporarily unavailable.");
+        const response = await fetch(`${workerUrl}/get-tracking-order`, {
+          method: "POST", headers, body: JSON.stringify({ orderId, phone })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Order ID or phone number was not recognized.");
+        const data = payload.order;
         const isPickup = data.fulfillment_type === "pickup";
         const stages = isPickup ? PICKUP_STAGES : DELIVERY_STAGES;
         const orderItems = await hydrateOrderItemImages(Array.isArray(data.items) ? data.items : []);
@@ -892,11 +896,11 @@
                 <dl class="track-kv-list">
                   <div class="track-kv-row">
                     <dt>Contact Phone</dt>
-                    <dd>${escapeHTML(maskPhone(data.phone || ""))}</dd>
+                    <dd>${data.phone_suffix ? `••••••${escapeHTML(data.phone_suffix)}` : "-"}</dd>
                   </div>
                   <div class="track-kv-row">
                     <dt>${isPickup ? "Pickup Address" : "Delivery Address"}</dt>
-                    <dd>${escapeHTML(data.pickup_location || data.address || "-")}</dd>
+                    <dd>${escapeHTML(isPickup ? data.pickup_location || "-" : "Address on file")}</dd>
                   </div>
                   <div class="track-kv-row">
                     <dt>Fulfillment</dt>

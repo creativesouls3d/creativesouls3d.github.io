@@ -21,8 +21,10 @@ async function imageKitAuthParams(folder, orderDocId = "") {
 async function uploadFileToImageKit(file, folder = IMAGEKIT_FOLDER, orderDocId = "", onProgress = null) {
   if (!file) throw new Error("No file selected.");
   const isTicketFolder = String(folder || "") === IMAGEKIT_FOLDER || String(folder || "").startsWith(`${IMAGEKIT_FOLDER}/`);
-  if (!isTicketFolder && file.size > IMAGEKIT_MAX_FILE_BYTES) {
-    throw new Error(`${file.name} is larger than 25 MB. Please upload a smaller photo or video.`);
+  const isProductFolder = String(folder || "").toLowerCase() === "/product" || String(folder || "").toLowerCase().startsWith("/product/");
+  const isVideo = String(file.type || "").toLowerCase().startsWith("video/") || /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)$/i.test(String(file.name || ""));
+  if (!isTicketFolder && !(isProductFolder && isVideo) && file.size > IMAGEKIT_MAX_FILE_BYTES) {
+    throw new Error(`${file.name} is larger than 25 MB. Please upload a smaller image.`);
   }
 
   const { token, expire, signature } = await imageKitAuthParams(folder, orderDocId);
