@@ -3288,11 +3288,9 @@ dialog:not([open]) { display: none !important; }
 }
 @media (max-width: 420px) {
   .order-custom-item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #add-custom-order-item { grid-column: 1 / -1; width: 100%; }
-}
+  #add-custom-order-item,
   .order-custom-item-grid label:first-child,
-  .order-custom-item-grid #add-custom-order-item,
-  .order-custom-item-notes-field { grid-column: 1 / -1; }
+  .order-custom-item-notes-field { grid-column: 1 / -1; width: 100%; }
 }
 #product-variant-builder {
   display: grid;
@@ -7904,7 +7902,7 @@ dialog:not([open]) { display: none !important; }
     overflow: visible !important;
   }
 
-  .admin-shell, .admin-main, .admin-content, #section-batchprint {
+  .admin-shell, .admin-main, .admin-content, #section-batchprint.active {
     display: block !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -10397,9 +10395,8 @@ dialog::backdrop {
 @media print {
   @page { size:A4 portrait; margin:10mm; }
   html, body { width:auto!important; min-width:0!important; height:auto!important; margin:0!important; padding:0!important; background:#fff!important; overflow:visible!important; }
-  body * { visibility:hidden!important; }
-  #section-quotations.active,
-  #section-quotations.active * { visibility:visible!important; }
+  body:has(#section-quotations.active) > :not(.admin-shell),
+  body:has(#section-quotations.active) .admin-section:not(#section-quotations.active) { display:none!important; }
   #section-quotations.active { position:static!important; display:block!important; width:auto!important; max-width:none!important; min-height:0!important; margin:0!important; padding:0!important; overflow:visible!important; background:#fff!important; }
   #section-quotations.active > :not(.quote-workspace-grid),
   #section-quotations.active .quote-editor-col,
@@ -10595,5 +10592,186 @@ dialog::backdrop {
   }
   .quote-item-grid .span-2 {
     grid-column: auto;
+  }
+}
+
+/* ── Global Mobile Layout Polish (all admin sections) ───────────────── */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.admin-shell,
+.admin-main {
+  max-width: 100%;
+  overflow-x: clip;
+}
+.admin-table-wrap,
+.batch-preview-stage,
+.stickers-preview-stage,
+.quote-paper-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1024px) {
+  .admin-sidebar {
+    max-width: min(85vw, 280px);
+  }
+  .admin-sidebar-toggle {
+    display: none !important;
+  }
+  .admin-content {
+    padding: 16px 14px calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .pie-modal-body {
+    grid-template-columns: 1fr;
+    padding: 14px;
+    max-height: calc(100dvh - 130px);
+  }
+  .pie-canvas-viewport {
+    height: 260px;
+  }
+  .admin-page-hdr {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .admin-page-hdr-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .admin-toolbar-row {
+    align-items: stretch;
+  }
+  .admin-search-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .admin-toolbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .admin-panel-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .admin-order-item-grid,
+  .admin-order-item-row,
+  .order-item-editor-grid {
+    grid-template-columns: 1fr;
+  }
+  .calc-grid-2,
+  .calc-grid-3,
+  .batch-dual-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .admin-topbar-left {
+    gap: 8px;
+  }
+  .admin-topbar-breadcrumb h2 {
+    font-size: 0.95rem;
+  }
+  .admin-topbar-breadcrumb span {
+    display: none;
+  }
+  .admin-topbar-right {
+    gap: 6px;
+  }
+  .admin-status-pill {
+    width: auto;
+    max-width: 118px;
+    height: 30px;
+    padding: 0 9px;
+    font-size: 0.7rem;
+    gap: 5px;
+  }
+  .admin-topbar-btn {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 0.75rem;
+  }
+  .admin-status-options,
+  .admin-ignored-customer-list {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 28px);
+  }
+  .admin-content input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  .admin-content select,
+  .admin-content textarea,
+  dialog input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  dialog select,
+  dialog textarea {
+    font-size: 16px;
+  }
+  #offer-final-preview-dialog[open],
+  #batch-live-orders-modal[open],
+  #product-video-editor-dialog[open],
+  #product-image-editor-dialog[open],
+  #ticket-image-viewer[open],
+  #admin-photo-lightbox[open],
+  #email-preview-dialog[open],
+  #admin-command-palette[open] {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px) !important;
+    margin: auto;
+  }
+  #email-preview-frame {
+    height: 55dvh !important;
+  }
+  .admin-bottom-nav-item {
+    font-size: 0.58rem;
+    padding: 5px 2px;
+  }
+  .admin-bottom-nav-item svg {
+    width: 20px;
+    height: 20px;
+  }
+  .quote-paper {
+    padding: 14px;
+  }
+  .quote-hdr-actions,
+  .batch-hdr-actions,
+  .stickers-hdr-actions {
+    width: 100%;
+  }
+  .quote-hdr-actions > *,
+  .batch-hdr-actions > *,
+  .stickers-hdr-actions > * {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-status-pill {
+    padding: 0 8px;
+    max-width: 32px;
+  }
+  #admin-status {
+    display: none;
+  }
+  .admin-stats-grid,
+  .fb-metrics-grid {
+    gap: 8px;
+  }
+  .admin-stat-card {
+    padding: 12px 10px;
+    min-height: 96px;
+  }
+  .admin-stat-value {
+    font-size: 1.25rem;
   }
 }

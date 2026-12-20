@@ -62,13 +62,68 @@
       root.showAdminToast?.('Select coupons in Coupon Manager first.', 'error');
       return;
     }
-    const cards = valid.map(item => `<article class="label"><div class="brand"><span class="brand-mark">CS</span><span>CREATIVE SOULS <b>3D</b></span><small>MADE WITH CARE</small></div><div class="coupon-offer">${escapeHtml(item.discountText || '')}</div><div class="coupon-code">${escapeHtml(item.code)}</div>${barcodeSvg(item.code, 42)}<div class="coupon-terms"><span>Use at checkout</span><span>${item.expiry ? `Valid through ${escapeHtml(item.expiry)}` : 'Limited offer'}</span></div></article>`).join('');
+    const baseHref = (root.location && root.location.href) ? root.location.href : '';
+    const logoUrl = baseHref ? new URL('logo_creativesouls.jpg', baseHref).href : 'logo_creativesouls.jpg';
+    const cards = valid.map(item => {
+      const termsLeft = item.minimum ? `Min. order ₹${escapeHtml(item.minimum)}` : 'Redeem at checkout';
+      const termsRight = item.expiry ? `Valid till ${escapeHtml(item.expiry)}` : 'Limited offer';
+      return `<article class="label">
+        <div class="label-top">
+          <div class="brand">
+            <img class="brand-logo" src="${escapeHtml(logoUrl)}" alt="Creative Souls 3D" onerror="this.style.display='none'"/>
+            <div class="brand-text">
+              <span class="brand-name">CREATIVE SOULS <b>3D</b></span>
+              <span class="brand-tag">EXCLUSIVE VOUCHER</span>
+            </div>
+          </div>
+          <div class="coupon-offer">${escapeHtml(item.discountText || 'Special Offer')}</div>
+        </div>
+        <div class="perforation" aria-hidden="true"><span></span><i></i><span></span></div>
+        <div class="label-bottom">
+          <div class="code-box">
+            <span class="code-label">USE CODE</span>
+            <strong class="coupon-code">${escapeHtml(item.code)}</strong>
+          </div>
+          ${barcodeSvg(item.code, 40)}
+          <div class="coupon-terms">
+            <span>${termsLeft}</span>
+            <span>${termsRight}</span>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
     const win = root.open('', '_blank');
     if (!win) { root.showAdminToast?.('Allow pop-ups to print coupon stickers.', 'error'); return; }
     win.document.open();
-    win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coupon Stickers · Creative Souls 3D</title><style>
-      @page{size:A4;margin:8mm}*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#111827;font:12px/1.35 Arial,sans-serif}.toolbar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;background:#111827;color:#fff}.toolbar button{border:0;border-radius:7px;padding:9px 16px;background:#f59e0b;color:#111827;font-weight:800;cursor:pointer}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;padding:8mm}.label{min-height:46mm;border:1px dashed #94a3b8;border-radius:4mm;padding:3.5mm;background:linear-gradient(145deg,#fff 70%,#fffbeb);display:flex;flex-direction:column;align-items:center;justify-content:center;break-inside:avoid}.brand{width:100%;display:flex;align-items:center;gap:5px;color:#334155;font-size:8px;font-weight:800;letter-spacing:.45px}.brand-mark{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#f59e0b;color:#111827;font-size:9px}.brand b{color:#d97706}.brand small{margin-left:auto;color:#94a3b8;font-size:6px}.coupon-offer{margin-top:2mm;color:#b45309;font-size:12px;font-weight:900;text-transform:uppercase}.coupon-code{margin-top:1mm;font-size:17px;font-weight:900;letter-spacing:1px}.coupon-barcode{display:block;width:84%;height:11mm;margin-top:1mm}.coupon-terms{width:100%;display:flex;justify-content:space-between;gap:3px;margin-top:1mm;color:#64748b;font-size:7px}.coupon-terms span:last-child{text-align:right}@media print{body{background:#fff}.toolbar{display:none}.sheet{padding:0;gap:3mm}.label{border-color:#cbd5e1;background:#fff}}
-      </style></head><body><div class="toolbar"><strong>Creative Souls 3D · ${valid.length} coupon stickers</strong><button onclick="window.print()">Print / Save as PDF</button></div><main class="sheet">${cards}</main></body></html>`);
+    win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${baseHref ? `<base href="${escapeHtml(baseHref)}">` : ''}<title>Coupon Stickers · Creative Souls 3D</title><style>
+      @page{size:A4;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      body{margin:0;background:#f1f5f9;color:#0f172a;font:12px/1.35 'Segoe UI',Arial,sans-serif}
+      .toolbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#0f172a;color:#fff;box-shadow:0 2px 10px rgba(15,23,42,.2)}
+      .toolbar button{border:0;border-radius:8px;padding:9px 18px;background:#f59e0b;color:#0f172a;font-weight:800;cursor:pointer}
+      .sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4.5mm;padding:8mm}
+      .label{position:relative;border:1px solid #cbd5e1;border-radius:3.5mm;background:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;break-inside:avoid;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+      .label-top{padding:3mm 3.5mm 2.2mm;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);color:#fff;text-align:center}
+      .brand{display:flex;align-items:center;gap:6px;text-align:left}
+      .brand-logo{width:24px;height:24px;border-radius:6px;object-fit:cover;border:1px solid rgba(245,158,11,.7);background:#fff;flex-shrink:0}
+      .brand-text{display:flex;flex-direction:column;min-width:0}
+      .brand-name{font-size:8.5px;font-weight:800;letter-spacing:.5px;color:#f8fafc;line-height:1.15}
+      .brand-name b{color:#f59e0b}
+      .brand-tag{font-size:6px;font-weight:700;letter-spacing:.9px;color:#94a3b8;margin-top:1px}
+      .coupon-offer{margin-top:2.2mm;padding:1.2mm 2.5mm;border-radius:999px;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.45);color:#fbbf24;font-size:12px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;display:inline-block}
+      .perforation{position:relative;display:flex;align-items:center;height:8px;background:#fff;margin-top:-1px}
+      .perforation span{width:5px;height:8px;background:#f1f5f9;border:1px solid #cbd5e1}
+      .perforation span:first-child{border-left:0;border-radius:0 999px 999px 0}
+      .perforation span:last-child{border-right:0;border-radius:999px 0 0 999px}
+      .perforation i{flex:1;border-top:1.5px dashed #cbd5e1;height:0}
+      .label-bottom{padding:1.5mm 3.5mm 3mm;display:flex;flex-direction:column;align-items:center;gap:1.6mm;background:#fff}
+      .code-box{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:1.4mm 2.5mm;border:1px dashed #d97706;border-radius:2mm;background:#fffbeb}
+      .code-label{font-size:6.5px;font-weight:800;letter-spacing:.7px;color:#92400e}
+      .coupon-code{font-size:14.5px;font-weight:900;letter-spacing:1.1px;color:#0f172a;font-family:'Consolas','Courier New',monospace}
+      .coupon-barcode{display:block;width:88%;height:10mm}
+      .coupon-terms{width:100%;display:flex;justify-content:space-between;gap:4px;color:#64748b;font-size:6.8px;font-weight:600;border-top:1px solid #f1f5f9;padding-top:1.2mm}
+      .coupon-terms span:last-child{text-align:right}
+      @media print{body{background:#fff}.toolbar{display:none}.sheet{padding:0;gap:3.5mm}.label{box-shadow:none;border-color:#94a3b8}.perforation span{background:#fff;border-color:#94a3b8}}
+      </style></head><body><div class="toolbar"><strong>Creative Souls 3D · ${valid.length} coupon sticker${valid.length === 1 ? '' : 's'}</strong><button onclick="window.print()">Print / Save as PDF</button></div><main class="sheet">${cards}</main></body></html>`);
     win.document.close();
   }
 

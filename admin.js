@@ -5090,7 +5090,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
     const coupon = parseAdminCoupon(raw);
     if (button.dataset.couponPrint) {
-      window.CouponStickerPrint?.printLabels([{ code, discountText: coupon.discountText, expiry: coupon.expiry }]);
+      window.CouponStickerPrint?.printLabels([{ code, discountText: coupon.discountText, expiry: coupon.expiry, minimum: coupon.minimum, maximum: coupon.maximum }]);
       return;
     }
     if (!window.confirm(`Delete coupon ${code}? Customers will no longer be able to use it.`)) return;
@@ -5110,7 +5110,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const selected = [...(byId("coupon-admin-list")?.querySelectorAll("[data-coupon-select]:checked") || [])].map(input => {
       const code = input.dataset.couponSelect;
       const coupon = parseAdminCoupon(adminCoupons[code]);
-      return { code, discountText: coupon.discountText, expiry: coupon.expiry };
+      return { code, discountText: coupon.discountText, expiry: coupon.expiry, minimum: coupon.minimum, maximum: coupon.maximum };
     });
     if (!selected.length) { window.showAdminToast?.("Select at least one coupon to add it to the sticker studio.", "error"); return; }
     localStorage.setItem("couponStickerQueue", JSON.stringify(selected));
@@ -5822,8 +5822,12 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const idStr = rawId ? `#${rawId}` : "";
     const status = String(order.status || "Order Placed").trim();
     const canonical = canonicalOrderStatus(status, order.fulfillment_type);
+    const isOrderPlacedPaymentPending = canonical === "Order Placed" && String(order.payment_status || "").trim().toLowerCase() === "pending";
     switch (canonical) {
       case "Order Placed":
+        if (isOrderPlacedPaymentPending) {
+          return `Order Received (Payment Pending) ${idStr} — Creative Souls 3D`.replace(/\s+/g, " ").trim();
+        }
         return `Order Received ${idStr} — Creative Souls 3D`.replace(/\s+/g, " ").trim();
       case "Request Received":
         return `Service Request Received ${idStr} — Creative Souls 3D`.replace(/\s+/g, " ").trim();
@@ -5875,6 +5879,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const paymentMode = String(order.payment_ref || order.mop || "").trim();
     const isPickup = order.fulfillment_type === "pickup";
     const isPaid = paymentStatus.toLowerCase() === "paid";
+    const isOrderPlacedPaymentPending = canonicalSt === "Order Placed" && paymentStatus.toLowerCase() === "pending";
 
     // Status config with Creative Souls 3D brand styling (solid, high-contrast, dark-mode proof)
     const statusConfig = {
@@ -5899,8 +5904,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
     switch (canonicalSt) {
       case "Order Placed":
-        statusHeadline = "Your order has been received!";
-        statusDescription = "Thank you for choosing <strong>Creative Souls 3D</strong>. We have received your order details and our workshop is reviewing the specifications. We will keep you updated every step of the way.";
+        if (isOrderPlacedPaymentPending) {
+          statusHeadline = "Order received — payment pending";
+          statusDescription = "Your order has been received, but the payment is pending. Complete the payment to place your order. Contact our <a href=\"https://www.instagram.com/creative.souls3d/\" target=\"_blank\" style=\"color:#f59e0b; font-weight:700; text-decoration:underline;\">Instagram page (@creative.souls3d)</a> to confirm your payment.";
+        } else {
+          statusHeadline = "Your order has been received!";
+          statusDescription = "Thank you for choosing <strong>Creative Souls 3D</strong>. We have received your order details and our workshop is reviewing the specifications. We will keep you updated every step of the way.";
+        }
         break;
       case "Request Received":
         statusHeadline = "We've received your custom request!";
@@ -6035,10 +6045,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       </div>` : "";
 
     // Payment Pending Card
-    const paymentPendingCardHtml = canonicalSt === "Payment Pending" ? `
+    const paymentPendingCardHtml = (canonicalSt === "Payment Pending" || isOrderPlacedPaymentPending) ? `
       <div style="margin:20px 0; padding:16px 20px; background-color:#451a03; background-image:linear-gradient(#451a03,#451a03); border:1.5px solid #d97706; border-radius:12px;">
         <div style="font-size:11.5px; font-weight:800; text-transform:uppercase; color:#fbbf24; letter-spacing:0.05em; margin-bottom:4px;">💳 Payment Pending</div>
-        <p style="margin:0; color:#fef3c7; font-size:13.5px; line-height:1.6;">Your order total of <strong style="color:#ffffff;">${fmt(total)}</strong> is awaiting payment. Please complete the transaction so our workshop can begin crafting your custom items.</p>
+        <p style="margin:0; color:#fef3c7; font-size:13.5px; line-height:1.6;">${isOrderPlacedPaymentPending ? `Your order has been received, but the payment of <strong style="color:#ffffff;">${fmt(total)}</strong> is pending. Complete the payment to place your order, and contact our <a href="https://www.instagram.com/creative.souls3d/" target="_blank" style="color:#fbbf24; font-weight:700; text-decoration:underline;">Instagram page (@creative.souls3d)</a> to confirm your payment.` : `Your order total of <strong style="color:#ffffff;">${fmt(total)}</strong> is awaiting payment. Please complete the transaction so our workshop can begin crafting your custom items.`}</p>
         ${paymentMode ? `<div style="margin-top:8px; font-size:12px; color:#fde68a;">Payment Method: <strong style="color:#ffffff;">${esc(paymentMode)}</strong></div>` : ""}
       </div>` : "";
 
@@ -6218,15 +6228,27 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const paymentStatus = String(order.payment_status || "").trim();
     const paymentMode = String(order.payment_ref || order.mop || "").trim();
     const isPickup = order.fulfillment_type === "pickup";
+    const isOrderPlacedPaymentPending = canonicalSt === "Order Placed" && paymentStatus.toLowerCase() === "pending";
 
     let introLines = [];
     switch (canonicalSt) {
       case "Order Placed":
-        introLines = [
-          "Thank you for your order with Creative Souls 3D!",
-          "",
-          "We have successfully received your order and our workshop is reviewing the specifications. We will keep you updated every step of the way."
-        ];
+        if (isOrderPlacedPaymentPending) {
+          introLines = [
+            "Thank you for your order with Creative Souls 3D!",
+            "",
+            "Order received, but the payment is pending. Complete the payment to place your order.",
+            `Amount Due: ${fmt(total)}`,
+            paymentMode ? `Payment Method: ${paymentMode}` : "",
+            "Contact our Instagram page (@creative.souls3d — https://www.instagram.com/creative.souls3d/) to confirm your payment."
+          ].filter(Boolean);
+        } else {
+          introLines = [
+            "Thank you for your order with Creative Souls 3D!",
+            "",
+            "We have successfully received your order and our workshop is reviewing the specifications. We will keep you updated every step of the way."
+          ];
+        }
         break;
       case "Request Received":
         introLines = [
