@@ -234,6 +234,13 @@
             </span>
             <span class="admin-nav-label">Rate Calculator</span>
           </button>
+          <button class="admin-nav-item" data-section="unlimitedcolours" data-tip="Unlimited Colours (3MF Swap Planner)">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            </span>
+            <span class="admin-nav-label">Unlimited Colours</span>
+            <span class="nav-badge" style="background: rgba(139, 92, 246, 0.16); color: #7c3aed; font-weight: 700; font-size: 0.65rem;">3MF</span>
+          </button>
         </div>
 
         <div class="admin-nav-divider"></div>
@@ -739,6 +746,7 @@
                 </datalist>
                 <button id="apply-bulk-status" class="admin-status-action" type="button" disabled>Update status</button>
               </div>
+              <button id="export-daakly-orders" class="admin-daakly-action" type="button" hidden disabled title="Export selected orders as CSV (UTF-8) in Daakly format">Bulk Export (Daakly)</button>
               <button id="delete-selected-orders" type="button" disabled>Delete (0)</button>
             </div>
 
@@ -2614,6 +2622,192 @@
           </div>
         </section>
 
+        <!-- ══════════════════════════════════════════════════════════
+             UNLIMITED COLOURS (3MF >4 SLOT FILAMENT SWAP PLANNER)
+        ══════════════════════════════════════════════════════════ -->
+        <section id="section-unlimitedcolours" class="admin-section">
+          <div class="admin-section-header uc-page-hdr">
+            <div>
+              <h2>Unlimited Colours — 3MF Swap Planner</h2>
+              <p class="admin-section-sub">Print 5, 8, or 16+ colour <code>.3mf</code> models on a 4-slot MMU printer. Upload your 3MF to get exact pause layers, Z-heights, and slot-by-slot filament swaps.</p>
+            </div>
+            <div class="uc-hdr-actions">
+              <button type="button" id="uc-copy-plan-btn" class="batch-btn-compact">Copy Swap Plan</button>
+              <button type="button" id="uc-copy-gcode-btn" class="batch-btn-compact">Copy Pause List</button>
+              <button type="button" id="uc-print-sheet-btn" class="batch-btn-compact accent">Print Sheet</button>
+              <button type="button" id="uc-reset-btn" class="batch-btn-compact">Reset</button>
+            </div>
+          </div>
+
+          <!-- Upload & Planner Controls -->
+          <div class="uc-top-grid">
+            <div class="admin-panel uc-upload-panel">
+              <label id="uc-dropzone" class="uc-dropzone" for="uc-file-input">
+                <input type="file" id="uc-file-input" accept=".3mf" hidden />
+                <div class="uc-drop-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <strong class="uc-drop-title">Drop your .3mf file here or click to browse</strong>
+                <span class="uc-drop-sub">Supports Sliced <code>.gcode.3mf</code>, Bambu Studio, OrcaSlicer, Anycubic Slicer Next, PrusaSlicer &amp; standard 3MF mesh colours</span>
+                <span id="uc-upload-status" class="uc-upload-status" role="status" aria-live="polite"></span>
+              </label>
+              <div class="uc-demo-bar">
+                <span class="uc-demo-label">Quick Demo:</span>
+                <button type="button" id="uc-demo-badge-btn" class="uc-demo-btn">6-Colour Logo Badge</button>
+                <button type="button" id="uc-demo-dragon-btn" class="uc-demo-btn">8-Colour Dragon Figurine</button>
+              </div>
+            </div>
+
+            <div class="admin-panel uc-settings-panel">
+              <div class="uc-panel-head">
+                <strong>Planner Settings</strong>
+                <span class="uc-source-chip" id="uc-source-badge">Ready</span>
+              </div>
+              <div class="uc-settings-grid">
+                <label class="uc-field">
+                  <span>Printer Filament Slots</span>
+                  <select id="uc-slot-count">
+                    <option value="2">2 Slots</option>
+                    <option value="3">3 Slots</option>
+                    <option value="4" selected>4 Slots (Standard MMU / AMS)</option>
+                    <option value="5">5 Slots</option>
+                    <option value="6">6 Slots</option>
+                    <option value="8">8 Slots</option>
+                  </select>
+                </label>
+                <label class="uc-field">
+                  <span>Optimization Strategy</span>
+                  <select id="uc-strategy">
+                    <option value="min_pauses" selected>Fewest Pauses (Smart Pre-Swap)</option>
+                    <option value="min_swaps">Fewest Total Spool Swaps</option>
+                  </select>
+                </label>
+                <label class="uc-field">
+                  <span>Fallback Layer Height (mm)</span>
+                  <input type="number" id="uc-layer-height" min="0.04" max="0.6" step="0.04" value="0.2" />
+                </label>
+              </div>
+              <p class="uc-settings-hint">Tip: If your <code>.3mf</code> contains sliced G-code (exact toolpath), pauses match your printer layers 1:1. For raw project <code>.3mf</code> files, enter your slicer layer height above before uploading.</p>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="uc-empty-state" class="admin-panel uc-empty-state">
+            <div class="uc-empty-badge">Unlimited Colours</div>
+            <h3>No 3MF Loaded Yet</h3>
+            <p>Choose a multi-colour <code>.3mf</code> file above (or try one of the built-in demos) to automatically detect every filament, visualize layer ranges, and compute the minimal pause &amp; spool-swap schedule.</p>
+          </div>
+
+          <!-- Active Workspace -->
+          <div id="uc-workspace" class="uc-workspace" hidden>
+            <!-- File Header + Thumbnail + Stats -->
+            <div class="uc-summary-strip">
+              <div class="uc-file-card admin-panel">
+                <div id="uc-thumb-wrap" class="uc-thumb-wrap" hidden>
+                  <img id="uc-thumb-img" src="" alt="3MF plate preview" />
+                </div>
+                <div class="uc-file-meta">
+                  <span class="uc-meta-label">ACTIVE MODEL</span>
+                  <strong id="uc-file-name-badge">—</strong>
+                  <span class="uc-meta-sub">Edit filament names, merge similar colours, or pin spools below.</span>
+                </div>
+              </div>
+              <div class="uc-kpi-grid">
+                <div class="uc-kpi-card">
+                  <span class="uc-kpi-label">Active Colours</span>
+                  <strong id="uc-stat-colours">0</strong>
+                </div>
+                <div class="uc-kpi-card">
+                  <span class="uc-kpi-label">Layers (Height)</span>
+                  <strong id="uc-stat-layers">0</strong>
+                </div>
+                <div class="uc-kpi-card is-accent">
+                  <span class="uc-kpi-label">Total Pauses</span>
+                  <strong id="uc-stat-pauses">0</strong>
+                </div>
+                <div class="uc-kpi-card">
+                  <span class="uc-kpi-label">Total Spool Swaps</span>
+                  <strong id="uc-stat-swaps">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Over-limit single-layer warning -->
+            <div id="uc-overlimit-warning" class="uc-warning-banner" hidden role="alert"></div>
+
+            <!-- Step 1: Initial Slot Loadout -->
+            <div class="admin-panel uc-card">
+              <div class="uc-card-head">
+                <div>
+                  <strong>1. Initial Spool Loadout (Before Starting Print)</strong>
+                  <span>Load these filaments into your printer before pressing Print</span>
+                </div>
+              </div>
+              <div id="uc-initial-slots" class="uc-initial-slots-grid"></div>
+            </div>
+
+            <!-- Step 2: Pause & Swap Schedule -->
+            <div class="admin-panel uc-card">
+              <div class="uc-card-head">
+                <div>
+                  <strong>2. Pause &amp; Swap Schedule</strong>
+                  <span>Check off each pause as you swap spools during the print</span>
+                </div>
+              </div>
+              <div id="uc-pauses-list" class="uc-pauses-list"></div>
+            </div>
+
+            <!-- Step 3: Layer-by-Layer Colour Timeline -->
+            <div class="admin-panel uc-card">
+              <div class="uc-card-head">
+                <div>
+                  <strong>3. Layer-by-Layer Colour Timeline</strong>
+                  <span>Dashed red lines mark exact pause layers where filaments are swapped</span>
+                </div>
+              </div>
+              <div class="uc-canvas-wrap">
+                <canvas id="uc-timeline-canvas"></canvas>
+              </div>
+            </div>
+
+            <!-- Step 4: Detected Colours & Merge Table -->
+            <div class="admin-panel uc-card">
+              <div class="uc-card-head">
+                <div>
+                  <strong>4. Detected Filaments &amp; Colour Merging</strong>
+                  <span>Rename filaments to match your spools, merge close shades to cut pauses, or exclude unused colours</span>
+                </div>
+              </div>
+              <div class="uc-table-wrap">
+                <table class="uc-table">
+                  <thead>
+                    <tr>
+                      <th>Filament / Hex</th>
+                      <th>Layer Range (Z)</th>
+                      <th>Layers Used</th>
+                      <th>Merge / Ignore</th>
+                    </tr>
+                  </thead>
+                  <tbody id="uc-colours-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Step 5: Slicer Slot Mapping Reference -->
+            <div class="admin-panel uc-card">
+              <div class="uc-card-head">
+                <div>
+                  <strong>5. Slicer Filament → Physical Slot Reference</strong>
+                  <span>Quick cheat-sheet showing which physical slot(s) each colour uses during the print</span>
+                </div>
+              </div>
+              <div id="uc-slicer-mapping" class="uc-mapping-grid"></div>
+            </div>
+          </div>
+
+          <div id="uc-toast" class="uc-toast" role="status" aria-live="polite"></div>
+        </section>
+
       </main>
     </div>
   </div>
@@ -3512,6 +3706,26 @@
     </div>
   </dialog>
 
+  <!-- Daakly Bulk Export Preview Dialog -->
+  <dialog id="daakly-preview-dialog" class="admin-dialog daakly-preview-dialog" aria-labelledby="daakly-preview-title">
+    <div class="daakly-preview-header">
+      <div>
+        <h2 id="daakly-preview-title">Daakly Export Preview</h2>
+        <p id="daakly-preview-subtitle" class="daakly-preview-subtitle">Review recipient addresses and parcel details before downloading CSV (UTF-8).</p>
+      </div>
+      <button type="button" id="daakly-preview-close" class="daakly-preview-close" aria-label="Close preview">×</button>
+    </div>
+    <div id="daakly-preview-banner" class="daakly-preview-banner" hidden></div>
+    <div id="daakly-preview-list" class="daakly-preview-list"></div>
+    <div class="daakly-preview-footer">
+      <div id="daakly-preview-summary" class="daakly-preview-summary"></div>
+      <div class="daakly-preview-actions">
+        <button type="button" id="daakly-preview-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="daakly-preview-download" class="admin-daakly-action daakly-download-btn">Download CSV (UTF-8)</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Quick Jump / Command Palette -->
   <dialog id="admin-command-palette" class="admin-cmd-dialog" aria-label="Quick jump and search">
     <div class="admin-cmd-head">
@@ -3660,6 +3874,7 @@
         stickers:  { title: 'Packaging Stickers', sub: 'Generate & download bulk brand packaging, handling & care stickers' },
         quotations:{ title: 'Quotation Generator', sub: 'Create itemized customer quotations with ID, product specs & export as PDF' },
         calculator:{ title: '3D Print Rate Calculator', sub: 'Calculate filament, depreciation, maintenance, electricity & profit quotes' },
+        unlimitedcolours:{ title: 'Unlimited Colours', sub: 'Plan >4 colour 3MF prints with optimal filament loadouts & pause-swap schedules' },
       };
 
       const sectionFromURL = () => {
@@ -3740,6 +3955,7 @@
           { group: 'Sections', label: 'Packaging Stickers', hint: 'Bulk fragile, care & brand stickers', run: () => navigateTo('stickers') },
           { group: 'Sections', label: 'Coupon Manager', hint: 'Create checkout coupons and print barcode labels', run: () => navigateTo('coupons') },
           { group: 'Sections', label: 'Quotation Generator', hint: 'Generate client quotes & export PDF', run: () => navigateTo('quotations') },
+          { group: 'Sections', label: 'Unlimited Colours', hint: '3MF >4 colour pause & filament swap planner', run: () => navigateTo('unlimitedcolours') },
           { group: 'Sections', label: 'Support Tickets', hint: 'Customer issues & Gmail replies', run: () => navigateTo('tickets') },
           { group: 'Sections', label: 'Customer Feedback', hint: 'Post-purchase ratings & reviews', run: () => navigateTo('feedback') },
           { group: 'Sections', label: 'Wallets & Refunds', hint: 'Balances, refunds & reward points', run: () => navigateTo('wallets') },
@@ -3882,10 +4098,12 @@
   </script>
 
   <script src="batch-order-print.js"></script>
+  <script src="daakly-export.js"></script>
   <script src="packaging-stickers.js"></script>
   <script src="coupon-sticker-print.js"></script>
   <script src="quotation-generator.js"></script>
   <script src="rate-calculator.js"></script>
+  <script src="unlimited-colours.js"></script>
   <script src="rich-text.js"></script>
   <script src="admin.js"></script>
 

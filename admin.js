@@ -3680,6 +3680,12 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const deleteButton = byId("delete-selected-orders");
     deleteButton.textContent = `Delete selected (${count})`;
     deleteButton.disabled = count === 0;
+    const daaklyButton = byId("export-daakly-orders");
+    if (daaklyButton) {
+      daaklyButton.textContent = count ? `Bulk Export (Daakly) (${count})` : "Bulk Export (Daakly)";
+      daaklyButton.disabled = count === 0;
+      daaklyButton.hidden = count === 0;
+    }
     byId("clear-order-selection").disabled = count === 0;
     byId("apply-bulk-status").disabled = count === 0 || !byId("bulk-order-status").value;
     const selectAll = byId("select-all-visible-orders");
@@ -3710,6 +3716,297 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       updateStatusFilterLabel(); refreshVisibleOrders();
     });
     container.append(clear);
+  }
+  let pendingDaaklyExport = null;
+
+  function daaklyRowWarnings(row) {
+    const missing = [];
+    if (!String(row.receiver_name || "").trim()) missing.push("Name");
+    if (!String(row.receiver_phone || "").trim()) missing.push("Phone");
+    if (!String(row.receiver_line1 || "").trim()) missing.push("Address line 1");
+    if (!String(row.receiver_city || "").trim()) missing.push("City");
+    if (!String(row.receiver_state || "").trim()) missing.push("State");
+    if (!/^[1-9]\d{5}$/.test(String(row.receiver_pincode || "").trim())) missing.push("Pincode");
+    return missing;
+  }
+
+  function renderDaaklyPreviewCards() {
+    const list = byId("daakly-preview-list");
+    const summaryEl = byId("daakly-preview-summary");
+    if (!list || !pendingDaaklyExport) return;
+    list.replaceChildren();
+
+    const { rows } = pendingDaaklyExport;
+    let warnCount = 0;
+
+    rows.forEach((row, index) => {
+      const missing = daaklyRowWarnings(row);
+      if (missing.length) warnCount += 1;
+
+      const card = document.createElement("div");
+      card.className = `daakly-card${missing.length ? " has-warning" : ""}`;
+
+      const top = document.createElement("div");
+      top.className = "daakly-card-top";
+
+      const titleWrap = document.createElement("div");
+      titleWrap.className = "daakly-card-title";
+
+      const refSpan = document.createElement("span");
+      refSpan.className = "daakly-order-ref";
+      refSpan.textContent = `Order #${row.client_reference || index + 1}`;
+      titleWrap.append(refSpan);
+
+      const servicePill = document.createElement("span");
+      servicePill.className = "daakly-pill daakly-pill-service";
+      servicePill.textContent = row.service || "business_parcel";
+      titleWrap.append(servicePill);
+
+      const payPill = document.createElement("span");
+      const codAmount = Number(row.cod_value_rupees || 0);
+      payPill.className = `daakly-pill ${codAmount > 0 ? "daakly-pill-cod" : "daakly-pill-prepaid"}`;
+      payPill.textContent = codAmount > 0 ? `COD ₹${codAmount}` : "Prepaid";
+      titleWrap.append(payPill);
+
+      if (missing.length) {
+        const warnPill = document.createElement("span");
+        warnPill.className = "daakly-pill daakly-pill-warn";
+        warnPill.textContent = `Missing: ${missing.join(", ")}`;
+        titleWrap.append(warnPill);
+      }
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "daakly-edit-toggle";
+      editBtn.textContent = "Edit";
+      top.append(titleWrap, editBtn);
+
+      const grid = document.createElement("div");
+      grid.className = "daakly-card-grid";
+
+      const recipientCol = document.createElement("div");
+      const recLabel = document.createElement("div");
+      recLabel.className = "daakly-section-label";
+      recLabel.textContent = "Deliver To";
+      const recName = document.createElement("div");
+      recName.className = "daakly-recipient-name";
+      recName.textContent = row.receiver_name || "Name missing";
+      const addrLines = document.createElement("div");
+      addrLines.className = "daakly-address-lines";
+      const parts = [row.receiver_line1, row.receiver_line2].filter(Boolean);
+      const cityStatePin = [row.receiver_city, row.receiver_state].filter(Boolean).join(", ") + (row.receiver_pincode ? ` - ${row.receiver_pincode}` : "");
+      if (cityStatePin.trim()) parts.push(cityStatePin.trim());
+      addrLines.textContent = parts.length ? parts.join("\n") : "Address not provided";
+      addrLines.style.whiteSpace = "pre-line";
+      const contactLine = document.createElement("div");
+      contactLine.className = "daakly-contact-line";
+      contactLine.textContent = [row.receiver_phone ? `📞 ${row.receiver_phone}` : "No phone", row.receiver_email || ""].filter(Boolean).join(" · ");
+      recipientCol.append(recLabel, recName, addrLines, contactLine);
+
+      const parcelCol = document.createElement("div");
+      const parcelLabel = document.createElement("div");
+      parcelLabel.className = "daakly-section-label";
+      parcelLabel.textContent = "Parcel & Value";
+      const metaRow = document.createElement("div");
+      metaRow.className = "daakly-meta-row";
+      metaRow.textContent = `${row.weight_g} g · ${row.length_cm} × ${row.breadth_cm} × ${row.height_cm} cm · Declared ₹${row.declared_value_rupees}`;
+      const contentsEl = document.createElement("div");
+      contentsEl.className = "daakly-contents";
+      contentsEl.textContent = row.contents ? `Contents: ${row.contents}` : "Contents: (blank)";
+      parcelCol.append(parcelLabel, metaRow, contentsEl);
+
+      grid.append(recipientCol, parcelCol);
+
+      const flagsRow = document.createElement("div");
+      flagsRow.className = "daakly-flags-row";
+      ["ACK: no", "OTP: no", "Registered: no", "Priority: no", "Delivery/RTS instructions: blank"].forEach(text => {
+        const tag = document.createElement("span");
+        tag.className = "daakly-flag";
+        tag.textContent = text;
+        flagsRow.append(tag);
+      });
+
+      const editForm = document.createElement("div");
+      editForm.className = "daakly-edit-form";
+      editForm.hidden = true;
+
+      const fields = [
+        ["receiver_name", "Receiver Name", "text", false],
+        ["receiver_phone", "Phone", "text", false],
+        ["receiver_line1", "Address Line 1", "text", true],
+        ["receiver_line2", "Address Line 2", "text", true],
+        ["receiver_city", "City", "text", false],
+        ["receiver_state", "State", "text", false],
+        ["receiver_pincode", "Pincode", "text", false],
+        ["weight_g", "Weight (g)", "number", false],
+        ["length_cm", "Length (cm)", "number", false],
+        ["breadth_cm", "Breadth (cm)", "number", false],
+        ["height_cm", "Height (cm)", "number", false],
+        ["contents", "Contents", "text", false]
+      ];
+
+      fields.forEach(([key, labelText, inputType, fullWidth]) => {
+        const wrap = document.createElement("div");
+        wrap.className = `daakly-edit-field${fullWidth ? " full" : ""}`;
+        const label = document.createElement("label");
+        label.textContent = labelText;
+        const input = document.createElement("input");
+        input.type = inputType;
+        input.value = row[key] ?? "";
+        input.addEventListener("input", () => {
+          row[key] = inputType === "number" ? (input.value === "" ? "" : Number(input.value)) : input.value;
+          const updatedMissing = daaklyRowWarnings(row);
+          card.classList.toggle("has-warning", updatedMissing.length > 0);
+          recName.textContent = row.receiver_name || "Name missing";
+          const nextParts = [row.receiver_line1, row.receiver_line2].filter(Boolean);
+          const nextCsp = [row.receiver_city, row.receiver_state].filter(Boolean).join(", ") + (row.receiver_pincode ? ` - ${row.receiver_pincode}` : "");
+          if (nextCsp.trim()) nextParts.push(nextCsp.trim());
+          addrLines.textContent = nextParts.length ? nextParts.join("\n") : "Address not provided";
+          contactLine.textContent = [row.receiver_phone ? `📞 ${row.receiver_phone}` : "No phone", row.receiver_email || ""].filter(Boolean).join(" · ");
+          metaRow.textContent = `${row.weight_g} g · ${row.length_cm} × ${row.breadth_cm} × ${row.height_cm} cm · Declared ₹${row.declared_value_rupees}`;
+          contentsEl.textContent = row.contents ? `Contents: ${row.contents}` : "Contents: (blank)";
+        });
+        wrap.append(label, input);
+        editForm.append(wrap);
+      });
+
+      editBtn.addEventListener("click", () => {
+        const opening = editForm.hidden;
+        editForm.hidden = !opening;
+        editBtn.textContent = opening ? "Done" : "Edit";
+      });
+
+      card.append(top, grid, flagsRow, editForm);
+      list.append(card);
+    });
+
+    if (summaryEl) {
+      summaryEl.textContent = warnCount
+        ? `${rows.length} order${rows.length === 1 ? "" : "s"} ready · ${warnCount} need${warnCount === 1 ? "s" : ""} review`
+        : `${rows.length} order${rows.length === 1 ? "" : "s"} ready to export as CSV (UTF-8)`;
+    }
+  }
+
+  function openDaaklyPreviewModal({ orderDocs, rows, aiFormatted, aiWarning }) {
+    const dialog = byId("daakly-preview-dialog");
+    if (!dialog) {
+      window.DaaklyExport.exportOrdersToDaaklyCsv(orderDocs, undefined, rows);
+      return;
+    }
+    pendingDaaklyExport = { orderDocs, rows };
+
+    const banner = byId("daakly-preview-banner");
+    if (banner) {
+      if (aiFormatted && !aiWarning) {
+        banner.hidden = false;
+        banner.className = "daakly-preview-banner is-success";
+        banner.textContent = "Addresses were formatted by Gemini AI using each order's pincode and details. Review below or click Edit to tweak any card.";
+      } else if (aiWarning) {
+        banner.hidden = false;
+        banner.className = "daakly-preview-banner is-warning";
+        banner.textContent = `Using built-in address parser (${aiWarning}). You can click Edit on any card before downloading.`;
+      } else {
+        banner.hidden = true;
+      }
+    }
+
+    const downloadBtn = byId("daakly-preview-download");
+    if (downloadBtn) {
+      downloadBtn.textContent = `Download CSV (${rows.length})`;
+    }
+
+    renderDaaklyPreviewCards();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function initDaaklyPreviewDialog() {
+    const dialog = byId("daakly-preview-dialog");
+    if (!dialog || dialog.dataset.bound === "true") return;
+    dialog.dataset.bound = "true";
+
+    const closeModal = () => {
+      if (dialog.open) dialog.close();
+      pendingDaaklyExport = null;
+    };
+
+    byId("daakly-preview-close")?.addEventListener("click", closeModal);
+    byId("daakly-preview-cancel")?.addEventListener("click", closeModal);
+    byId("daakly-preview-download")?.addEventListener("click", () => {
+      if (!pendingDaaklyExport) return;
+      const { orderDocs, rows } = pendingDaaklyExport;
+      const result = window.DaaklyExport.exportOrdersToDaaklyCsv(orderDocs, undefined, rows);
+      closeModal();
+      status.textContent = `Exported ${result.count} selected order${result.count === 1 ? "" : "s"} in Daakly CSV (UTF-8) format (${result.filename}).`;
+      window.showAdminToast?.(status.textContent, "success");
+    });
+
+    dialog.addEventListener("click", event => {
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+        closeModal();
+      }
+    });
+  }
+
+  async function exportSelectedOrdersDaakly() {
+    const selectedDocs = visibleOrders().filter(doc => selectedOrderIds.has(doc.id));
+    if (!selectedDocs.length) {
+      status.textContent = "Select at least one order to export for Daakly.";
+      window.showAdminToast?.(status.textContent, "warning");
+      return;
+    }
+    if (!window.DaaklyExport || typeof window.DaaklyExport.exportOrdersToDaaklyCsv !== "function") {
+      status.textContent = "Daakly export module failed to load. Please refresh the page.";
+      window.showAdminToast?.(status.textContent, "danger");
+      return;
+    }
+    initDaaklyPreviewDialog();
+
+    const button = byId("export-daakly-orders");
+    const originalLabel = button ? button.textContent : "";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Preparing preview…";
+    }
+    status.textContent = `Formatting ${selectedDocs.length} address${selectedDocs.length === 1 ? "" : "es"} with Gemini for Daakly preview…`;
+    try {
+      let idToken = "";
+      try {
+        const user = firebase?.auth?.().currentUser;
+        if (user && typeof user.getIdToken === "function") {
+          idToken = await user.getIdToken();
+        }
+      } catch {}
+
+      let rows = window.DaaklyExport.buildDaaklyRows(selectedDocs);
+      let aiFormatted = false;
+      let aiWarning = "";
+
+      if (typeof window.DaaklyExport.formatAddressesWithGemini === "function") {
+        try {
+          const { formattedMap, error } = await window.DaaklyExport.formatAddressesWithGemini(selectedDocs, {
+            workerUrl: window.PRODUCT_MARKETING_WORKER_URL,
+            idToken
+          });
+          if (formattedMap && formattedMap.size > 0) {
+            rows = window.DaaklyExport.applyFormattedAddresses(rows, selectedDocs, formattedMap);
+            aiFormatted = true;
+          }
+          if (error) aiWarning = error;
+        } catch (error) {
+          aiWarning = error?.message || "Could not reach Gemini address formatter.";
+        }
+      }
+
+      openDaaklyPreviewModal({ orderDocs: selectedDocs, rows, aiFormatted, aiWarning });
+      status.textContent = `Showing Daakly export preview for ${rows.length} selected order${rows.length === 1 ? "" : "s"}.`;
+    } finally {
+      if (button) {
+        const count = selectedOrderIds.size;
+        button.textContent = originalLabel || (count ? `Bulk Export (Daakly) (${count})` : "Bulk Export (Daakly)");
+        button.disabled = count === 0;
+      }
+    }
   }
   function exportVisibleOrders() {
     const docs = visibleOrders();
@@ -4146,6 +4443,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const pageDocs = visibleOrders().slice((currentOrdersPage - 1) * ordersPageSize, currentOrdersPage * ordersPageSize);
     updateBulkSelectionControls(pageDocs);
   });
+  byId("export-daakly-orders")?.addEventListener("click", exportSelectedOrdersDaakly);
   byId("delete-selected-orders").addEventListener("click", deleteSelectedOrders);
   byId("clear-chart-filter").addEventListener("click", () => {
     chartSelection = null;
@@ -10264,6 +10562,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (isAdmin && sectionId === "wallets") loadWalletsSection();
     if (isAdmin && sectionId === "calculator") window.RateCalculator?.init?.();
     if (isAdmin && sectionId === "batchprint") window.BatchOrderPrint?.init?.();
+    if (isAdmin && sectionId === "unlimitedcolours") window.UnlimitedColours?.init?.();
     return sectionId;
   };
 
@@ -10283,6 +10582,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (document.querySelector("#section-wallets.active")) loadWalletsSection();
       if (document.querySelector("#section-calculator.active")) window.RateCalculator?.init?.();
       if (document.querySelector("#section-batchprint.active")) window.BatchOrderPrint?.init?.();
+      if (document.querySelector("#section-unlimitedcolours.active")) window.UnlimitedColours?.init?.();
     } else if (user) {
       identity.textContent = `Signed in as ${user.email}. This account is not authorized for the admin dashboard.`;
       status.textContent = "Access denied.";
