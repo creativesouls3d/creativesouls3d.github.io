@@ -3006,6 +3006,254 @@ header:not(.site-header) {
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
 }
 
+/* ── Live Courier & Daakly India Post Tracking ── */
+.track-courier-panel {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 20px 22px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+  display: grid;
+  gap: 16px;
+}
+.track-courier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.track-courier-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.track-courier-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.track-courier-title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text-dark, #0f172a);
+}
+.track-consignment-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  color: var(--text-muted, #475569);
+  margin-top: 2px;
+}
+.track-consignment-row strong {
+  color: var(--text-dark, #0f172a);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.3px;
+}
+.track-courier-sub {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted, #64748b);
+}
+.track-courier-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.track-daakly-body {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: grid;
+  gap: 14px;
+}
+.track-daakly-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: var(--text-muted, #475569);
+}
+.track-daakly-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.track-daakly-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.track-daakly-status-pill.is-active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+.track-daakly-status-pill.is-success {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+.track-daakly-status-pill.is-warning {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+.track-daakly-status-pill.is-danger {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+.track-daakly-status-pill.is-pending {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+.track-daakly-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.track-daakly-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.track-daakly-chip {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.track-daakly-chip.is-success {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+.track-daakly-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 0;
+  display: grid;
+  gap: 0;
+}
+.track-daakly-event {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+.track-daakly-event:last-child {
+  padding-bottom: 0;
+}
+.track-daakly-event:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 14px;
+  bottom: 0;
+  width: 2px;
+  background: #e2e8f0;
+}
+.track-daakly-dot {
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  position: relative;
+  z-index: 1;
+}
+.track-daakly-event.is-latest .track-daakly-dot {
+  background: #059669;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+.track-daakly-event-content {
+  display: grid;
+  gap: 2px;
+}
+.track-daakly-event-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.track-daakly-event-top strong {
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+.track-daakly-event-top time {
+  font-size: 0.76rem;
+  color: #64748b;
+  font-weight: 600;
+}
+.track-daakly-event-loc {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+}
+.track-daakly-event-note {
+  font-size: 0.8rem;
+  color: #475569;
+}
+.track-daakly-event-reason {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 3px 8px;
+  width: fit-content;
+  margin-top: 2px;
+}
+.track-daakly-notice {
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.84rem;
+}
+.track-daakly-notice strong {
+  display: block;
+  margin-bottom: 2px;
+}
+.track-daakly-notice p {
+  margin: 0;
+}
+.track-daakly-notice.is-info {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+}
+.track-daakly-notice.is-warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
 .track-stepper-head {
   display: flex;
   justify-content: space-between;

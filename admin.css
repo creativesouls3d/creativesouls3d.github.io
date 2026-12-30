@@ -2868,6 +2868,70 @@ dialog:not([open]) { display: none !important; }
   color: #0f172a;
   font: 500 0.82rem var(--font);
 }
+.admin-order-shipping-controls {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.admin-order-shipping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.admin-order-shipping-field {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.admin-order-shipping-field[hidden] {
+  display: none;
+}
+.admin-order-shipping-field select,
+.admin-order-shipping-field input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #fff;
+  color: #0f172a;
+  font: 600 0.82rem var(--font);
+}
+.admin-order-daakly-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  cursor: pointer;
+}
+.admin-order-daakly-toggle[hidden] {
+  display: none;
+}
+.admin-order-daakly-toggle input[type="checkbox"] {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: #059669;
+  flex-shrink: 0;
+}
+.admin-order-daakly-toggle span {
+  display: grid;
+  gap: 2px;
+  color: var(--text-1, #0f172a);
+  font-size: 0.8rem;
+}
+.admin-order-daakly-toggle small {
+  color: var(--text-2, #475569);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
 .admin-order-detail-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

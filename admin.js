@@ -2822,17 +2822,87 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     statusInfoField.innerHTML = `<span>Additional status info</span><textarea id="modal-status-info" rows="2" placeholder="Add an update related to this order status…">${escapeHtml(order.status_info || "")}</textarea>`;
     statusRow.querySelector(".admin-order-status-bar-action").append(statusInfoField);
     const statusInfoInput = statusInfoField.querySelector("textarea");
+
+    // Delivery Partner & Consignment Tracking Controls
+    const DELIVERY_PARTNER_PRESETS = ["Delhivery", "India Post (Daakly)", "Shadowfax", "Others"];
+    const savedPartner = String(order.delivery_partner || "").trim();
+    const isPresetPartner = DELIVERY_PARTNER_PRESETS.slice(0, 3).includes(savedPartner);
+    const initialSelectPartner = !savedPartner ? "" : (isPresetPartner ? savedPartner : "Others");
+    const initialOtherPartner = !isPresetPartner && savedPartner && savedPartner !== "Others" ? savedPartner : "";
+    const initialConsignment = String(order.consignment_number || "").trim();
+    const initialDaaklyAuto = Boolean(order.daakly_auto_tracking);
+
+    const shippingWrap = document.createElement("div");
+    shippingWrap.className = "admin-order-shipping-controls";
+    shippingWrap.innerHTML = `
+      <div class="admin-order-shipping-grid">
+        <label class="admin-order-shipping-field">
+          <span>Delivery Partner</span>
+          <select id="modal-delivery-partner">
+            <option value="">Select delivery partner…</option>
+            ${DELIVERY_PARTNER_PRESETS.map(p => `<option value="${escapeHtml(p)}"${initialSelectPartner === p ? " selected" : ""}>${escapeHtml(p)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="admin-order-shipping-field" id="modal-delivery-partner-other-wrap"${initialSelectPartner === "Others" ? "" : " hidden"}>
+          <span>Other Partner Name</span>
+          <input type="text" id="modal-delivery-partner-other" value="${escapeHtml(initialOtherPartner)}" placeholder="e.g. Blue Dart, DTDC, Xpressbees" maxlength="80" />
+        </label>
+        <label class="admin-order-shipping-field">
+          <span>Consignment Number</span>
+          <input type="text" id="modal-consignment-number" value="${escapeHtml(initialConsignment)}" placeholder="e.g. EK123456789IN" maxlength="40" autocomplete="off" />
+        </label>
+      </div>
+      <label class="admin-order-daakly-toggle" id="modal-daakly-auto-wrap"${initialSelectPartner === "India Post (Daakly)" ? "" : " hidden"}>
+        <input type="checkbox" id="modal-daakly-auto-tracking"${initialDaaklyAuto ? " checked" : ""} />
+        <span>
+          <strong>Allow Automatic Scanning Updates</strong>
+          <small>Uses Daakly's free public tracking API to show live India Post scan status and timeline on the customer tracking page.</small>
+        </span>
+      </label>
+    `;
+    statusRow.querySelector(".admin-order-status-bar-action").append(shippingWrap);
+
+    const partnerSelect = shippingWrap.querySelector("#modal-delivery-partner");
+    const partnerOtherWrap = shippingWrap.querySelector("#modal-delivery-partner-other-wrap");
+    const partnerOtherInput = shippingWrap.querySelector("#modal-delivery-partner-other");
+    const consignmentInput = shippingWrap.querySelector("#modal-consignment-number");
+    const daaklyAutoWrap = shippingWrap.querySelector("#modal-daakly-auto-wrap");
+    const daaklyAutoCheckbox = shippingWrap.querySelector("#modal-daakly-auto-tracking");
+
+    const syncShippingVisibility = () => {
+      const selected = partnerSelect.value;
+      partnerOtherWrap.hidden = selected !== "Others";
+      daaklyAutoWrap.hidden = selected !== "India Post (Daakly)";
+    };
+    partnerSelect.addEventListener("change", syncShippingVisibility);
+
+    const collectShippingUpdate = () => {
+      const selected = partnerSelect.value;
+      const delivery_partner = selected === "Others"
+        ? (partnerOtherInput.value.trim() || "Others")
+        : selected;
+      const consignment_number = consignmentInput.value.trim().toUpperCase().replace(/\s+/g, "");
+      const daakly_auto_tracking = selected === "India Post (Daakly)" ? Boolean(daaklyAutoCheckbox.checked) : false;
+      return { delivery_partner, consignment_number, daakly_auto_tracking };
+    };
+
     applyBtn.addEventListener("click", async () => {
       const nextStatus = statusInput.value.trim();
       const nextStatusInfo = statusInfoInput.value.trim();
-      if (!nextStatus || (nextStatus === order.status && nextStatusInfo === String(order.status_info || "").trim())) return;
+      const shipping = collectShippingUpdate();
+      const statusChanged = nextStatus && (nextStatus !== order.status || nextStatusInfo !== String(order.status_info || "").trim());
+      const shippingChanged =
+        shipping.delivery_partner !== savedPartner ||
+        shipping.consignment_number !== initialConsignment ||
+        shipping.daakly_auto_tracking !== initialDaaklyAuto;
+      if (!nextStatus || (!statusChanged && !shippingChanged)) return;
       applyBtn.disabled = true;
       applyBtn.textContent = "Saving…";
       try {
-        await db.collection("orders").doc(id).update({ status: nextStatus, status_info: nextStatusInfo });
-        order.status = nextStatus;
-        order.status_info = nextStatusInfo;
-        window.showAdminToast?.("Order status updated to " + nextStatus, "success");
+        const updatePayload = { status: nextStatus, status_info: nextStatusInfo, ...shipping };
+        await db.collection("orders").doc(id).update(updatePayload);
+        Object.assign(order, updatePayload);
+        window.showAdminToast?.("Order status & delivery details updated", "success");
         await loadOrders();
         showOrderDetails(id, order);
       } catch (err) {
@@ -2861,10 +2931,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         const quickStatusInput = byId("modal-quick-status");
         const nextStatus = quickStatusInput?.value.trim() || order.status || "Order Placed";
         const nextStatusInfo = statusInfoInput.value.trim();
+        const shipping = collectShippingUpdate();
         try {
-          await db.collection("orders").doc(id).update({ status: nextStatus, status_info: nextStatusInfo });
-          order.status = nextStatus;
-          order.status_info = nextStatusInfo;
+          const updatePayload = { status: nextStatus, status_info: nextStatusInfo, ...shipping };
+          await db.collection("orders").doc(id).update(updatePayload);
+          Object.assign(order, updatePayload);
         } catch (err) {
           reportError(err);
           return;
@@ -2879,7 +2950,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const categories = [
       ["Order and status", ["order_id", "status", "approved", "timestamp", "expected_delivery", "order_type"]],
       ["Customer", ["name", "email", "phone"]],
-      ["Delivery or pickup", ["fulfillment_type", "address", "pickup_location"]],
+      ["Delivery or pickup", ["fulfillment_type", "delivery_partner", "consignment_number", "daakly_auto_tracking", "address", "pickup_location"]],
       ["Payment and totals", ["item_total", "delivery_charge", "discount", "coupon_code", "total", "payment_ref", "payment_status", "mop", "upi_id"]],
       ["Items and request", ["items", "service_request", "order_note"]]
     ];

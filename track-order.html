@@ -769,6 +769,10 @@
         }) || "-";
 
         const statusInfo = String(data.status_info || "").trim();
+        const deliveryPartner = String(data.delivery_partner || "").trim();
+        const consignmentNumber = String(data.consignment_number || "").trim();
+        const isDaaklyPartner = deliveryPartner === "India Post (Daakly)";
+        const enableDaaklyLive = isDaaklyPartner && Boolean(data.daakly_auto_tracking) && Boolean(consignmentNumber);
         const delivered = statusText.includes("delivered") || statusText.includes("picked");
         const finalProductImages = Array.isArray(data.final_product_images)
           ? data.final_product_images.filter(img => img && (img.url || img.thumbnailUrl))
@@ -899,6 +903,48 @@
                   <p>${escapeHTML(statusInfo)}</p>
                 </div>
               </div>
+            ` : ""}
+
+            <!-- Courier & Consignment Details (if set by admin) -->
+            ${(deliveryPartner || consignmentNumber) ? `
+              <section class="track-courier-panel" aria-label="Courier Tracking Details">
+                <div class="track-courier-head">
+                  <div class="track-courier-title-wrap">
+                    <div class="track-courier-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                    </div>
+                    <div>
+                      <h2 class="track-courier-title">${escapeHTML(deliveryPartner || "Courier Partner")}</h2>
+                      ${consignmentNumber ? `
+                        <div class="track-consignment-row">
+                          <span>Consignment: <strong>${escapeHTML(consignmentNumber)}</strong></span>
+                          <button type="button" class="track-copy-btn" onclick="copyOrderIdToClipboard('${escapeHTML(consignmentNumber)}', this)" title="Copy Consignment Number">
+                            Copy
+                          </button>
+                        </div>
+                      ` : `<p class="track-courier-sub">Consignment number will be updated once dispatched.</p>`}
+                    </div>
+                  </div>
+                  <div class="track-courier-actions">
+                    ${enableDaaklyLive ? `
+                      <button type="button" id="daakly-refresh-btn" class="track-btn-secondary" style="font-size:0.8rem;padding:6px 12px;">
+                        Refresh Scans
+                      </button>
+                    ` : ""}
+                    ${isDaaklyPartner && consignmentNumber ? `
+                      <a href="https://www.daakly.com/track" target="_blank" rel="noopener noreferrer" class="track-btn-secondary" style="font-size:0.8rem;padding:6px 12px;">
+                        Track on Daakly &rarr;
+                      </a>
+                    ` : ""}
+                  </div>
+                </div>
+                ${enableDaaklyLive ? `<div id="daakly-live-tracking-body" class="track-daakly-body">
+                  <div class="track-daakly-loading">
+                    <div class="track-loader-spinner" style="width:20px;height:20px;border-width:2px;"></div>
+                    <span>Fetching live India Post scanning updates…</span>
+                  </div>
+                </div>` : ""}
+              </section>
             ` : ""}
 
             <!-- Finished Product Photos & Videos (Workshop Previews) -->
@@ -1054,6 +1100,14 @@
         adjustMobileStepper();
         window.addEventListener("resize", adjustMobileStepper);
 
+        if (enableDaaklyLive) {
+          const liveBody = document.getElementById("daakly-live-tracking-body");
+          const refreshBtn = document.getElementById("daakly-refresh-btn");
+          const runDaaklyLookup = () => fetchAndRenderDaaklyTracking(workerUrl, consignmentNumber, liveBody, refreshBtn);
+          if (refreshBtn) refreshBtn.addEventListener("click", runDaaklyLookup);
+          runDaaklyLookup();
+        }
+
       } catch (error) {
         console.error(error);
         const errorMessage = error?.message || "We encountered a network issue trying to fetch your order status. Please refresh or try again shortly.";
@@ -1065,6 +1119,146 @@
             <button onclick="retryLastTrack()" class="track-btn-primary" style="margin-top:10px;">Retry</button>
           </div>
         `;
+      }
+    }
+
+    function formatDaaklyStatus(rawStatus) {
+      const key = String(rawStatus || "").trim().toLowerCase();
+      const map = {
+        draft: { label: "Draft", tone: "pending" },
+        booked: { label: "Booked", tone: "pending" },
+        manifested: { label: "Manifested (Ready for Handover)", tone: "pending" },
+        picked_up: { label: "Picked Up by India Post", tone: "active" },
+        in_transit: { label: "In Transit", tone: "active" },
+        out_for_delivery: { label: "Out for Delivery", tone: "active" },
+        delivered: { label: "Delivered", tone: "success" },
+        failed_attempt: { label: "Delivery Attempt Failed", tone: "warning" },
+        rto_in_transit: { label: "Returning to Sender (RTO)", tone: "danger" },
+        rto_delivered: { label: "Returned to Sender", tone: "danger" },
+        cancelled: { label: "Cancelled", tone: "danger" },
+        lost: { label: "Declared Lost", tone: "danger" },
+      };
+      if (map[key]) return map[key];
+      const fallback = key ? key.replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase()) : "In Progress";
+      return { label: fallback, tone: "active" };
+    }
+
+    function formatDaaklyService(rawService) {
+      const key = String(rawService || "").trim().toLowerCase();
+      if (key === "speed_post") return "Speed Post";
+      if (key === "business_parcel") return "Business Parcel";
+      return key ? key.replaceAll("_", " ").replace(/\b\w/g, c => c.toUpperCase()) : "";
+    }
+
+    function formatDaaklyDateTime(iso) {
+      if (!iso) return "";
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return String(iso);
+      return date.toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+    }
+
+    async function fetchAndRenderDaaklyTracking(workerUrl, consignment, bodyEl, refreshBtn) {
+      if (!bodyEl) return;
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Refreshing…";
+      }
+      bodyEl.innerHTML = `
+        <div class="track-daakly-loading">
+          <div class="track-loader-spinner" style="width:20px;height:20px;border-width:2px;"></div>
+          <span>Fetching live India Post scanning updates…</span>
+        </div>
+      `;
+
+      try {
+        const res = await fetch(`${workerUrl}/track-daakly`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ consignment }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const code = payload?.code || "";
+          const msg = payload?.error || "Could not load live India Post scans right now.";
+          const isWaiting = code === "not_found";
+          bodyEl.innerHTML = `
+            <div class="track-daakly-notice ${isWaiting ? "is-info" : "is-warn"}">
+              <strong>${isWaiting ? "Awaiting First India Post Scan" : "Live Scan Status Unavailable"}</strong>
+              <p>${escapeHTML(msg)}</p>
+            </div>
+          `;
+          return;
+        }
+
+        const t = payload.tracking || {};
+        const statusInfo = formatDaaklyStatus(t.status);
+        const serviceLabel = formatDaaklyService(t.service);
+        const originLabel = [t.origin_city, t.origin_pincode ? `(${t.origin_pincode})` : ""].filter(Boolean).join(" ");
+        const destLabel = [t.destination_city, t.destination_pincode ? `(${t.destination_pincode})` : ""].filter(Boolean).join(" ");
+        const events = Array.isArray(t.events) ? t.events : [];
+
+        const metaChips = [
+          serviceLabel ? `<span class="track-daakly-chip">${escapeHTML(serviceLabel)}</span>` : "",
+          originLabel || destLabel ? `<span class="track-daakly-chip">${escapeHTML(originLabel || "Origin")} &rarr; ${escapeHTML(destLabel || "Destination")}</span>` : "",
+          t.booked_at ? `<span class="track-daakly-chip">Booked: ${escapeHTML(formatDaaklyDateTime(t.booked_at))}</span>` : "",
+          t.delivered_at
+            ? `<span class="track-daakly-chip is-success">Delivered: ${escapeHTML(formatDaaklyDateTime(t.delivered_at))}</span>`
+            : (t.expected_by ? `<span class="track-daakly-chip">Est. Arrival: ${escapeHTML(formatDaaklyDateTime(t.expected_by))}</span>` : ""),
+        ].filter(Boolean).join("");
+
+        const timelineHTML = events.length
+          ? `<ol class="track-daakly-timeline">
+              ${events.map((ev, idx) => {
+                const evStatus = formatDaaklyStatus(ev.status);
+                const detailParts = [ev.note, ev.remarks].filter(Boolean).map(s => String(s).trim()).filter(Boolean);
+                const detailText = detailParts.join(" · ");
+                return `
+                  <li class="track-daakly-event${idx === 0 ? " is-latest" : ""}">
+                    <span class="track-daakly-dot" aria-hidden="true"></span>
+                    <div class="track-daakly-event-content">
+                      <div class="track-daakly-event-top">
+                        <strong>${escapeHTML(evStatus.label)}</strong>
+                        ${ev.at ? `<time datetime="${escapeHTML(ev.at)}">${escapeHTML(formatDaaklyDateTime(ev.at))}</time>` : ""}
+                      </div>
+                      ${ev.location ? `<div class="track-daakly-event-loc">${escapeHTML(ev.location)}</div>` : ""}
+                      ${detailText ? `<div class="track-daakly-event-note">${escapeHTML(detailText)}</div>` : ""}
+                      ${ev.non_delivery_reason ? `<div class="track-daakly-event-reason">Reason: ${escapeHTML(ev.non_delivery_reason)}</div>` : ""}
+                    </div>
+                  </li>
+                `;
+              }).join("")}
+            </ol>`
+          : `<div class="track-daakly-notice is-info">
+              <strong>No detailed scan events yet</strong>
+              <p>The consignment is registered. Scans appear automatically whenever India Post handles the parcel.</p>
+            </div>`;
+
+        bodyEl.innerHTML = `
+          <div class="track-daakly-summary">
+            <span class="track-daakly-status-pill is-${escapeHTML(statusInfo.tone)}">
+              <span class="track-daakly-pulse" aria-hidden="true"></span>
+              ${escapeHTML(statusInfo.label)}
+            </span>
+            <div class="track-daakly-meta">${metaChips}</div>
+          </div>
+          ${timelineHTML}
+        `;
+      } catch (err) {
+        console.warn("Daakly live tracking error:", err);
+        bodyEl.innerHTML = `
+          <div class="track-daakly-notice is-warn">
+            <strong>Live Scan Status Unavailable</strong>
+            <p>Could not connect to live tracking right now. Please click Refresh Scans in a moment.</p>
+          </div>
+        `;
+      } finally {
+        if (refreshBtn) {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = "Refresh Scans";
+        }
       }
     }
 
