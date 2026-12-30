@@ -85,7 +85,7 @@ body {
   line-height: 1.5;
   overflow-x: hidden;
 }
-body:has(.admin-shell) header { display: none !important; }
+body:has(.admin-shell) header:not(.admin-topbar) { display: none !important; }
 
 /* Custom Scrollbars */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -310,7 +310,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   flex-direction: column;
   z-index: 300;
   transition: width var(--transition);
-  overflow: hidden;
+  overflow: visible;
   border-right: 1px solid var(--sidebar-border);
 }
 .admin-sidebar.collapsed { width: var(--sidebar-collapsed-w); }
@@ -462,6 +462,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   border-radius: var(--radius-xs);
   background: rgba(255, 255, 255, 0.04);
   color: inherit;
+  overflow: visible;
+}
+.admin-nav-icon svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  overflow: visible;
+  stroke: currentColor;
 }
 .admin-nav-item.active .admin-nav-icon {
   background: rgba(245, 158, 11, 0.2);
@@ -469,6 +478,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 }
 .admin-nav-label {
   overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
   line-height: 1.2;
   flex: 1;
 }
@@ -1563,7 +1574,105 @@ button.btn-secondary:hover,
 }
 #orders-list .admin-orders-table {
   table-layout: fixed;
-  min-width: 1120px;
+  min-width: 720px;
+}
+#orders-list .admin-orders-table th,
+#orders-list .admin-orders-table td {
+  padding: 12px 12px;
+}
+#orders-list .admin-orders-table th:nth-child(1),
+#orders-list .admin-orders-table td:nth-child(1) { width: 42px; text-align: center; }
+#orders-list .admin-orders-table th:nth-child(2),
+#orders-list .admin-orders-table td:nth-child(2) { width: 145px; }
+#orders-list .admin-orders-table th:nth-child(3),
+#orders-list .admin-orders-table td:nth-child(3) { width: 20%; }
+#orders-list .admin-orders-table th:nth-child(4),
+#orders-list .admin-orders-table td:nth-child(4) { width: 24%; }
+#orders-list .admin-orders-table th:nth-child(5),
+#orders-list .admin-orders-table td:nth-child(5) { width: 165px; }
+#orders-list .admin-orders-table th:nth-child(6),
+#orders-list .admin-orders-table td:nth-child(6) { width: 110px; text-align: right; }
+#orders-list .admin-orders-table th:nth-child(7),
+#orders-list .admin-orders-table td:nth-child(7) { width: 126px; text-align: right; }
+#orders-list .admin-order-items strong,
+#orders-list .admin-orders-table td:nth-child(3) strong,
+#orders-list .admin-orders-table td:nth-child(3) .admin-order-secondary,
+#orders-list .admin-orders-table td:nth-child(4) .admin-order-secondary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Minimalistic Row Actions Dropdown Menu */
+.admin-row-menu {
+  position: relative;
+  display: inline-block;
+}
+.admin-row-menu-trigger {
+  list-style: none;
+  width: 30px;
+  padding: 0 !important;
+  cursor: pointer;
+}
+.admin-row-menu-trigger::-webkit-details-marker {
+  display: none;
+}
+.admin-row-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  min-width: 168px;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.admin-row-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-2);
+  font: 500 0.78rem var(--font);
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition);
+}
+.admin-row-menu-item:hover {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+.admin-row-menu-item.is-danger {
+  color: #dc2626;
+}
+.admin-row-menu-item.is-danger:hover {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+html[data-ui-theme="neobrutal"] .admin-row-menu-list {
+  background: #ffffff;
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-md);
+}
+html[data-ui-theme="neobrutal"] .admin-row-menu-item:hover {
+  background: #ffd600;
+  color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-row-menu-item.is-danger:hover {
+  background: #ff6b9d;
+  color: #111111;
 }
 .admin-orders-table th, .admin-orders-table td {
   padding: 12px 10px;
@@ -2931,6 +3040,133 @@ dialog:not([open]) { display: none !important; }
   color: var(--text-2, #475569);
   font-size: 0.72rem;
   line-height: 1.35;
+}
+.admin-daakly-rates-section {
+  margin-bottom: 14px;
+  display: grid;
+  gap: 12px;
+}
+.admin-daakly-rates-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-daakly-rates-head h3 {
+  margin: 0;
+}
+.admin-daakly-rates-sub {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-2, #64748b);
+}
+.admin-daakly-zone-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+.admin-daakly-inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.admin-daakly-fetch-wrap {
+  display: flex;
+  align-items: flex-end;
+}
+.admin-daakly-fetch-wrap .btn-secondary {
+  height: 36px;
+  width: 100%;
+  padding: 0 12px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.admin-daakly-rates-results {
+  display: grid;
+  gap: 8px;
+}
+.admin-daakly-quote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.admin-daakly-quote-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+  display: grid;
+  gap: 6px;
+}
+.admin-daakly-quote-card.is-speed {
+  border-color: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.04);
+}
+.admin-daakly-quote-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.admin-daakly-quote-top strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text-1, #0f172a);
+}
+.admin-daakly-quote-transit {
+  font-size: 0.72rem;
+  color: var(--text-2, #64748b);
+}
+.admin-daakly-quote-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #334155;
+  white-space: nowrap;
+}
+.admin-daakly-quote-price {
+  font-size: 1.28rem;
+  font-weight: 900;
+  color: #059669;
+  line-height: 1.1;
+}
+.admin-daakly-quote-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 0.72rem;
+  color: var(--text-2, #475569);
+}
+.admin-daakly-rates-msg {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  background: var(--surface-2, #f8fafc);
+  border: 1px solid var(--border);
+  color: var(--text-2, #475569);
+}
+.admin-daakly-rates-msg.is-warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.admin-daakly-rates-msg.is-info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+.admin-daakly-rates-footnote {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--text-2, #64748b);
 }
 .admin-order-detail-layout {
   display: grid;
@@ -4732,11 +4968,13 @@ dialog:not([open]) { display: none !important; }
   }
   .admin-sidebar.mobile-open {
     transform: translateX(0);
+    z-index: 500;
   }
   .admin-sidebar-mobile-close { display: flex; }
   .admin-sidebar-overlay.visible {
     display: block;
     opacity: 1;
+    z-index: 450;
   }
   .admin-topbar-hamburger { display: flex !important; }
 
@@ -11798,5 +12036,806 @@ html, body {
   body:has(#section-unlimitedcolours.active) .uc-pause-card {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   NEO-BRUTALISM UI THEME
+   Activated via html[data-ui-theme="neobrutal"]
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Default theme toggle button subtle accent */
+.admin-theme-toggle svg {
+  flex-shrink: 0;
+}
+.admin-sidebar-theme-btn:hover {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-theme-btn.is-active {
+  background: #111111;
+  color: #ffd600;
+  border-color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-theme-btn:hover {
+  background: #ffd600;
+  color: #111111;
+  border-color: #111111;
+}
+
+html[data-ui-theme="neobrutal"] {
+  --nb-ink: #111111;
+  --nb-bg: #fff8e7;
+  --nb-paper: #ffffff;
+  --nb-yellow: #ffd600;
+  --nb-yellow-soft: #fef08a;
+  --nb-mint: #00e5a3;
+  --nb-mint-soft: #bbf7d0;
+  --nb-blue: #60a5fa;
+  --nb-blue-soft: #dbeafe;
+  --nb-pink: #ff6b9d;
+  --nb-pink-soft: #fce7f3;
+  --nb-purple: #c4b5fd;
+  --nb-purple-soft: #ede9fe;
+  --nb-orange: #fb923c;
+  --nb-border: 2px solid #111111;
+  --nb-border-lg: 3px solid #111111;
+  --nb-shadow-xs: 2px 2px 0 #111111;
+  --nb-shadow-sm: 3px 3px 0 #111111;
+  --nb-shadow-md: 4px 4px 0 #111111;
+  --nb-shadow-lg: 6px 6px 0 #111111;
+  --nb-shadow-xl: 8px 8px 0 #111111;
+
+  /* Core Token Overrides */
+  --accent: #ffd600;
+  --accent-hover: #facc15;
+  --accent-dark: #111111;
+  --accent-light: #fef08a;
+  --accent-subtle: #fff8e7;
+  --accent-border: #111111;
+  --accent-glow: none;
+
+  --sidebar-bg: #fffdf5;
+  --sidebar-surface: #ffffff;
+  --sidebar-border: #111111;
+  --sidebar-text: #111111;
+  --sidebar-text-hover: #111111;
+  --sidebar-text-active: #111111;
+  --sidebar-hover: #fef08a;
+  --sidebar-active-bg: #ffd600;
+
+  --bg-page: #fff8e7;
+  --surface: #ffffff;
+  --surface-2: #fffdf5;
+  --surface-3: #fef08a;
+  --border: #111111;
+  --border-light: #111111;
+  --border-dark: #111111;
+
+  --text-1: #111111;
+  --text-2: #1f2937;
+  --text-3: #374151;
+  --text-4: #4b5563;
+
+  --shadow-xs: var(--nb-shadow-xs);
+  --shadow-sm: var(--nb-shadow-sm);
+  --shadow-md: var(--nb-shadow-md);
+  --shadow-lg: var(--nb-shadow-lg);
+  --shadow-xl: var(--nb-shadow-xl);
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-pill: 3px;
+
+  --font-display: 'Space Grotesk', 'Outfit', var(--font);
+}
+
+/* Halftone dot canvas */
+html[data-ui-theme="neobrutal"] body,
+html[data-ui-theme="neobrutal"] .admin-shell {
+  background-color: var(--nb-bg);
+  background-image: radial-gradient(rgba(17, 17, 17, 0.14) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Scrollbar */
+html[data-ui-theme="neobrutal"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-ui-theme="neobrutal"] ::-webkit-scrollbar-track {
+  background: #fff8e7;
+  border-left: 2px solid #111111;
+}
+html[data-ui-theme="neobrutal"] ::-webkit-scrollbar-thumb {
+  background: #ffd600;
+  border: 2px solid #111111;
+  border-radius: 0;
+}
+
+/* Focus rings */
+html[data-ui-theme="neobrutal"] button:focus-visible,
+html[data-ui-theme="neobrutal"] input:focus-visible,
+html[data-ui-theme="neobrutal"] select:focus-visible,
+html[data-ui-theme="neobrutal"] summary:focus-visible,
+html[data-ui-theme="neobrutal"] textarea:focus-visible {
+  outline: 3px solid #111111;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #ffd600;
+}
+
+/* ── Sign-in Screen ──────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-signin-screen {
+  background-color: #ffd600;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.2) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+html[data-ui-theme="neobrutal"] .admin-signin-screen::before,
+html[data-ui-theme="neobrutal"] .admin-signin-screen::after {
+  display: none;
+}
+html[data-ui-theme="neobrutal"] .admin-signin-card {
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: var(--nb-border-lg);
+  border-radius: 6px;
+  box-shadow: var(--nb-shadow-xl);
+}
+html[data-ui-theme="neobrutal"] .admin-signin-badge {
+  background: #00e5a3;
+  border: var(--nb-border);
+  border-radius: 2px;
+  color: #111111;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-signin-logo {
+  border: var(--nb-border-lg);
+  border-radius: 4px;
+  box-shadow: var(--nb-shadow-md);
+}
+html[data-ui-theme="neobrutal"] .admin-signin-card h1 {
+  color: #111111;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+html[data-ui-theme="neobrutal"] .admin-signin-card .signin-subtitle {
+  color: #374151;
+  font-weight: 600;
+}
+html[data-ui-theme="neobrutal"] #admin-identity {
+  background: #fff8e7;
+  color: #111111;
+  border: var(--nb-border);
+  border-radius: 2px;
+  font-weight: 600;
+}
+html[data-ui-theme="neobrutal"] #admin-login {
+  background: #ffffff;
+  border: var(--nb-border);
+  border-radius: 3px;
+  color: #111111;
+  box-shadow: var(--nb-shadow-sm);
+}
+html[data-ui-theme="neobrutal"] #admin-login:hover {
+  background: #dbeafe;
+  transform: translate(-2px, -2px);
+  box-shadow: var(--nb-shadow-md);
+}
+html[data-ui-theme="neobrutal"] .admin-signin-divider {
+  color: #111111;
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-signin-divider::before,
+html[data-ui-theme="neobrutal"] .admin-signin-divider::after {
+  height: 2px;
+  background: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-credentials-form input {
+  background: #ffffff;
+  color: #111111;
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-credentials-form input::placeholder {
+  color: #6b7280;
+}
+html[data-ui-theme="neobrutal"] #admin-credentials-submit {
+  background: #ffd600;
+  color: #111111;
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-sm);
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+html[data-ui-theme="neobrutal"] #admin-credentials-submit:hover {
+  filter: none;
+  background: #00e5a3;
+  transform: translate(-2px, -2px);
+  box-shadow: var(--nb-shadow-md);
+}
+html[data-ui-theme="neobrutal"] .admin-signin-notice {
+  background: #fef08a;
+  border: var(--nb-border);
+  border-radius: 3px;
+  color: #111111;
+  font-weight: 600;
+  box-shadow: var(--nb-shadow-xs);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-sidebar {
+  background: var(--sidebar-bg);
+  border-right: var(--nb-border-lg);
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-brand {
+  border-bottom: var(--nb-border-lg);
+  background: #ffd600;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-brand img {
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-brand-text strong {
+  color: #111111;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+html[data-ui-theme="neobrutal"] .admin-brand-badge {
+  background: #111111;
+  color: #ffd600;
+  border-radius: 2px;
+  padding: 2px 6px;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-toggle {
+  background: #ffd600;
+  color: #111111;
+  border: var(--nb-border);
+  border-radius: 2px;
+  box-shadow: var(--nb-shadow-xs);
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-toggle:hover {
+  background: #00e5a3;
+  color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-mobile-close {
+  border: var(--nb-border);
+  background: #ffffff;
+  color: #111111;
+  box-shadow: var(--nb-shadow-xs);
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-group-label {
+  color: #111111;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-item {
+  border: 2px solid transparent;
+  border-radius: 3px;
+  color: #111111;
+  font-weight: 600;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-item:hover {
+  background: #fef08a;
+  border-color: #111111;
+  box-shadow: var(--nb-shadow-xs);
+  transform: translate(-1px, -1px);
+}
+html[data-ui-theme="neobrutal"] .admin-nav-item.active {
+  background: #ffd600;
+  border: var(--nb-border);
+  color: #111111;
+  font-weight: 800;
+  box-shadow: var(--nb-shadow-sm);
+}
+html[data-ui-theme="neobrutal"] .admin-nav-item.active::before {
+  display: none;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-icon {
+  background: #ffffff;
+  border: 1.5px solid #111111;
+  border-radius: 2px;
+  color: #111111;
+  box-sizing: border-box;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-icon svg {
+  stroke: currentColor;
+  visibility: visible;
+  opacity: 1;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-item:hover .admin-nav-icon {
+  background: #ffffff;
+  color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-item.active .admin-nav-icon {
+  background: #111111;
+  color: #ffd600;
+  border-color: #111111;
+}
+html[data-ui-theme="neobrutal"] .nav-badge {
+  border: 1.5px solid #111111;
+  border-radius: 2px;
+  padding: 2px 5px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #111111;
+  background: #ff6b9d;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar.collapsed .admin-nav-item {
+  width: 42px;
+  height: 42px;
+  margin: 4px auto;
+  padding: 0;
+  justify-content: center;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar.collapsed .admin-nav-icon {
+  margin: 0;
+}
+html[data-ui-theme="neobrutal"] .admin-nav-divider {
+  height: 2px;
+  background: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-footer {
+  background: #fef08a;
+  border-top: var(--nb-border-lg);
+}
+html[data-ui-theme="neobrutal"] .admin-user-pill {
+  background: #ffffff;
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-user-avatar {
+  background: #c4b5fd;
+  color: #111111;
+  border: var(--nb-border);
+  border-radius: 2px;
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-user-info strong {
+  color: #111111;
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-user-info span {
+  color: #374151;
+  font-weight: 600;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-logout {
+  background: #ffffff;
+  border: var(--nb-border);
+  border-radius: 3px;
+  color: #111111;
+  font-weight: 800;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-logout:hover {
+  background: #ff6b9d;
+  color: #111111;
+  border-color: #111111;
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-sm);
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-theme-btn {
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-theme-btn.is-active {
+  background: #111111;
+  color: #ffd600;
+  border-color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-sidebar-theme-btn:hover {
+  background: #ffd600;
+  color: #111111;
+  border-color: #111111;
+}
+.admin-sidebar-theme-btn svg,
+.admin-sidebar-theme-btn span,
+.admin-theme-toggle svg,
+.admin-theme-toggle span {
+  pointer-events: none;
+}
+
+/* ── Topbar ──────────────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-topbar {
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: var(--nb-border-lg);
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-breadcrumb h2 {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-breadcrumb span {
+  color: #374151;
+  font-weight: 600;
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-hamburger {
+  border: var(--nb-border);
+  border-radius: 3px;
+  background: #ffd600;
+  color: #111111;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-search-btn {
+  background: #fff8e7;
+  border: var(--nb-border);
+  border-radius: 3px;
+  color: #111111;
+  font-weight: 700;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-search-btn:hover {
+  background: #dbeafe;
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-sm);
+}
+html[data-ui-theme="neobrutal"] .admin-kbd {
+  background: #111111;
+  color: #ffd600;
+  border: 1px solid #111111;
+  border-radius: 2px;
+  font-weight: 700;
+}
+html[data-ui-theme="neobrutal"] .admin-status-pill {
+  background: #bbf7d0;
+  border: var(--nb-border);
+  border-radius: 3px;
+  color: #111111;
+  font-weight: 800;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-status-dot {
+  background: #111111;
+  box-shadow: none;
+  border-radius: 0;
+}
+html[data-ui-theme="neobrutal"] .admin-theme-toggle.is-active {
+  background: #111111;
+  color: #ffd600;
+  border-color: #111111;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-theme-toggle.is-active:hover {
+  background: #27272a;
+  color: #ffd600;
+}
+
+/* ── Mobile Bottom Nav ───────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-bottom-nav {
+  background: #ffffff;
+  border-top: var(--nb-border-lg);
+}
+html[data-ui-theme="neobrutal"] .admin-bottom-nav-item {
+  color: #111111;
+  font-weight: 700;
+}
+html[data-ui-theme="neobrutal"] .admin-bottom-nav-item.active {
+  background: #ffd600;
+  color: #111111;
+  border-left: var(--nb-border);
+  border-right: var(--nb-border);
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .bnav-badge {
+  background: #ff6b9d;
+  color: #111111;
+  border: 1.5px solid #111111;
+  border-radius: 2px;
+  font-weight: 800;
+}
+
+/* ── Page Headers ────────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-page-hdr-left .eyebrow {
+  display: inline-block;
+  background: #111111;
+  color: #ffd600;
+  padding: 2px 8px;
+  margin-bottom: 6px;
+  border-radius: 2px;
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-page-hdr-left h1 {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+}
+html[data-ui-theme="neobrutal"] .admin-page-hdr-left p.sub {
+  color: #374151;
+  font-weight: 600;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-topbar-btn,
+html[data-ui-theme="neobrutal"] .btn,
+html[data-ui-theme="neobrutal"] .btn-secondary,
+html[data-ui-theme="neobrutal"] .btn-table-action,
+html[data-ui-theme="neobrutal"] .btn-card-action,
+html[data-ui-theme="neobrutal"] .admin-date-preset button,
+html[data-ui-theme="neobrutal"] .admin-filter-pill,
+html[data-ui-theme="neobrutal"] .admin-preset-chip,
+html[data-ui-theme="neobrutal"] .wallet-chip-btn,
+html[data-ui-theme="neobrutal"] .wallet-mode-tab,
+html[data-ui-theme="neobrutal"] .uc-demo-btn,
+html[data-ui-theme="neobrutal"] .admin-sort-button {
+  border: var(--nb-border) !important;
+  border-radius: 3px !important;
+  box-shadow: var(--nb-shadow-xs) !important;
+  font-weight: 700 !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.12s ease !important;
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-btn:hover,
+html[data-ui-theme="neobrutal"] .btn:hover,
+html[data-ui-theme="neobrutal"] .btn-secondary:hover,
+html[data-ui-theme="neobrutal"] .btn-table-action:hover,
+html[data-ui-theme="neobrutal"] .btn-card-action:hover,
+html[data-ui-theme="neobrutal"] .admin-date-preset button:hover,
+html[data-ui-theme="neobrutal"] .admin-filter-pill:hover,
+html[data-ui-theme="neobrutal"] .admin-preset-chip:hover,
+html[data-ui-theme="neobrutal"] .wallet-chip-btn:hover,
+html[data-ui-theme="neobrutal"] .uc-demo-btn:hover {
+  transform: translate(-2px, -2px) !important;
+  box-shadow: var(--nb-shadow-md) !important;
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-btn:active,
+html[data-ui-theme="neobrutal"] .btn:active,
+html[data-ui-theme="neobrutal"] .btn-secondary:active,
+html[data-ui-theme="neobrutal"] .btn-table-action:active,
+html[data-ui-theme="neobrutal"] .btn-card-action:active,
+html[data-ui-theme="neobrutal"] .admin-date-preset button:active,
+html[data-ui-theme="neobrutal"] .wallet-chip-btn:active,
+html[data-ui-theme="neobrutal"] .uc-demo-btn:active {
+  transform: translate(1px, 1px) !important;
+  box-shadow: 1px 1px 0 #111111 !important;
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-btn.primary,
+html[data-ui-theme="neobrutal"] .btn-primary,
+html[data-ui-theme="neobrutal"] .admin-date-preset button[aria-pressed="true"],
+html[data-ui-theme="neobrutal"] .admin-filter-pill.active,
+html[data-ui-theme="neobrutal"] .wallet-mode-tab.active {
+  background: #ffd600 !important;
+  color: #111111 !important;
+  border: var(--nb-border) !important;
+  box-shadow: var(--nb-shadow-sm) !important;
+}
+html[data-ui-theme="neobrutal"] .admin-topbar-btn.primary:hover,
+html[data-ui-theme="neobrutal"] .btn-primary:hover {
+  background: #00e5a3 !important;
+  color: #111111 !important;
+}
+
+/* ── Stat Cards ──────────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-stat-card {
+  border: var(--nb-border-lg);
+  border-radius: 4px;
+  box-shadow: var(--nb-shadow-md);
+  background: #ffffff;
+}
+html[data-ui-theme="neobrutal"] .admin-stat-card::before {
+  display: none;
+}
+html[data-ui-theme="neobrutal"] .admin-stat-card.blue { background: var(--nb-blue-soft); }
+html[data-ui-theme="neobrutal"] .admin-stat-card.amber { background: var(--nb-yellow-soft); }
+html[data-ui-theme="neobrutal"] .admin-stat-card.green { background: var(--nb-mint-soft); }
+html[data-ui-theme="neobrutal"] .admin-stat-card.purple { background: var(--nb-purple-soft); }
+html[data-ui-theme="neobrutal"] .admin-stat-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: var(--nb-shadow-lg);
+  border-color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-stat-icon {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-stat-tag {
+  background: #111111;
+  color: #ffffff;
+  border: 1px solid #111111;
+  border-radius: 2px;
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-stat-value {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-stat-label {
+  color: #111111;
+  font-weight: 700;
+}
+html[data-ui-theme="neobrutal"] .admin-stat-link {
+  color: #111111;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Quick Action Cards ──────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-action-card {
+  background: #ffffff;
+  border: var(--nb-border);
+  border-radius: 4px;
+  box-shadow: var(--nb-shadow-sm);
+}
+html[data-ui-theme="neobrutal"] .admin-action-card:hover {
+  background: #fef08a;
+  transform: translate(-2px, -2px);
+  box-shadow: var(--nb-shadow-md);
+  border-color: #111111;
+}
+html[data-ui-theme="neobrutal"] .admin-action-card-icon {
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-xs);
+}
+html[data-ui-theme="neobrutal"] .admin-action-card-arrow {
+  color: #111111;
+  font-weight: 800;
+}
+
+/* ── Panels, Cards & Containers ──────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-panel,
+html[data-ui-theme="neobrutal"] .admin-chart-card,
+html[data-ui-theme="neobrutal"] .admin-attention-item,
+html[data-ui-theme="neobrutal"] .admin-daakly-quote-card,
+html[data-ui-theme="neobrutal"] .fb-card,
+html[data-ui-theme="neobrutal"] .fb-rating-dist,
+html[data-ui-theme="neobrutal"] .uc-card,
+html[data-ui-theme="neobrutal"] .uc-kpi-card,
+html[data-ui-theme="neobrutal"] .uc-pause-card,
+html[data-ui-theme="neobrutal"] .uc-file-card,
+html[data-ui-theme="neobrutal"] .uc-init-slot-card,
+html[data-ui-theme="neobrutal"] .wallet-card-panel,
+html[data-ui-theme="neobrutal"] .wallet-finder-panel,
+html[data-ui-theme="neobrutal"] .wallet-balance-box,
+html[data-ui-theme="neobrutal"] .wallet-points-box,
+html[data-ui-theme="neobrutal"] .coupon-admin-row {
+  background: #ffffff;
+  border: var(--nb-border);
+  border-radius: 4px;
+  box-shadow: var(--nb-shadow-md);
+}
+html[data-ui-theme="neobrutal"] .admin-panel-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+html[data-ui-theme="neobrutal"] .uc-dropzone,
+html[data-ui-theme="neobrutal"] .ticket-media-dropzone {
+  border: 2.5px dashed #111111;
+  border-radius: 4px;
+  background: #fff8e7;
+}
+html[data-ui-theme="neobrutal"] .uc-map-chip,
+html[data-ui-theme="neobrutal"] .fb-meta-chip,
+html[data-ui-theme="neobrutal"] .fb-issue-chip,
+html[data-ui-theme="neobrutal"] .admin-daakly-zone-pill {
+  border: var(--nb-border);
+  border-radius: 2px;
+  box-shadow: var(--nb-shadow-xs);
+  font-weight: 700;
+}
+
+/* ── Inputs, Selects & Textareas ─────────────────────────────────── */
+html[data-ui-theme="neobrutal"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+html[data-ui-theme="neobrutal"] select,
+html[data-ui-theme="neobrutal"] textarea {
+  border: var(--nb-border);
+  border-radius: 3px;
+  background-color: #ffffff;
+  color: #111111;
+  font-weight: 500;
+}
+html[data-ui-theme="neobrutal"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
+html[data-ui-theme="neobrutal"] select:focus,
+html[data-ui-theme="neobrutal"] textarea:focus {
+  box-shadow: var(--nb-shadow-xs);
+  border-color: #111111;
+}
+
+/* ── Tables ──────────────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-table-wrap,
+html[data-ui-theme="neobrutal"] .uc-table-wrap {
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-sm);
+}
+html[data-ui-theme="neobrutal"] .admin-orders-table thead th,
+html[data-ui-theme="neobrutal"] .admin-tickets-table thead th,
+html[data-ui-theme="neobrutal"] .admin-recent-orders-table thead th,
+html[data-ui-theme="neobrutal"] .uc-table thead th {
+  background: #ffd600;
+  color: #111111;
+  border-bottom: var(--nb-border);
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+html[data-ui-theme="neobrutal"] .admin-orders-table tbody tr:hover,
+html[data-ui-theme="neobrutal"] .admin-tickets-table tbody tr:hover,
+html[data-ui-theme="neobrutal"] .admin-recent-orders-table tbody tr:hover,
+html[data-ui-theme="neobrutal"] .uc-table tbody tr:hover {
+  background: #fef9c3;
+}
+html[data-ui-theme="neobrutal"] .admin-orders-table td,
+html[data-ui-theme="neobrutal"] .admin-tickets-table td,
+html[data-ui-theme="neobrutal"] .admin-recent-orders-table td,
+html[data-ui-theme="neobrutal"] .uc-table td {
+  border-bottom: 1.5px solid #111111;
+}
+
+/* ── Dialogs & Command Palette ───────────────────────────────────── */
+html[data-ui-theme="neobrutal"] dialog,
+html[data-ui-theme="neobrutal"] .admin-dialog,
+html[data-ui-theme="neobrutal"] .admin-cmd-dialog {
+  border: var(--nb-border-lg);
+  border-radius: 6px;
+  box-shadow: var(--nb-shadow-xl);
+  background: #ffffff;
+}
+html[data-ui-theme="neobrutal"] dialog::backdrop {
+  background: rgba(17, 17, 17, 0.55);
+  backdrop-filter: none;
+}
+html[data-ui-theme="neobrutal"] .admin-dialog-head,
+html[data-ui-theme="neobrutal"] .admin-cmd-head {
+  background: #ffd600;
+  border-bottom: var(--nb-border-lg);
+}
+html[data-ui-theme="neobrutal"] .admin-dialog-foot,
+html[data-ui-theme="neobrutal"] .admin-cmd-foot {
+  background: #fff8e7;
+  border-top: var(--nb-border);
+}
+html[data-ui-theme="neobrutal"] .admin-cmd-item.active,
+html[data-ui-theme="neobrutal"] .admin-cmd-item:hover {
+  background: #ffd600;
+  color: #111111;
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+/* ── Toasts ──────────────────────────────────────────────────────── */
+html[data-ui-theme="neobrutal"] .admin-toast,
+html[data-ui-theme="neobrutal"] .uc-toast {
+  background: #ffd600;
+  color: #111111;
+  border: var(--nb-border);
+  border-radius: 3px;
+  box-shadow: var(--nb-shadow-md);
+  font-weight: 800;
+}
+html[data-ui-theme="neobrutal"] .admin-toast button {
+  color: #111111 !important;
+  font-weight: 800;
+}
+
+/* ── Keep print clean in Neo-Brutalism mode ──────────────────────── */
+@media print {
+  html[data-ui-theme="neobrutal"] body,
+  html[data-ui-theme="neobrutal"] .admin-shell {
+    background: #ffffff !important;
+    background-image: none !important;
   }
 }

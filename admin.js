@@ -2913,6 +2913,198 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     });
     content.append(statusRow);
 
+    // Daakly Shipping Rates Panel (shown for non-pickup orders that are not dispatched yet)
+    const isPickupOrder = String(order.fulfillment_type || "").trim().toLowerCase() === "pickup";
+    const postDispatchStatuses = new Set([
+      "Order Dispatched",
+      "Out For Delivery",
+      "Product Delivered",
+      "Ready for Pickup",
+      "Order Picked Up",
+      "Cancelled",
+      "Rejected"
+    ]);
+    if (!isPickupOrder && !postDispatchStatuses.has(canonical)) {
+      const extractOrderPincode = () => {
+        const direct = String(order.receiver_pincode || order.pincode || "").replace(/\D/g, "");
+        if (direct.length === 6) return direct;
+        const addrText = String(order.address || "");
+        const match = addrText.match(/\b([1-9]\d{5})\b/);
+        return match ? match[1] : "";
+      };
+
+      const defaultOriginPin = "400053";
+      const defaultDestPin = extractOrderPincode();
+      const defaultWeightG = Number(order.weight_g) > 0 ? Math.round(Number(order.weight_g)) : 200;
+      const defaultLengthCm = Number(order.length_cm) > 0 ? Number(order.length_cm) : 18;
+      const defaultBreadthCm = Number(order.breadth_cm) > 0 ? Number(order.breadth_cm) : 12;
+      const defaultHeightCm = Number(order.height_cm) > 0 ? Number(order.height_cm) : 4;
+
+      const ratesSection = document.createElement("section");
+      ratesSection.className = "admin-detail-section admin-daakly-rates-section";
+      ratesSection.innerHTML = `
+        <div class="admin-daakly-rates-head">
+          <div>
+            <h3>Daakly Shipping Rates (India Post)</h3>
+            <p class="admin-daakly-rates-sub">Live rates for undispatched orders · Default parcel 18×12×4 cm from 400053</p>
+          </div>
+          <span class="admin-daakly-zone-pill" id="daakly-quote-route" hidden></span>
+        </div>
+        <div class="admin-daakly-inputs-grid">
+          <label class="admin-order-shipping-field">
+            <span>Origin Pin</span>
+            <input type="text" id="daakly-quote-origin" value="${escapeHtml(defaultOriginPin)}" maxlength="6" inputmode="numeric" />
+          </label>
+          <label class="admin-order-shipping-field">
+            <span>Destination Pin</span>
+            <input type="text" id="daakly-quote-dest" value="${escapeHtml(defaultDestPin)}" placeholder="6-digit pin" maxlength="6" inputmode="numeric" />
+          </label>
+          <label class="admin-order-shipping-field">
+            <span>Weight (g)</span>
+            <input type="number" id="daakly-quote-weight" value="${defaultWeightG}" min="1" max="35000" step="10" />
+          </label>
+          <label class="admin-order-shipping-field">
+            <span>Length (cm)</span>
+            <input type="number" id="daakly-quote-length" value="${defaultLengthCm}" min="0" max="150" step="0.5" />
+          </label>
+          <label class="admin-order-shipping-field">
+            <span>Breadth (cm)</span>
+            <input type="number" id="daakly-quote-breadth" value="${defaultBreadthCm}" min="0" max="150" step="0.5" />
+          </label>
+          <label class="admin-order-shipping-field">
+            <span>Height (cm)</span>
+            <input type="number" id="daakly-quote-height" value="${defaultHeightCm}" min="0" max="150" step="0.5" />
+          </label>
+          <div class="admin-daakly-fetch-wrap">
+            <button type="button" id="daakly-quote-fetch-btn" class="btn-secondary">Check Rates</button>
+          </div>
+        </div>
+        <div id="daakly-quote-results" class="admin-daakly-rates-results"></div>
+      `;
+      content.append(ratesSection);
+
+      const routePill = ratesSection.querySelector("#daakly-quote-route");
+      const originInput = ratesSection.querySelector("#daakly-quote-origin");
+      const destInput = ratesSection.querySelector("#daakly-quote-dest");
+      const weightInput = ratesSection.querySelector("#daakly-quote-weight");
+      const lengthInput = ratesSection.querySelector("#daakly-quote-length");
+      const breadthInput = ratesSection.querySelector("#daakly-quote-breadth");
+      const heightInput = ratesSection.querySelector("#daakly-quote-height");
+      const fetchBtn = ratesSection.querySelector("#daakly-quote-fetch-btn");
+      const resultsEl = ratesSection.querySelector("#daakly-quote-results");
+
+      const formatPaise = paise => {
+        const rupees = Number(paise || 0) / 100;
+        return new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(rupees);
+      };
+
+      const fetchDaaklyRates = async () => {
+        const origin_pincode = originInput.value.replace(/\D/g, "").slice(0, 6);
+        const destination_pincode = destInput.value.replace(/\D/g, "").slice(0, 6);
+        const weight_g = Math.round(Number(weightInput.value || 200));
+        const length_cm = Number(lengthInput.value || 18);
+        const breadth_cm = Number(breadthInput.value || 12);
+        const height_cm = Number(heightInput.value || 4);
+
+        if (!/^\d{6}$/.test(destination_pincode)) {
+          routePill.hidden = true;
+          resultsEl.innerHTML = `<div class="admin-daakly-rates-msg is-warn">Enter a valid 6-digit destination pincode to fetch Daakly shipping rates.</div>`;
+          return;
+        }
+        if (!/^\d{6}$/.test(origin_pincode)) {
+          resultsEl.innerHTML = `<div class="admin-daakly-rates-msg is-warn">Origin pincode must be 6 digits.</div>`;
+          return;
+        }
+
+        const workerUrl = window.PRODUCT_MARKETING_WORKER_URL;
+        const user = window.firebase?.auth ? firebase.auth().currentUser : null;
+        if (!workerUrl || !user || typeof user.getIdToken !== "function") {
+          resultsEl.innerHTML = `<div class="admin-daakly-rates-msg is-warn">Sign in as admin to load live Daakly shipping rates.</div>`;
+          return;
+        }
+
+        fetchBtn.disabled = true;
+        fetchBtn.textContent = "Checking…";
+        resultsEl.innerHTML = `<div class="admin-daakly-rates-msg">Fetching live Daakly rates for ${escapeHtml(origin_pincode)} → ${escapeHtml(destination_pincode)}…</div>`;
+
+        try {
+          const token = await user.getIdToken();
+          const res = await fetch(`${workerUrl}/daakly-quote`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ origin_pincode, destination_pincode, weight_g, length_cm, breadth_cm, height_cm }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            routePill.hidden = true;
+            resultsEl.innerHTML = `<div class="admin-daakly-rates-msg is-warn">${escapeHtml(data.error || "Could not load Daakly shipping rates.")}</div>`;
+            return;
+          }
+
+          const zoneLabel = data.zone ? String(data.zone).replace(/_/g, " ").toUpperCase() : "";
+          routePill.textContent = `${data.origin_pincode || origin_pincode} → ${data.destination_pincode || destination_pincode}${zoneLabel ? ` · ${zoneLabel}` : ""}`;
+          routePill.hidden = false;
+
+          if (!data.serviceable || !Array.isArray(data.quotes) || !data.quotes.length) {
+            const msg = data.unserviceable_explanation || data.carrier_message || "India Post does not serve this destination pincode.";
+            resultsEl.innerHTML = `<div class="admin-daakly-rates-msg is-warn">${escapeHtml(msg)}</div>`;
+            return;
+          }
+
+          const sortedQuotes = [...data.quotes].sort((a, b) => Number(a.total_paise || 0) - Number(b.total_paise || 0));
+          resultsEl.innerHTML = `
+            <div class="admin-daakly-quote-grid">
+              ${sortedQuotes.map(q => {
+                const isSpeed = q.service === "speed_post";
+                const serviceTitle = isSpeed ? "Speed Post" : (q.service === "business_parcel" ? "Business Parcel" : String(q.service || "Parcel").replace(/_/g, " "));
+                const transit = isSpeed ? "1–5 days" : (q.service === "business_parcel" ? "3–8 days" : "Indicative transit");
+                const sourceTag = q.is_estimate ? "Estimate" : (q.pricing_source === "india_post_tariff" ? "Live Tariff" : "Rate Card");
+                return `
+                  <article class="admin-daakly-quote-card${isSpeed ? " is-speed" : ""}">
+                    <div class="admin-daakly-quote-top">
+                      <div>
+                        <strong>${escapeHtml(serviceTitle)}</strong>
+                        <span class="admin-daakly-quote-transit">${escapeHtml(transit)}</span>
+                      </div>
+                      <span class="admin-daakly-quote-badge">${escapeHtml(sourceTag)}</span>
+                    </div>
+                    <div class="admin-daakly-quote-price">${escapeHtml(formatPaise(q.total_paise))}</div>
+                    <div class="admin-daakly-quote-meta">
+                      <span>Billable: ${escapeHtml(String(q.billable_weight_g || weight_g))} g</span>
+                      ${q.volumetric_weight_g ? `<span>Vol: ${escapeHtml(String(q.volumetric_weight_g))} g</span>` : ""}
+                      <span>Postage: ${escapeHtml(formatPaise(q.carrier_cost_paise))} + fee: ${escapeHtml(formatPaise(Number(q.margin_paise || 0) + Number(q.margin_tax_paise || 0)))}</span>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+            <p class="admin-daakly-rates-footnote">Total shown includes India Post postage, Daakly fee, and GST on fee. No extra tax is added.</p>
+          `;
+        } catch (err) {
+          console.warn("Daakly quote lookup failed:", err);
+          resultsEl.innerHTML = `<div class="admin-daakly-rates-msg is-warn">Could not connect to Daakly rate service. Please try again.</div>`;
+        } finally {
+          fetchBtn.disabled = false;
+          fetchBtn.textContent = "Check Rates";
+        }
+      };
+
+      fetchBtn.addEventListener("click", fetchDaaklyRates);
+      if (/^\d{6}$/.test(defaultDestPin)) {
+        fetchDaaklyRates();
+      } else {
+        resultsEl.innerHTML = `<div class="admin-daakly-rates-msg is-info">No 6-digit pincode found in this order address. Enter the destination pincode above and click <strong>Check Rates</strong>.</div>`;
+      }
+    }
+
     const invoiceBtn = byId("order-detail-invoice");
     if (invoiceBtn) {
       invoiceBtn.onclick = () => downloadInvoice(order);
@@ -4112,7 +4304,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const wrapper = document.createElement("div"); wrapper.className = "admin-table-wrap";
     const table = document.createElement("table"); table.className = "admin-orders-table";
     const heading = (field, label) => `<button type='button' class='admin-sort-button' data-sort-field='${field}'>${label}${orderSort.field === field ? (orderSort.direction === "asc" ? " ↑" : " ↓") : " ↕"}</button>`;
-    table.innerHTML = `<thead><tr><th><input id='select-all-visible-orders' type='checkbox' aria-label='Select all orders on this page' title='Select all orders on this page'></th><th>${heading("timestamp", "Order &amp; date")}</th><th>${heading("name", "Customer")}</th><th>${heading("phone", "Phone")}</th><th>${heading("fulfillment_type", "Delivery / pickup")}</th><th>${heading("items", "Items / request")}</th><th>${heading("payment_ref", "Payment")}</th><th>${heading("status", "Status")}</th><th>${heading("total", "Total")}</th><th>Actions</th></tr></thead>`;
+    table.innerHTML = `<thead><tr><th><input id='select-all-visible-orders' type='checkbox' aria-label='Select all orders on this page' title='Select all orders on this page'></th><th>${heading("timestamp", "Order")}</th><th>${heading("name", "Customer")}</th><th>${heading("items", "Items")}</th><th>${heading("status", "Status")}</th><th>${heading("total", "Total")}</th><th>Actions</th></tr></thead>`;
     const body = document.createElement("tbody");
     docs.forEach(doc => {
       const order = doc.data();
@@ -4133,49 +4325,81 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       orderButton.setAttribute("aria-label", `Show all details for order ${orderNumber}`);
       orderButton.addEventListener("click", () => showOrderDetails(doc.id, order));
       orderCell.replaceChild(orderButton, orderCell.firstElementChild); row.append(orderCell);
-      row.append(cell(order.name || "Customer name missing", order.email || "Email missing"));
-      row.append(cell(order.phone && order.phone !== "null" ? order.phone : "Phone not provided"));
-      row.append(cell(order.fulfillment_type === "pickup" ? "Store pickup" : "Home delivery", order.pickup_location || order.address || "Address not provided"));
+      const cleanPhone = order.phone && order.phone !== "null" ? order.phone : "";
+      const customerSub = cleanPhone || order.email || "";
+      const customerCell = cell(order.name || "Customer name missing", customerSub);
+      if (order.email || cleanPhone) customerCell.title = [order.name, cleanPhone, order.email].filter(Boolean).join(" · ");
+      row.append(customerCell);
       const items = Array.isArray(order.items) ? order.items : [];
-      const itemSummary = items.length ? items.map(item => `${item.productName || item.name || item.id || "Item"} × ${item.quantity || 1}`).join("\n") : order.order_type ? (order.order_type === "bulk_order" ? "Bulk order request" : "3D printing service request") : "No item details";
-      row.append(cell(itemSummary, order.order_note ? `Note: ${order.order_note}` : "", "admin-order-items"));
-      row.append(cell(order.payment_ref || order.mop || "Payment not specified", order.payment_status ? `Payment status: ${order.payment_status}` : ""));
+      const firstItem = items.length ? `${items[0].productName || items[0].name || items[0].id || "Item"} × ${items[0].quantity || 1}` : "";
+      const itemPrimary = items.length
+        ? (items.length > 1 ? `${firstItem} +${items.length - 1} more` : firstItem)
+        : (order.order_type ? (order.order_type === "bulk_order" ? "Bulk order request" : "3D printing request") : "No items");
+      const fulfillmentLabel = order.fulfillment_type === "pickup" ? "Store pickup" : "Delivery";
+      const itemCell = cell(itemPrimary, fulfillmentLabel, "admin-order-items");
+      if (items.length) {
+        itemCell.title = items.map(item => `${item.productName || item.name || item.id || "Item"} × ${item.quantity || 1}`).join("\n");
+      }
+      row.append(itemCell);
       const canonical = canonicalOrderStatus(order.status, order.fulfillment_type);
       const statusSlug = canonical.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const statusCell = cell(canonical);
       statusCell.firstElementChild.className = `admin-order-status status-${statusSlug}`;
       row.append(statusCell);
       const amount = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(order.total || 0));
-      row.append(cell(amount, order.coupon_code ? `Coupon: ${order.coupon_code}` : ""));
+      const totalSub = order.coupon_code ? order.coupon_code : (order.payment_status ? order.payment_status : "");
+      const totalCell = cell(amount, totalSub);
+      row.append(totalCell);
       const actionCell = document.createElement("td"); const actions = document.createElement("div"); actions.className = "admin-actions";
       const manage = document.createElement("button"); manage.type = "button"; manage.className = "btn-table-action btn-secondary";
       manage.textContent = "Manage";
       manage.title = "View & manage this order";
       manage.addEventListener("click", () => showOrderDetails(doc.id, order));
 
-      const invoice = document.createElement("button"); invoice.type = "button"; invoice.className = "btn-table-action btn-invoice";
-      invoice.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg><span>Invoice</span>`;
+      const moreMenu = document.createElement("details"); moreMenu.className = "admin-row-menu";
+      const moreSummary = document.createElement("summary");
+      moreSummary.className = "btn-table-action btn-secondary admin-row-menu-trigger";
+      moreSummary.setAttribute("aria-label", `More actions for order ${orderNumber}`);
+      moreSummary.title = "More actions";
+      moreSummary.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
+      const menuList = document.createElement("div"); menuList.className = "admin-row-menu-list";
+      const closeMenu = () => moreMenu.removeAttribute("open");
+
+      const invoice = document.createElement("button"); invoice.type = "button"; invoice.className = "admin-row-menu-item";
+      invoice.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg><span>Invoice</span>`;
       invoice.setAttribute("aria-label", `Download invoice for order ${orderNumber}`);
-      invoice.addEventListener("click", () => downloadInvoice(order));
+      invoice.addEventListener("click", () => { closeMenu(); downloadInvoice(order); });
 
-      const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn-table-action btn-edit";
-      edit.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg><span>Edit</span>`;
-      edit.addEventListener("click", () => openEditor({ collection: "orders", id: doc.id, data: order, creating: false }));
+      const notify = document.createElement("button"); notify.type = "button"; notify.className = "admin-row-menu-item";
+      notify.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg><span>Notify</span>`;
+      notify.title = "Send order status notification email to customer";
+      notify.addEventListener("click", () => { closeMenu(); sendOrderNotificationEmail(order); });
 
-      const ignore = document.createElement("button"); ignore.type = "button"; ignore.className = "btn-table-action btn-ignore";
-      ignore.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg><span>Ignore</span>`;
+      const feedbackLinkBtn = document.createElement("button"); feedbackLinkBtn.type = "button"; feedbackLinkBtn.className = "admin-row-menu-item";
+      feedbackLinkBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg><span>Feedback Link</span>`;
+      feedbackLinkBtn.title = "Copy customer feedback link for this order";
+      feedbackLinkBtn.addEventListener("click", () => { closeMenu(); copyCustomerFeedbackLink(order, doc.id, feedbackLinkBtn); });
+
+      const edit = document.createElement("button"); edit.type = "button"; edit.className = "admin-row-menu-item";
+      edit.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg><span>Edit</span>`;
+      edit.addEventListener("click", () => { closeMenu(); openEditor({ collection: "orders", id: doc.id, data: order, creating: false }); });
+
+      const ignore = document.createElement("button"); ignore.type = "button"; ignore.className = "admin-row-menu-item";
+      ignore.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg><span>Ignore customer</span>`;
       ignore.title = "Ignore customer from analytics, dashboard, and orders list";
       ignore.addEventListener("click", () => {
+        closeMenu();
         const ident = customerIdentity(order, doc.id);
         if (window.confirm(`Ignore customer "${ident.label}"? All their orders will be hidden from dashboard metrics, sales analytics, and the orders list.`)) {
           toggleIgnoreCustomer(order, doc.id);
         }
       });
 
-      const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn-table-action danger";
-      remove.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`;
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "admin-row-menu-item is-danger";
+      remove.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg><span>Delete</span>`;
       remove.title = "Delete this order";
       remove.addEventListener("click", async () => {
+        closeMenu();
         if (!window.confirm(`Delete order ${orderNumber}? This cannot be undone.`)) return;
         try {
           await db.collection("orders").doc(doc.id).delete();
@@ -4185,22 +4409,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         } catch (error) { reportError(error); }
       });
 
-
-      const notify = document.createElement("button"); notify.type = "button"; notify.className = "btn-table-action btn-notify";
-      notify.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg><span>Notify</span>`;
-      notify.title = "Send order status notification email to customer";
-      notify.addEventListener("click", () => {
-        sendOrderNotificationEmail(order);
-      });
-
-      const feedbackLinkBtn = document.createElement("button"); feedbackLinkBtn.type = "button"; feedbackLinkBtn.className = "btn-table-action btn-secondary";
-      feedbackLinkBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg><span>Feedback Link</span>`;
-      feedbackLinkBtn.title = "Copy customer feedback link for this order";
-      feedbackLinkBtn.addEventListener("click", () => {
-        copyCustomerFeedbackLink(order, doc.id, feedbackLinkBtn);
-      });
-
-      actions.append(manage, invoice, notify, feedbackLinkBtn, edit, ignore, remove); actionCell.append(actions); row.append(actionCell); body.append(row);
+      menuList.append(invoice, notify, feedbackLinkBtn, edit, ignore, remove);
+      moreMenu.append(moreSummary, menuList);
+      actions.append(manage, moreMenu); actionCell.append(actions); row.append(actionCell); body.append(row);
     });
     table.append(body); wrapper.append(table); container.append(wrapper);
   }

@@ -6,8 +6,17 @@
   <title>Admin Dashboard | Creative Souls 3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=20261209" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css?v=20261230e" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('csAdminTheme') === 'neobrutal') {
+          document.documentElement.setAttribute('data-ui-theme', 'neobrutal');
+        }
+      } catch {}
+    })();
+  </script>
 
 </head>
 <body>
@@ -266,6 +275,10 @@
             <span>Active Admin</span>
           </div>
         </div>
+        <button type="button" class="admin-sidebar-logout admin-sidebar-theme-btn" id="sidebar-theme-btn" aria-pressed="false" title="Switch UI style between Standard and Neo-Brutalism">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="6" height="6" fill="currentColor"/><line x1="15" y1="10" x2="17" y2="10"/><line x1="7" y1="16" x2="17" y2="16"/></svg>
+          <span id="sidebar-theme-label">Neo-Brutalism UI</span>
+        </button>
         <button type="button" class="admin-sidebar-logout" id="admin-logout-btn" title="Sign out of Admin Dashboard">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
           <span>Sign Out</span>
@@ -298,6 +311,10 @@
             <span class="admin-status-dot"></span>
             <span id="admin-status">Connected</span>
           </div>
+          <button type="button" class="admin-topbar-btn admin-theme-toggle" id="topbar-theme-btn" aria-pressed="false" title="Switch UI style between Standard and Neo-Brutalism">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="6" height="6" fill="currentColor"/><line x1="15" y1="10" x2="17" y2="10"/><line x1="7" y1="16" x2="17" y2="16"/></svg>
+            <span id="topbar-theme-label">Neo-Brutal</span>
+          </button>
           <button type="button" class="admin-topbar-btn" id="topbar-refresh-btn" onclick="document.getElementById('refresh-orders').click()" title="Refresh orders">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
             <span>Refresh</span>
@@ -3779,7 +3796,7 @@
 
     // Auto-dismiss dropdowns when clicking outside
     document.addEventListener('click', (event) => {
-      document.querySelectorAll('.admin-status-filter[open], .admin-ignored-customers[open]').forEach(details => {
+      document.querySelectorAll('.admin-status-filter[open], .admin-ignored-customers[open], .admin-row-menu[open]').forEach(details => {
         if (!details.contains(event.target)) {
           details.removeAttribute('open');
         }
@@ -3807,7 +3824,7 @@
     // Escape key dismisses all open popups, dropdowns, dialogs, and mobile drawer
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
-        document.querySelectorAll('.admin-status-filter[open], .admin-ignored-customers[open]').forEach(details => {
+        document.querySelectorAll('.admin-status-filter[open], .admin-ignored-customers[open], .admin-row-menu[open]').forEach(details => {
           details.removeAttribute('open');
         });
         document.querySelectorAll('dialog[open]').forEach(dlg => dlg.close());
@@ -3937,6 +3954,69 @@
     })();
   </script>
 
+  <!-- UI Theme Switcher (Standard / Neo-Brutalism) -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'csAdminTheme';
+      const btn = document.getElementById('topbar-theme-btn');
+      const label = document.getElementById('topbar-theme-label');
+      const sidebarBtn = document.getElementById('sidebar-theme-btn');
+      const sidebarLabel = document.getElementById('sidebar-theme-label');
+
+      function applyTheme(theme) {
+        const isBrutal = theme === 'neobrutal';
+        if (isBrutal) {
+          document.documentElement.setAttribute('data-ui-theme', 'neobrutal');
+        } else {
+          document.documentElement.removeAttribute('data-ui-theme');
+        }
+        [btn, sidebarBtn].forEach(el => {
+          if (!el) return;
+          el.setAttribute('aria-pressed', isBrutal ? 'true' : 'false');
+          el.classList.toggle('is-active', isBrutal);
+          el.title = isBrutal
+            ? 'Switch back to Standard UI'
+            : 'Switch UI to Neo-Brutalism';
+        });
+        if (label) {
+          label.textContent = isBrutal ? 'Standard UI' : 'Neo-Brutal';
+        }
+        if (sidebarLabel) {
+          sidebarLabel.textContent = isBrutal ? 'Standard UI' : 'Neo-Brutalism UI';
+        }
+      }
+
+      window.setAdminUiTheme = function (theme) {
+        const next = theme === 'neobrutal' ? 'neobrutal' : 'default';
+        try { localStorage.setItem(STORAGE_KEY, next); } catch {}
+        applyTheme(next);
+        if (typeof window.showAdminToast === 'function') {
+          window.showAdminToast(
+            next === 'neobrutal'
+              ? 'Switched to Neo-Brutalism UI'
+              : 'Switched to Standard UI',
+            'info'
+          );
+        }
+        return next;
+      };
+
+      window.toggleAdminUiTheme = function () {
+        const current = document.documentElement.getAttribute('data-ui-theme') === 'neobrutal'
+          ? 'neobrutal'
+          : 'default';
+        return window.setAdminUiTheme(current === 'neobrutal' ? 'default' : 'neobrutal');
+      };
+
+      let saved = 'default';
+      try { saved = localStorage.getItem(STORAGE_KEY) || 'default'; } catch {}
+      applyTheme(saved);
+
+      btn?.addEventListener('click', () => window.toggleAdminUiTheme());
+      sidebarBtn?.addEventListener('click', () => window.toggleAdminUiTheme());
+    })();
+  </script>
+
   <!-- Quick Jump / Command Palette -->
   <script>
     (function () {
@@ -3967,6 +4047,7 @@
           { group: 'Quick Actions', label: 'Create Support Ticket', hint: 'Raise a ticket for a customer', run: () => { navigateTo('tickets'); document.getElementById('create-ticket-btn')?.click(); } },
           { group: 'Quick Actions', label: 'Refresh Orders', hint: 'Reload latest orders from Firestore', run: () => document.getElementById('refresh-orders')?.click() },
           { group: 'Quick Actions', label: 'Export Orders CSV', hint: 'Download filtered orders spreadsheet', run: () => document.getElementById('export-orders')?.click() },
+          { group: 'Quick Actions', label: 'Toggle Neo-Brutalism UI', hint: 'Switch between Standard and Neo-Brutalism style', run: () => window.toggleAdminUiTheme?.() },
           { group: 'Quick Actions', label: 'Open Live Store', hint: 'View storefront in new tab', run: () => window.open('index.html', '_blank') },
         ];
 

@@ -260,3 +260,199 @@ window.addEventListener("storage", (e) => {
     updateHeaderCartCount();
   }
 });
+
+// Detect inbuilt/in-app browsers (Instagram, Facebook, WhatsApp, etc.) and offer opening in an external browser
+(function initInAppBrowserBanner() {
+  const DISMISS_KEY = "cs_inapp_banner_dismissed";
+
+  function detectInAppBrowser() {
+    const ua = String(navigator.userAgent || "");
+    const lower = ua.toLowerCase();
+    const isAndroid = /android/i.test(ua);
+    const isIOS = /iphone|ipad|ipod/i.test(ua);
+
+    const patterns = [
+      { regex: /instagram/i, name: "Instagram" },
+      { regex: /fban|fbav|fb_iab/i, name: "Facebook" },
+      { regex: /messenger/i, name: "Messenger" },
+      { regex: /whatsapp/i, name: "WhatsApp" },
+      { regex: /snapchat/i, name: "Snapchat" },
+      { regex: /twitter/i, name: "X / Twitter" },
+      { regex: /linkedinapp/i, name: "LinkedIn" },
+      { regex: /bytedancewebview|tiktok|musical_ly/i, name: "TikTok" },
+      { regex: /pinterest/i, name: "Pinterest" },
+      { regex: /telegram/i, name: "Telegram" },
+      { regex: /line\//i, name: "Line" },
+    ];
+
+    for (const p of patterns) {
+      if (p.regex.test(ua)) return { isInApp: true, appName: p.name, isAndroid, isIOS };
+    }
+
+    // Generic Android WebView
+    if (isAndroid && (/;\s*wv\b/i.test(ua) || (lower.includes("version/") && lower.includes("chrome/")))) {
+      return { isInApp: true, appName: "this app's", isAndroid, isIOS };
+    }
+
+    // Generic iOS WebView (AppleWebKit without Safari token)
+    if (isIOS && /applewebkit/i.test(ua) && !/safari\//i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua)) {
+      return { isInApp: true, appName: "this app's", isAndroid, isIOS };
+    }
+
+    return { isInApp: false, appName: "", isAndroid, isIOS };
+  }
+
+  function showInAppBrowserBanner() {
+    try {
+      if (sessionStorage.getItem(DISMISS_KEY) === "1") return;
+    } catch {}
+
+    const info = detectInAppBrowser();
+    if (!info.isInApp) return;
+    if (document.getElementById("cs-inapp-browser-banner")) return;
+
+    if (!document.getElementById("cs-inapp-browser-styles")) {
+      const style = document.createElement("style");
+      style.id = "cs-inapp-browser-styles";
+      style.textContent = `
+        .cs-inapp-banner {
+          position: sticky;
+          top: 0;
+          z-index: 9999;
+          background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+          color: #f8fafc;
+          padding: 10px 14px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+        }
+        .cs-inapp-banner-text {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          min-width: 0;
+          flex: 1 1 200px;
+          font-size: 0.8rem;
+          line-height: 1.35;
+        }
+        .cs-inapp-banner-text strong {
+          font-size: 0.84rem;
+          color: #ffffff;
+        }
+        .cs-inapp-banner-text span {
+          color: #cbd5e1;
+          font-size: 0.76rem;
+        }
+        .cs-inapp-banner-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+        .cs-inapp-btn {
+          appearance: none;
+          border: 0;
+          border-radius: 999px;
+          padding: 7px 14px;
+          font-size: 0.78rem;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+        }
+        .cs-inapp-btn-primary {
+          background: #10b981;
+          color: #ffffff;
+        }
+        .cs-inapp-btn-secondary {
+          background: rgba(255, 255, 255, 0.14);
+          color: #f8fafc;
+        }
+        .cs-inapp-btn-close {
+          background: transparent;
+          color: #94a3b8;
+          border: 0;
+          font-size: 1.2rem;
+          line-height: 1;
+          padding: 4px 6px;
+          cursor: pointer;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    const currentUrl = window.location.href;
+    const urlNoScheme = currentUrl.replace(/^https?:\/\//i, "");
+    const intentUrl = `intent://${urlNoScheme}#Intent;scheme=${window.location.protocol.replace(":", "") || "https"};action=android.intent.action.VIEW;end`;
+
+    const banner = document.createElement("div");
+    banner.id = "cs-inapp-browser-banner";
+    banner.className = "cs-inapp-banner";
+    banner.setAttribute("role", "region");
+    banner.setAttribute("aria-label", "Open in external browser");
+
+    const titleText = info.appName === "this app's"
+      ? "Viewing in an in-app browser"
+      : `Viewing in ${info.appName}'s browser`;
+    const subText = info.isIOS
+      ? "Tap ⋯ or Share → Open in Safari for full login, checkout & tracking features."
+      : "Open in Chrome or your main browser for login, checkout & best performance.";
+
+    const openBtnHtml = info.isAndroid
+      ? `<a href="${intentUrl}" class="cs-inapp-btn cs-inapp-btn-primary" id="cs-inapp-open-btn">Open in Browser ↗</a>`
+      : "";
+
+    banner.innerHTML = `
+      <div class="cs-inapp-banner-text">
+        <strong>${titleText}</strong>
+        <span>${subText}</span>
+      </div>
+      <div class="cs-inapp-banner-actions">
+        ${openBtnHtml}
+        <button type="button" class="cs-inapp-btn ${info.isAndroid ? "cs-inapp-btn-secondary" : "cs-inapp-btn-primary"}" id="cs-inapp-copy-btn">Copy Link</button>
+        <button type="button" class="cs-inapp-btn-close" id="cs-inapp-close-btn" aria-label="Dismiss banner">&times;</button>
+      </div>
+    `;
+
+    document.body.prepend(banner);
+
+    const copyBtn = banner.querySelector("#cs-inapp-copy-btn");
+    copyBtn?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(currentUrl);
+      } catch {
+        const temp = document.createElement("textarea");
+        temp.value = currentUrl;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        try { document.execCommand("copy"); } catch {}
+        temp.remove();
+      }
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = "Copied!";
+      window.showToast?.("Link copied — paste it in Chrome or Safari.", "success");
+      setTimeout(() => { copyBtn.textContent = prev; }, 2200);
+    });
+
+    banner.querySelector("#cs-inapp-close-btn")?.addEventListener("click", () => {
+      try { sessionStorage.setItem(DISMISS_KEY, "1"); } catch {}
+      banner.remove();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", showInAppBrowserBanner);
+  } else {
+    showInAppBrowserBanner();
+  }
+})();
