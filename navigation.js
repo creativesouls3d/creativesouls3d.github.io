@@ -456,3 +456,249 @@ window.addEventListener("storage", (e) => {
     showInAppBrowserBanner();
   }
 })();
+
+// ── Client UI Theme Switcher (Standard / Neo-Brutalism) ─────────────────
+(function () {
+  const isAdminPage = () => Boolean(
+    document.getElementById("admin-tools") ||
+    /(?:^|\/)admin\.html$/i.test(window.location.pathname || "")
+  );
+  if (isAdminPage()) return;
+
+  const CLIENT_THEME_KEY = "csClientTheme";
+  const CLIENT_THEME_MANDATORY_KEY = "csClientThemeMandatory";
+  const CLIENT_THEME_ADMIN_DEFAULT_KEY = "csClientThemeAdminDefault";
+  let themeMandatory = false;
+  try { themeMandatory = localStorage.getItem(CLIENT_THEME_MANDATORY_KEY) === "true"; } catch {}
+
+  function applyClientTheme(theme) {
+    const isBrutal = theme === "neobrutal";
+    if (isBrutal) {
+      document.documentElement.setAttribute("data-ui-theme", "neobrutal");
+    } else {
+      document.documentElement.removeAttribute("data-ui-theme");
+    }
+    window.dispatchEvent(new CustomEvent("cs-theme-change", {
+      detail: { theme: isBrutal ? "neobrutal" : "default", mandatory: themeMandatory }
+    }));
+  }
+
+  window.getClientUiTheme = function () {
+    return document.documentElement.getAttribute("data-ui-theme") === "neobrutal" ? "neobrutal" : "default";
+  };
+
+  window.isClientUiThemeMandatory = function () {
+    return themeMandatory;
+  };
+
+  window.setClientUiTheme = function (theme) {
+    if (themeMandatory) {
+      window.showToast?.("This UI theme is set by the store admin.", "info");
+      return window.getClientUiTheme();
+    }
+    const next = theme === "neobrutal" ? "neobrutal" : "default";
+    try { localStorage.setItem(CLIENT_THEME_KEY, next); } catch {}
+    applyClientTheme(next);
+    window.showToast?.(
+      next === "neobrutal" ? "Switched to Neo-Brutalism UI" : "Switched to Standard UI",
+      "info"
+    );
+    return next;
+  };
+
+  window.toggleClientUiTheme = function () {
+    return window.setClientUiTheme(window.getClientUiTheme() === "neobrutal" ? "default" : "neobrutal");
+  };
+
+  // Apply cached state immediately to avoid flash before Firestore responds
+  let initial = "default";
+  try {
+    const adminDefault = localStorage.getItem(CLIENT_THEME_ADMIN_DEFAULT_KEY);
+    const saved = localStorage.getItem(CLIENT_THEME_KEY);
+    if (themeMandatory && adminDefault) initial = adminDefault;
+    else if (saved) initial = saved;
+    else if (adminDefault) initial = adminDefault;
+  } catch {}
+  applyClientTheme(initial);
+
+  // Sync live admin preference from Firestore settings/storefront
+  function syncAdminUiTheme(attemptsLeft = 10) {
+    const firestore = (typeof db !== "undefined" && db && typeof db.collection === "function")
+      ? db
+      : (window.db && typeof window.db.collection === "function" ? window.db : (window.firebase?.firestore ? window.firebase.firestore() : null));
+    if (!firestore) {
+      if (attemptsLeft > 0) setTimeout(() => syncAdminUiTheme(attemptsLeft - 1), 300);
+      return;
+    }
+    firestore.collection("settings").doc("storefront").get().then(snapshot => {
+      if (!snapshot.exists) return;
+      const data = snapshot.data() || {};
+      const adminTheme = data.clientUiTheme === "neobrutal" ? "neobrutal" : "default";
+      const isMandatory = data.clientUiThemeMandatory === true;
+      themeMandatory = isMandatory;
+      try {
+        localStorage.setItem(CLIENT_THEME_ADMIN_DEFAULT_KEY, adminTheme);
+        localStorage.setItem(CLIENT_THEME_MANDATORY_KEY, String(isMandatory));
+      } catch {}
+      let userChoice = null;
+      try { userChoice = localStorage.getItem(CLIENT_THEME_KEY); } catch {}
+      const effective = isMandatory ? adminTheme : (userChoice || adminTheme);
+      applyClientTheme(effective);
+    }).catch(() => {});
+  }
+  syncAdminUiTheme();
+})();
+
+// ── Shared Customer Wishlist Helper (localStorage + Firestore users/{email}) ──
+(function () {
+  if (window.CSWishlist) return;
+  const WISHLIST_KEY = "cs_wishlist";
+  let items = [];
+  let activeUser = null;
+
+  function loadLocal() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(WISHLIST_KEY) || "[]");
+      return Array.isArray(parsed) ? parsed.filter(item => item && item.id) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocal(list) {
+    try { localStorage.setItem(WISHLIST_KEY, JSON.stringify(list)); } catch {}
+  }
+
+  function normalizeItem(product) {
+    if (!product) return null;
+    const id = String(product.productId || product.id || "").trim();
+    if (!id) return null;
+    const rawImg = String(product.imageUrl || product.image_url || product.image || "");
+    const firstImg = rawImg
+      .split(",")
+      .map(u => u.trim())
+      .find(u => u && !/\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(u)) || "logo_creativesouls.jpg";
+    return {
+      id,
+      productId: id,
+      productName: String(product.productName || product.name || "Untitled product").trim(),
+      price: Number(product.price || 0),
+      category: String(product.category || "").trim(),
+      imageUrl: firstImg,
+      addedAt: product.addedAt || new Date().toISOString()
+    };
+  }
+
+  function emitChange() {
+    window.dispatchEvent(new CustomEvent("cs-wishlist-change", { detail: { items: items.slice() } }));
+  }
+
+  function getFirestoreDb() {
+    if (typeof db !== "undefined" && db && typeof db.collection === "function") return db;
+    if (window.db && typeof window.db.collection === "function") return window.db;
+    if (window.firebase?.firestore) return window.firebase.firestore();
+    return null;
+  }
+
+  async function persistToFirestore() {
+    const user = activeUser || window.firebase?.auth?.()?.currentUser || null;
+    const email = String(user?.email || "").trim();
+    const firestore = getFirestoreDb();
+    if (!email || !firestore) return;
+    try {
+      await firestore.collection("users").doc(email).set({
+        email,
+        displayName: user.displayName || "",
+        wishlist: items,
+        wishlistUpdatedAt: new Date().toISOString()
+      }, { merge: true });
+    } catch (err) {
+      console.warn("Could not sync wishlist to Firestore:", err);
+    }
+  }
+
+  items = loadLocal();
+
+  const api = {
+    getItems() {
+      return items.slice();
+    },
+    has(productId) {
+      const target = String(productId || "").trim();
+      if (!target) return false;
+      return items.some(item => item.id === target || item.productId === target);
+    },
+    async toggle(product) {
+      const normalized = normalizeItem(product);
+      if (!normalized) return false;
+      const existingIdx = items.findIndex(item => item.id === normalized.id);
+      let added = false;
+      if (existingIdx >= 0) {
+        items.splice(existingIdx, 1);
+        added = false;
+      } else {
+        items.unshift(normalized);
+        added = true;
+      }
+      saveLocal(items);
+      emitChange();
+      window.showToast?.(
+        added ? `Added "${normalized.productName}" to wishlist` : `Removed "${normalized.productName}" from wishlist`,
+        added ? "success" : "info"
+      );
+      await persistToFirestore();
+      return added;
+    },
+    async remove(productId) {
+      const target = String(productId || "").trim();
+      if (!target) return false;
+      const next = items.filter(item => item.id !== target && item.productId !== target);
+      if (next.length === items.length) return false;
+      items = next;
+      saveLocal(items);
+      emitChange();
+      await persistToFirestore();
+      return true;
+    },
+    async syncFromFirestore(user) {
+      activeUser = user || null;
+      const email = String(user?.email || "").trim();
+      const firestore = getFirestoreDb();
+      if (!email || !firestore) {
+        emitChange();
+        return items.slice();
+      }
+      try {
+        const doc = await firestore.collection("users").doc(email).get();
+        const remote = doc.exists && Array.isArray(doc.data()?.wishlist)
+          ? doc.data().wishlist.map(normalizeItem).filter(Boolean)
+          : [];
+        const local = loadLocal();
+        const mergedMap = new Map();
+        remote.forEach(item => mergedMap.set(item.id, item));
+        local.forEach(item => {
+          if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+        });
+        items = Array.from(mergedMap.values());
+        saveLocal(items);
+        if (local.length > 0 && items.length > remote.length) {
+          await persistToFirestore();
+        }
+        emitChange();
+      } catch (err) {
+        console.warn("Could not load wishlist from Firestore:", err);
+      }
+      return items.slice();
+    }
+  };
+
+  window.CSWishlist = api;
+
+  if (window.firebase?.auth) {
+    firebase.auth().onAuthStateChanged(user => {
+      activeUser = user || null;
+      if (user) api.syncFromFirestore(user);
+      else emitChange();
+    });
+  }
+})();

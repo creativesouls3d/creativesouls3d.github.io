@@ -161,6 +161,110 @@
       width: 100%;
     }
 
+    /* Live auto-advancing product gallery */
+    #product-photo-container {
+      position: relative;
+      overflow: hidden;
+    }
+
+    #product-image.is-transitioning {
+      animation: productGalleryReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes productGalleryReveal {
+      from {
+        opacity: 0.25;
+        transform: scale(1.045);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .product-gallery-progress {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(15, 23, 42, 0.08);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .product-gallery-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #ea580c);
+      border-radius: 0 3px 3px 0;
+      transform-origin: left center;
+    }
+
+    .product-gallery-progress-bar.is-running {
+      animation: productGalleryProgress var(--gallery-interval, 4200ms) linear forwards;
+    }
+
+    @keyframes productGalleryProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    .product-gallery-counter {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 4;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+
+    .product-gallery-nav {
+      position: absolute;
+      top: 42%;
+      transform: translateY(-50%);
+      z-index: 4;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(15, 23, 42, 0.56);
+      color: #fff;
+      font-size: 1.1rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+      opacity: 0.85;
+    }
+
+    .product-gallery-nav:hover {
+      background: rgba(15, 23, 42, 0.88);
+      opacity: 1;
+      transform: translateY(-50%) scale(1.06);
+    }
+
+    .product-gallery-nav.prev { left: 10px; }
+    .product-gallery-nav.next { right: 10px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #product-image.is-transitioning,
+      .product-gallery-progress-bar.is-running {
+        animation: none !important;
+      }
+    }
+
     .product-media-switcher {
       width: min(1140px, calc(100% - 32px));
       box-sizing: border-box;
@@ -787,6 +891,12 @@
 
       <!-- Photo Gallery View -->
       <div id="product-photo-container" class="product-image">
+        <div id="product-gallery-progress" class="product-gallery-progress" hidden aria-hidden="true">
+          <div id="product-gallery-progress-bar" class="product-gallery-progress-bar"></div>
+        </div>
+        <span id="product-gallery-counter" class="product-gallery-counter" hidden aria-live="polite">1 / 1</span>
+        <button type="button" id="product-gallery-prev" class="product-gallery-nav prev" aria-label="Previous image" hidden>&#8249;</button>
+        <button type="button" id="product-gallery-next" class="product-gallery-nav next" aria-label="Next image" hidden>&#8250;</button>
         <img id="product-image" src="" alt="Product image" />
         <video id="product-video" controls playsinline preload="metadata" hidden></video>
         <p id="product-image-hint" class="product-image-hint">Click to view and zoom</p>
@@ -1049,9 +1159,64 @@
     const productThumbnails = document.getElementById("product-thumbnails");
     const imageDialog = document.getElementById("product-image-dialog");
     const largeImage = document.getElementById("product-image-large");
+    const productPhotoContainer = document.getElementById("product-photo-container");
+    const productGalleryProgress = document.getElementById("product-gallery-progress");
+    const productGalleryProgressBar = document.getElementById("product-gallery-progress-bar");
+    const productGalleryCounter = document.getElementById("product-gallery-counter");
+    const productGalleryPrev = document.getElementById("product-gallery-prev");
+    const productGalleryNext = document.getElementById("product-gallery-next");
+    const GALLERY_AUTOPLAY_MS = 4200;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let galleryAutoplayTimer = null;
+    let galleryPausedByHover = false;
     let productImages = [];
     let activeImageIndex = 0;
     let zoom = 1;
+
+    function stopGalleryAutoplay() {
+      if (galleryAutoplayTimer) {
+        clearTimeout(galleryAutoplayTimer);
+        galleryAutoplayTimer = null;
+      }
+      if (productGalleryProgressBar) {
+        productGalleryProgressBar.classList.remove("is-running");
+        productGalleryProgressBar.style.width = "0%";
+      }
+    }
+
+    function canAutoplayGallery() {
+      if (prefersReducedMotion) return false;
+      if (productImages.length < 2) return false;
+      if (document.hidden) return false;
+      if (galleryPausedByHover) return false;
+      if (imageDialog?.open) return false;
+      if (productPhotoContainer?.hidden) return false;
+      if (productVideo && !productVideo.hidden && !productVideo.paused) return false;
+      return true;
+    }
+
+    function restartGalleryAutoplay() {
+      stopGalleryAutoplay();
+      const hasMultiple = productImages.length > 1;
+      if (productGalleryProgress) productGalleryProgress.hidden = !hasMultiple || prefersReducedMotion;
+      if (productGalleryCounter) {
+        productGalleryCounter.hidden = !hasMultiple;
+        productGalleryCounter.textContent = `${activeImageIndex + 1} / ${productImages.length}`;
+      }
+      if (productGalleryPrev) productGalleryPrev.hidden = !hasMultiple;
+      if (productGalleryNext) productGalleryNext.hidden = !hasMultiple;
+      if (!canAutoplayGallery()) return;
+      if (productGalleryProgressBar) {
+        productGalleryProgressBar.style.setProperty("--gallery-interval", `${GALLERY_AUTOPLAY_MS}ms`);
+        void productGalleryProgressBar.offsetWidth;
+        productGalleryProgressBar.classList.add("is-running");
+      }
+      galleryAutoplayTimer = setTimeout(() => {
+        if (!canAutoplayGallery()) return;
+        const nextIndex = (activeImageIndex + 1) % productImages.length;
+        selectProductImage(nextIndex, { animate: true });
+      }, GALLERY_AUTOPLAY_MS);
+    }
 
     function isProductVideoUrl(url) {
       return /\.(mp4|webm|mov|m4v|avi|mkv|ogv|3gp|wmv)(?:[?#]|$)/i.test(String(url || "").trim());
@@ -1061,9 +1226,10 @@
       return (urls || []).find(url => url && !isProductVideoUrl(url)) || "logo_creativesouls.jpg";
     }
 
-    function selectProductImage(index) {
-      activeImageIndex = index;
-      const src = productImages[index];
+    function selectProductImage(index, { animate = false } = {}) {
+      if (!productImages.length) return;
+      activeImageIndex = ((index % productImages.length) + productImages.length) % productImages.length;
+      const src = productImages[activeImageIndex];
       const isVideo = isProductVideoUrl(src);
       if (isVideo && productVideo) {
         productImage.hidden = true;
@@ -1078,18 +1244,53 @@
           productVideo.hidden = true;
         }
         productImage.hidden = false;
+        if (animate && !prefersReducedMotion) {
+          productImage.classList.remove("is-transitioning");
+          void productImage.offsetWidth;
+          productImage.classList.add("is-transitioning");
+        }
         productImage.src = src;
         largeImage.src = src;
-        productImage.alt = `${currentProduct?.productName || "Product"} image ${index + 1}`;
+        productImage.alt = `${currentProduct?.productName || "Product"} image ${activeImageIndex + 1}`;
         largeImage.alt = productImage.alt;
         if (productImageHint) productImageHint.textContent = "Click to view and zoom";
       }
       productThumbnails.querySelectorAll("button").forEach((button, i) => {
-        button.classList.toggle("active", i === index);
-        button.setAttribute("aria-pressed", String(i === index));
+        const isActive = i === activeImageIndex;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+        if (isActive && typeof button.scrollIntoView === "function" && productImages.length > 2) {
+          button.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+        }
       });
       resetImageZoom();
+      restartGalleryAutoplay();
     }
+
+    productPhotoContainer?.addEventListener("mouseenter", () => {
+      galleryPausedByHover = true;
+      stopGalleryAutoplay();
+    });
+    productPhotoContainer?.addEventListener("mouseleave", () => {
+      galleryPausedByHover = false;
+      restartGalleryAutoplay();
+    });
+    productGalleryPrev?.addEventListener("click", event => {
+      event.stopPropagation();
+      selectProductImage(activeImageIndex - 1, { animate: true });
+    });
+    productGalleryNext?.addEventListener("click", event => {
+      event.stopPropagation();
+      selectProductImage(activeImageIndex + 1, { animate: true });
+    });
+    productVideo?.addEventListener("play", stopGalleryAutoplay);
+    productVideo?.addEventListener("pause", restartGalleryAutoplay);
+    productVideo?.addEventListener("ended", () => selectProductImage(activeImageIndex + 1, { animate: true }));
+    imageDialog?.addEventListener("close", restartGalleryAutoplay);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopGalleryAutoplay();
+      else restartGalleryAutoplay();
+    });
 
     function resetImageZoom() {
       zoom = 1;
@@ -1122,7 +1323,10 @@
       document.querySelector('meta[name="twitter:image"]').content = absoluteImage;
     }
 
-    productImage.addEventListener("click", () => imageDialog.showModal());
+    productImage.addEventListener("click", () => {
+      stopGalleryAutoplay();
+      imageDialog.showModal();
+    });
     imageDialog.querySelector(".product-image-dialog-close").addEventListener("click", () => imageDialog.close());
     imageDialog.querySelector(".product-image-zoom-in").addEventListener("click", () => changeImageZoom(0.25));
     imageDialog.querySelector(".product-image-zoom-out").addEventListener("click", () => changeImageZoom(-0.25));
@@ -2771,7 +2975,7 @@
               thumbnail.alt = "";
               button.appendChild(thumbnail);
             }
-            button.addEventListener("click", () => selectProductImage(index));
+            button.addEventListener("click", () => selectProductImage(index, { animate: true }));
             productThumbnails.appendChild(button);
           });
           productThumbnails.hidden = productImages.length < 2;

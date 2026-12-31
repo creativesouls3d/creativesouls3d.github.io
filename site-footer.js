@@ -1,4 +1,23 @@
 (() => {
+  // Ensure client UI theme applies on pages that don't load navigation.js (e.g. policies).
+  // Defaults to the simple standard UI if the user has not chosen a theme.
+  const isAdminPage = Boolean(
+    document.getElementById("admin-tools") ||
+    /(?:^|\/)admin\.html$/i.test(window.location.pathname || "")
+  );
+  if (!isAdminPage) {
+    try {
+      const savedTheme = localStorage.getItem("csClientTheme");
+      if (savedTheme === "neobrutal") {
+        document.documentElement.setAttribute("data-ui-theme", "neobrutal");
+      } else {
+        document.documentElement.removeAttribute("data-ui-theme");
+      }
+    } catch {
+      document.documentElement.removeAttribute("data-ui-theme");
+    }
+  }
+
   const footer = document.querySelector("footer");
   if (!footer) return;
 

@@ -688,6 +688,10 @@
             <div class="aqc-icon">📦</div>
             <span>My Orders</span>
           </a>
+          <a href="#account-wishlist-section" class="account-quick-card">
+            <div class="aqc-icon">❤️</div>
+            <span>Wishlist</span>
+          </a>
           <a href="cart.html" class="account-quick-card">
             <div class="aqc-icon">🛒</div>
             <span>View Cart</span>
@@ -696,6 +700,60 @@
             <div class="aqc-icon">📍</div>
             <span>Track Order</span>
           </a>
+        </div>
+
+        <!-- Appearance & Theme Switcher -->
+        <div class="acct-section-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          </svg>
+          Appearance &amp; Theme
+        </div>
+        <div class="account-theme-card" id="account-theme-card">
+          <div class="account-theme-header">
+            <h3>Storefront UI Theme</h3>
+            <p>Choose your preferred look across the entire Creative Souls 3D website.</p>
+          </div>
+          <div class="account-theme-options" role="group" aria-label="Choose website theme">
+            <button type="button" class="theme-option-btn" data-theme-choice="default" aria-pressed="true">
+              <span class="theme-option-swatch is-standard" aria-hidden="true"></span>
+              <span class="theme-option-copy">
+                <strong>Standard UI</strong>
+                <small>Soft shadows, rounded cards &amp; classic dark/amber look</small>
+              </span>
+              <span class="theme-option-pill">Active</span>
+            </button>
+            <button type="button" class="theme-option-btn" data-theme-choice="neobrutal" aria-pressed="false">
+              <span class="theme-option-swatch is-neobrutal" aria-hidden="true"></span>
+              <span class="theme-option-copy">
+                <strong>Neo-Brutalism UI</strong>
+                <small>Bold ink borders, halftone canvas, hard offset shadows &amp; vivid accents</small>
+              </span>
+              <span class="theme-option-pill">Active</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- My Wishlist Card -->
+        <div class="acct-section-label" id="account-wishlist-section">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+          My Wishlist
+        </div>
+        <div class="account-wishlist-card" id="account-wishlist-card">
+          <div class="account-wishlist-header">
+            <div>
+              <h3>Saved Products</h3>
+              <p>Products you've loved and saved for later.</p>
+            </div>
+            <span id="account-wishlist-count" class="wishlist-count-pill">0 items</span>
+          </div>
+          <div id="account-wishlist-list" class="account-wishlist-list">
+            <p class="wishlist-empty-msg">No saved products yet. Tap the heart icon on any product to add it to your wishlist.</p>
+          </div>
         </div>
 
         <!-- Wallet & Credits Card -->

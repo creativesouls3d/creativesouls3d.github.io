@@ -73,6 +73,10 @@ function renderProduct(data) {
       <input type="number" id="qty" value="1" min="1" />
       <button id="addCart">Add to Cart</button>
       <button id="buyNow">Buy Now</button>
+      <button type="button" id="wishlistToggle" class="product-wishlist-btn" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span id="wishlistToggleLabel">Save to Wishlist</span>
+      </button>
     </div>
     <a href="index.html" class="back-button">Back to Products</a>
   `;
@@ -119,6 +123,24 @@ function renderProduct(data) {
 
     window.location.href = "cart.html";
   };
+
+  const wishlistBtn = document.getElementById("wishlistToggle");
+  const wishlistLabel = document.getElementById("wishlistToggleLabel");
+  const pid = String(data.productId || data.id || productId || "");
+  function syncProductWishlistButton() {
+    if (!wishlistBtn) return;
+    const active = Boolean(window.CSWishlist?.has(pid));
+    wishlistBtn.classList.toggle("is-active", active);
+    wishlistBtn.setAttribute("aria-pressed", active ? "true" : "false");
+    if (wishlistLabel) wishlistLabel.textContent = active ? "Wishlisted" : "Save to Wishlist";
+    const svg = wishlistBtn.querySelector("svg");
+    if (svg) svg.setAttribute("fill", active ? "currentColor" : "none");
+  }
+  wishlistBtn?.addEventListener("click", () => {
+    window.CSWishlist?.toggle({ ...data, id: pid, productId: pid });
+  });
+  window.addEventListener("cs-wishlist-change", syncProductWishlistButton);
+  syncProductWishlistButton();
 }
 
 if (container) {

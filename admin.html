@@ -217,6 +217,20 @@
             </span>
             <span class="admin-nav-label">Data Explorer</span>
           </button>
+          <button class="admin-nav-item" data-section="drafts" data-tip="Draft Log">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            </span>
+            <span class="admin-nav-label">Draft Log</span>
+            <span class="nav-badge" id="nav-drafts-badge" hidden>0</span>
+          </button>
+          <button class="admin-nav-item" data-section="wishlists" data-tip="Customer Wishlists">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </span>
+            <span class="admin-nav-label">Customer Wishlists</span>
+            <span class="nav-badge" id="nav-wishlists-badge" hidden>0</span>
+          </button>
         </div>
 
         <div class="admin-nav-divider"></div>
@@ -1251,6 +1265,29 @@
             <p id="fake-sale-status" class="admin-helper" role="status" aria-live="polite">Loading setting…</p>
           </article>
 
+          <article class="admin-panel" id="storefront-ui-settings-panel">
+            <div class="admin-panel-header">
+              <div>
+                <h2>Customer Storefront UI</h2>
+                <p class="admin-helper">Choose which UI theme is shown to all customers, and whether it is mandatory or optional for them to switch.</p>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;">
+              <label for="storefront-ui-theme" style="display:grid;gap:6px;font-weight:700;min-width:220px;">
+                <span>UI Theme for Customers</span>
+                <select id="storefront-ui-theme">
+                  <option value="default">Standard UI</option>
+                  <option value="neobrutal">Neo-Brutalism UI</option>
+                </select>
+              </label>
+              <label for="storefront-ui-mandatory" style="display:flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;margin-top:20px;">
+                <input id="storefront-ui-mandatory" type="checkbox" style="width:18px;height:18px;accent-color:#f59e0b;" />
+                <span>Make this UI mandatory (lock theme switcher for customers)</span>
+              </label>
+            </div>
+            <p id="storefront-ui-status" class="admin-helper" role="status" aria-live="polite">Loading setting…</p>
+          </article>
+
           <!-- Catalog Stats Strip -->
           <div class="catalog-stats-strip" id="catalog-stats-strip" aria-label="Catalog overview">
             <div class="catalog-stat-pill">
@@ -1371,6 +1408,123 @@
               <button id="create-product" type="button" class="btn btn-secondary">+ New Product</button>
             </div>
             <div id="collection-list"></div>
+          </article>
+        </section>
+
+        <!-- ══════════════════════════════════════════════════════════
+             DRAFT LOG SECTION
+        ══════════════════════════════════════════════════════════ -->
+        <section class="admin-section" id="section-drafts">
+          <div class="admin-page-hdr">
+            <div class="admin-page-hdr-left">
+              <p class="eyebrow">Reports &amp; Data</p>
+              <h1>Draft Log</h1>
+              <p class="sub">View, search, resume, and clear all saved drafts across products, orders, support tickets, offers, and local forms.</p>
+            </div>
+            <div class="admin-page-hdr-right">
+              <button id="drafts-refresh-btn" type="button" class="btn btn-secondary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Refresh Drafts</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="catalog-stats-strip drafts-stats-strip" id="drafts-stats-strip" aria-label="Draft summary">
+            <div class="catalog-stat-pill">
+              <span>Total Drafts</span>
+              <strong id="drafts-stat-total">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Products</span>
+              <strong id="drafts-stat-products">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Orders / Docs</span>
+              <strong id="drafts-stat-orders">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Ticket Replies</span>
+              <strong id="drafts-stat-ticket-replies">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>New Ticket</span>
+              <strong id="drafts-stat-ticket-create">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Offers</span>
+              <strong id="drafts-stat-offers">0</strong>
+            </div>
+          </div>
+
+          <article class="admin-panel">
+            <div class="drafts-toolbar">
+              <div class="admin-search-wrap drafts-search-wrap">
+                <svg class="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input id="drafts-search" type="search" aria-label="Search saved drafts" placeholder="Search drafts by title, ID, snippet, or author…"/>
+              </div>
+              <div class="drafts-quick-filters" id="drafts-quick-filters" role="group" aria-label="Filter drafts by type">
+                <button type="button" class="draft-filter-pill active" data-draft-filter="all">All</button>
+                <button type="button" class="draft-filter-pill" data-draft-filter="product">Products</button>
+                <button type="button" class="draft-filter-pill" data-draft-filter="order">Orders &amp; Docs</button>
+                <button type="button" class="draft-filter-pill" data-draft-filter="ticket-reply">Ticket Replies</button>
+                <button type="button" class="draft-filter-pill" data-draft-filter="ticket-create">New Ticket</button>
+                <button type="button" class="draft-filter-pill" data-draft-filter="offer">Offers</button>
+              </div>
+            </div>
+            <p id="drafts-status" class="admin-helper" role="status" aria-live="polite">Open Draft Log to load stored drafts.</p>
+            <div id="drafts-list" class="drafts-list"></div>
+          </article>
+        </section>
+
+        <!-- ══════════════════════════════════════════════════════════
+             CUSTOMER WISHLISTS SECTION
+        ══════════════════════════════════════════════════════════ -->
+        <section class="admin-section" id="section-wishlists">
+          <div class="admin-page-hdr">
+            <div class="admin-page-hdr-left">
+              <p class="eyebrow">Reports &amp; Data</p>
+              <h1>Customer Wishlists</h1>
+              <p class="sub">Inspect products saved by every customer across the storefront.</p>
+            </div>
+            <div class="admin-page-hdr-right">
+              <button id="wishlists-refresh-btn" type="button" class="btn btn-secondary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Refresh Wishlists</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="catalog-stats-strip drafts-stats-strip" aria-label="Wishlist summary">
+            <div class="catalog-stat-pill">
+              <span>Customers</span>
+              <strong id="wishlists-stat-customers">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Total Saved Items</span>
+              <strong id="wishlists-stat-items">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Unique Products</span>
+              <strong id="wishlists-stat-unique">0</strong>
+            </div>
+          </div>
+
+          <article class="admin-panel">
+            <div class="drafts-toolbar">
+              <div class="admin-search-wrap drafts-search-wrap">
+                <svg class="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input id="wishlists-search" type="search" aria-label="Search customer wishlists" placeholder="Search by customer name, email, product name, or category…"/>
+              </div>
+            </div>
+            <p id="wishlists-status" class="admin-helper" role="status" aria-live="polite">Open Customer Wishlists to load saved wishlists.</p>
+            <div id="wishlists-list" class="admin-wishlists-list"></div>
           </article>
         </section>
 
@@ -2884,22 +3038,43 @@
       
       <div id="order-item-builder" class="order-item-builder" hidden>
         <div class="order-item-builder-heading">
-          <div><h3>Products in this Order</h3><p style="font-size:0.8rem;color:var(--text-3);margin-top:2px;">Select catalog products and adjust quantities or prices.</p></div>
+          <div><h3>Products in this Order</h3><p style="font-size:0.8rem;color:var(--text-3);margin-top:2px;">Search by name or category and tap a product to add it quickly.</p></div>
+          <span id="order-product-count-badge" class="order-product-count-badge" hidden></span>
         </div>
-        <div class="order-product-picker">
-          <label for="order-product-select">Select Product
-            <select id="order-product-select"><option value="">Choose a catalog product…</option></select>
-          </label>
-          <button type="button" id="add-order-product">+ Add Product</button>
+
+        <div class="order-product-search-wrap">
+          <div class="order-product-search-bar">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="order-product-search" type="search" placeholder="Search products by name, category, or ID…" autocomplete="off" />
+            <button type="button" id="order-product-search-clear" class="order-product-search-clear" aria-label="Clear product search" hidden>&times;</button>
+          </div>
+          <div id="order-product-results" class="order-product-results" role="listbox" aria-label="Matching catalog products"></div>
         </div>
-        <div class="order-product-variant-picker">
-          <label id="order-product-colour-field" for="order-product-colour-select" hidden>Colour
-            <select id="order-product-colour-select"><option value="">Choose a product first</option></select>
-          </label>
-          <label id="order-product-size-field" for="order-product-size-select" hidden>Size
-            <select id="order-product-size-select"><option value="">Choose a product first</option></select>
-          </label>
-          <span id="order-product-price-preview" class="order-product-price-preview" aria-live="polite"></span>
+
+        <div class="order-product-picker order-product-selected-bar" id="order-product-selected-bar" hidden>
+          <select id="order-product-select" hidden aria-hidden="true" tabindex="-1"><option value="">Choose a catalog product…</option></select>
+          <div class="order-selected-product-info">
+            <img id="order-selected-product-thumb" src="logo_creativesouls.jpg" alt="" />
+            <div>
+              <strong id="order-selected-product-name"></strong>
+              <span id="order-product-price-preview" class="order-product-price-preview" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="order-product-variant-picker">
+            <label id="order-product-colour-field" for="order-product-colour-select" hidden>Colour
+              <select id="order-product-colour-select"><option value="">Choose a product first</option></select>
+            </label>
+            <label id="order-product-size-field" for="order-product-size-select" hidden>Size
+              <select id="order-product-size-select"><option value="">Choose a product first</option></select>
+            </label>
+            <label for="order-product-qty" class="order-product-qty-field">Qty
+              <input id="order-product-qty" type="number" min="1" step="1" value="1" />
+            </label>
+          </div>
+          <div class="order-selected-product-actions">
+            <button type="button" id="order-product-cancel" class="btn-secondary">Cancel</button>
+            <button type="button" id="add-order-product">+ Add to Order</button>
+          </div>
         </div>
         <div class="order-custom-item-picker">
           <div class="order-custom-item-head">
@@ -3017,7 +3192,7 @@
               <h3>Product Images &amp; Videos</h3>
               <span id="product-image-count-badge" class="product-gallery-badge">0 files</span>
             </div>
-            <p class="admin-helper">The first image is the <strong>Primary Cover Image</strong> shown on catalog cards and store listings. Upload photos or videos, and reorder using arrow buttons or drag &amp; drop. Photos are limited to 25 MB per file; videos can be larger.</p>
+            <p class="admin-helper">The first image is the <strong>Primary Cover Image</strong> shown on catalog cards and store listings. Upload photos or videos, and reorder using arrow buttons or drag &amp; drop.</p>
           </div>
         </div>
 
@@ -3108,6 +3283,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         Save Draft
       </button>
+      <button type="button" id="editor-publish" class="btn-secondary" hidden title="Publish this draft so it is live and public">Make Public</button>
       <button type="button" id="editor-save">Save Changes</button>
     </div>
   </dialog>
@@ -3743,6 +3919,59 @@
     </div>
   </dialog>
 
+  <!-- Post Product Review on Behalf of Customer Dialog -->
+  <dialog id="product-review-dialog" class="admin-dialog" style="max-width: 620px; width: calc(100vw - 32px);" aria-labelledby="pr-dialog-title">
+    <div class="admin-dialog-head">
+      <div>
+        <p class="eyebrow">Product Reviews</p>
+        <h2 id="pr-dialog-title">Post Review as Customer</h2>
+      </div>
+      <button type="button" id="pr-dialog-close" aria-label="Close review dialog">✕</button>
+    </div>
+    <form id="product-review-form" class="admin-modal-body" style="display: grid; gap: 14px;">
+      <p id="pr-product-name" class="admin-helper" style="margin: 0; font-weight: 700; color: var(--text-1);"></p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+        <label class="admin-field" style="display: grid; gap: 6px;">
+          <span class="admin-field-label">Customer Name *</span>
+          <input id="pr-user-name" type="text" required placeholder="e.g. Priya Sharma" autocomplete="off" />
+        </label>
+        <label class="admin-field" style="display: grid; gap: 6px;">
+          <span class="admin-field-label">Customer Email (optional)</span>
+          <input id="pr-user-email" type="email" placeholder="priya@example.com" autocomplete="off" />
+        </label>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+        <label class="admin-field" style="display: grid; gap: 6px;">
+          <span class="admin-field-label">Rating *</span>
+          <select id="pr-rating" required>
+            <option value="5">★★★★★ (5 / 5)</option>
+            <option value="4">★★★★☆ (4 / 5)</option>
+            <option value="3">★★★☆☆ (3 / 5)</option>
+            <option value="2">★★☆☆☆ (2 / 5)</option>
+            <option value="1">★☆☆☆☆ (1 / 5)</option>
+          </select>
+        </label>
+        <label class="admin-field" style="display: grid; gap: 6px;">
+          <span class="admin-field-label">Review Date (optional)</span>
+          <input id="pr-date" type="datetime-local" />
+        </label>
+      </div>
+      <label class="admin-field" style="display: grid; gap: 6px;">
+        <span class="admin-field-label">Review Comment *</span>
+        <textarea id="pr-comment" rows="4" required placeholder="Write the customer's review…"></textarea>
+      </label>
+      <p id="pr-status" class="admin-status" role="alert" style="margin: 0;"></p>
+      <div class="admin-actions" style="padding: 0; border: 0; justify-content: flex-end; gap: 10px;">
+        <button type="button" id="pr-dialog-cancel" class="btn-secondary">Cancel</button>
+        <button type="submit" id="pr-submit-btn" class="btn-primary">Post Review</button>
+      </div>
+      <div style="border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 8px;">
+        <strong style="font-size: 0.86rem; color: var(--text-1);">Existing Reviews</strong>
+        <div id="pr-existing-list" style="display: grid; gap: 8px; max-height: 220px; overflow-y: auto;"></div>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Quick Jump / Command Palette -->
   <dialog id="admin-command-palette" class="admin-cmd-dialog" aria-label="Quick jump and search">
     <div class="admin-cmd-head">
@@ -3804,10 +4033,11 @@
     });
 
     // Auto-dismiss dialogs when clicking on backdrop
-    ['document-editor', 'order-detail-dialog', 'ticket-detail-dialog', 'ticket-create-dialog', 'catalog-pdf-dialog', 'wallet-refund-dialog'].forEach(id => {
+    ['document-editor', 'order-detail-dialog', 'ticket-detail-dialog', 'ticket-create-dialog', 'catalog-pdf-dialog', 'wallet-refund-dialog', 'product-review-dialog'].forEach(id => {
       const dlg = document.getElementById(id);
       if (!dlg) return;
       dlg.addEventListener('click', (event) => {
+        if (event.target !== dlg) return;
         const rect = dlg.getBoundingClientRect();
         const clickedOutside = (
           event.clientX < rect.left ||
@@ -3887,6 +4117,8 @@
         offers:    { title: 'Sales & Offers', sub: 'Create, schedule & publish storefront promotions' },
         coupons:   { title: 'Coupon Manager', sub: 'Manage checkout codes and print branded barcode labels' },
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
+        drafts:    { title: 'Draft Log',         sub: 'View, resume & clear all saved drafts' },
+        wishlists: { title: 'Customer Wishlists', sub: 'View products saved by every customer' },
         batchprint:{ title: 'Batch Order Print & Packer', sub: 'Enter order IDs, select paper size, auto-pack sheets & print shipping labels or invoices' },
         stickers:  { title: 'Packaging Stickers', sub: 'Generate & download bulk brand packaging, handling & care stickers' },
         quotations:{ title: 'Quotation Generator', sub: 'Create itemized customer quotations with ID, product specs & export as PDF' },
@@ -4033,21 +4265,30 @@
           { group: 'Sections', label: 'Needs Attention', hint: 'Overdue or missing details', run: () => navigateTo('attention') },
           { group: 'Sections', label: 'Batch Order Print', hint: 'Labels, invoices & packing slips', run: () => navigateTo('batchprint') },
           { group: 'Sections', label: 'Packaging Stickers', hint: 'Bulk fragile, care & brand stickers', run: () => navigateTo('stickers') },
-          { group: 'Sections', label: 'Coupon Manager', hint: 'Create checkout coupons and print barcode labels', run: () => navigateTo('coupons') },
           { group: 'Sections', label: 'Quotation Generator', hint: 'Generate client quotes & export PDF', run: () => navigateTo('quotations') },
-          { group: 'Sections', label: 'Unlimited Colours', hint: '3MF >4 colour pause & filament swap planner', run: () => navigateTo('unlimitedcolours') },
           { group: 'Sections', label: 'Support Tickets', hint: 'Customer issues & Gmail replies', run: () => navigateTo('tickets') },
           { group: 'Sections', label: 'Customer Feedback', hint: 'Post-purchase ratings & reviews', run: () => navigateTo('feedback') },
-          { group: 'Sections', label: 'Wallets & Refunds', hint: 'Balances, refunds & reward points', run: () => navigateTo('wallets') },
+          { group: 'Sections', label: 'Customer Wallets & Refunds', hint: 'Balances, refunds & reward points', run: () => navigateTo('wallets') },
           { group: 'Sections', label: 'Sales Analytics', hint: 'Revenue, volume & status charts', run: () => navigateTo('analytics') },
-          { group: 'Sections', label: 'Products Catalog', hint: 'Manage products & export PDF', run: () => navigateTo('products') },
           { group: 'Sections', label: 'Data Explorer', hint: 'Browse Firestore collections', run: () => navigateTo('explorer') },
+          { group: 'Sections', label: 'Draft Log', hint: 'Resume or publish saved product, order & ticket drafts', run: () => navigateTo('drafts') },
+          { group: 'Sections', label: 'Customer Wishlists', hint: 'View products saved by customers', run: () => navigateTo('wishlists') },
+          { group: 'Sections', label: 'Product Catalog', hint: 'Manage products, reviews & export PDF', run: () => navigateTo('products') },
+          { group: 'Sections', label: 'Sales & Offers', hint: 'Manage storefront banners & promotional sales', run: () => navigateTo('offers') },
+          { group: 'Sections', label: 'Coupon Manager', hint: 'Create checkout coupons and print barcode labels', run: () => navigateTo('coupons') },
+          { group: 'Sections', label: '3D Print Rate Calculator', hint: 'Calculate filament, print time & pricing', run: () => navigateTo('calculator') },
+          { group: 'Sections', label: 'Unlimited Colours', hint: '3MF >4 colour pause & filament swap planner', run: () => navigateTo('unlimitedcolours') },
           { group: 'Quick Actions', label: 'New Order', hint: 'Create a customer order', run: () => document.getElementById('create-order')?.click() },
           { group: 'Quick Actions', label: 'New Product', hint: 'Add a product to catalog', run: () => document.getElementById('create-product')?.click() },
           { group: 'Quick Actions', label: 'Create Support Ticket', hint: 'Raise a ticket for a customer', run: () => { navigateTo('tickets'); document.getElementById('create-ticket-btn')?.click(); } },
+          { group: 'Quick Actions', label: 'Customer Storefront UI', hint: 'Choose customer UI theme & mandatory lock', run: () => { navigateTo('products'); document.getElementById('storefront-ui-settings-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
+          { group: 'Quick Actions', label: 'Storefront Pricing Settings', hint: 'Toggle fake sale pricing & countdown', run: () => { navigateTo('products'); document.getElementById('fake-sale-settings-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
           { group: 'Quick Actions', label: 'Refresh Orders', hint: 'Reload latest orders from Firestore', run: () => document.getElementById('refresh-orders')?.click() },
+          { group: 'Quick Actions', label: 'Refresh Tickets', hint: 'Reload latest support tickets', run: () => document.getElementById('refresh-tickets')?.click() },
+          { group: 'Quick Actions', label: 'Refresh Products', hint: 'Reload latest product catalog', run: () => document.getElementById('catalog-refresh')?.click() },
           { group: 'Quick Actions', label: 'Export Orders CSV', hint: 'Download filtered orders spreadsheet', run: () => document.getElementById('export-orders')?.click() },
-          { group: 'Quick Actions', label: 'Toggle Neo-Brutalism UI', hint: 'Switch between Standard and Neo-Brutalism style', run: () => window.toggleAdminUiTheme?.() },
+          { group: 'Quick Actions', label: 'Export Catalog PDF', hint: 'Generate PDF catalog of products', run: () => { navigateTo('products'); document.getElementById('catalog-export-pdf')?.click(); } },
+          { group: 'Quick Actions', label: 'Toggle Neo-Brutalism UI (Admin)', hint: 'Switch your admin panel UI theme', run: () => window.toggleAdminUiTheme?.() },
           { group: 'Quick Actions', label: 'Open Live Store', hint: 'View storefront in new tab', run: () => window.open('index.html', '_blank') },
         ];
 
@@ -4157,6 +4398,7 @@
         });
 
         cmdDlg.addEventListener('click', (e) => {
+          if (e.target !== cmdDlg) return;
           const rect = cmdDlg.getBoundingClientRect();
           if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
             cmdDlg.close();

@@ -43,6 +43,29 @@ const ratingLabels = {
 };
 
 async function getFeedbackOrder(input) {
+  const workerUrl = String(window.PRODUCT_MARKETING_WORKER_URL || "").trim().replace(/\/+$/, "");
+  if (workerUrl) {
+    const headers = { "Content-Type": "application/json" };
+    const activeUser = currentUser || (typeof auth !== "undefined" ? auth.currentUser : (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null));
+    if (activeUser?.getIdToken) {
+      try {
+        const idToken = await activeUser.getIdToken();
+        if (idToken) headers.Authorization = `Bearer ${idToken}`;
+      } catch { /* proceed with token-based access */ }
+    }
+    const response = await fetch(`${workerUrl}/feedback/get-order`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(input)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = new Error(payload.error || `Could not look up this order (${response.status}).`);
+      err.code = response.status === 403 ? "permission-denied" : (response.status === 404 ? "not-found" : "internal");
+      throw err;
+    }
+    return { data: payload };
+  }
   return firebase.app().functions("us-central1").httpsCallable("getFeedbackOrder")(input);
 }
 

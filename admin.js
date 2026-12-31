@@ -309,6 +309,12 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
     if (isProduct) renderProductVariantRows();
     renderEditorFields();
+    const isDraftDoc = !creating && (data?.status === "draft" || data?._isDraft === true);
+    const publishBtn = byId("editor-publish");
+    if (publishBtn) {
+      publishBtn.hidden = !isDraftDoc;
+      publishBtn.textContent = "Make Public";
+    }
     const dupBtn = byId("editor-duplicate");
     if (dupBtn) {
       if (!creating && (isOrder || isProduct)) {
@@ -506,7 +512,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           const img = document.createElement("img");
           img.src = item.previewUrl || item.url || "logo_creativesouls.jpg";
           img.alt = `Product image ${index + 1}`;
-          img.loading = "lazy";
+          img.loading = "eager";
           img.onerror = () => { img.src = "logo_creativesouls.jpg"; };
           thumbWrap.append(img);
 
@@ -1554,7 +1560,6 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   function validateProductMedia(files, gif = false) {
     for (const file of files) {
       if (gif ? file.type !== "image/gif" : !isProductMediaFile(file)) throw new Error(`${file.name}: choose ${gif ? "a GIF" : "an image or video"} file.`);
-      if (!isProductVideo(file) && file.size > IMAGEKIT_MAX_FILE_BYTES) throw new Error(`${file.name} is larger than 25 MB.`);
     }
   }
 
@@ -1809,6 +1814,151 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const option = new Option(`${product.productName || "Untitled product"} — ${formatMoney(product.price)}`, product.id);
       select.append(option);
     });
+    const searchInput = byId("order-product-search");
+    if (searchInput) searchInput.value = "";
+    const clearBtn = byId("order-product-search-clear");
+    if (clearBtn) clearBtn.hidden = true;
+    const badge = byId("order-product-count-badge");
+    if (badge) {
+      badge.textContent = `${adminProducts.length} product${adminProducts.length === 1 ? "" : "s"}`;
+      badge.hidden = !adminProducts.length;
+    }
+    const selectedBar = byId("order-product-selected-bar");
+    if (selectedBar) selectedBar.hidden = true;
+    renderOrderProductResults("");
+  }
+
+  function addOrderProductItem(product, colour = "", size = "", qty = 1) {
+    if (!product) return;
+    orderItemsDraft = readOrderItemRows();
+    const quantityToAdd = Math.max(1, Math.floor(Number(qty) || 1));
+    const unitPrice = getOrderProductPrice(product, colour, size);
+    const existing = orderItemsDraft.find(item => item.id === product.id && String(item.colour || item.color || "") === colour && String(item.size || "") === size);
+    if (existing) {
+      existing.quantity = Math.max(1, Number(existing.quantity) || 1) + quantityToAdd;
+    } else {
+      orderItemsDraft.push({
+        id: product.id,
+        productName: product.productName || "Untitled product",
+        imageUrl: firstProductImage(product.imageUrl || product.image_url || product.image),
+        price: unitPrice,
+        quantity: quantityToAdd,
+        colour,
+        size,
+        customizable: product.customizable === true,
+        customization: ""
+      });
+    }
+    if (byId("editor-error")) byId("editor-error").textContent = "";
+    renderOrderItemRows();
+    const variantSuffix = [colour, size].filter(Boolean).join(", ");
+    window.showAdminToast?.(`Added ${product.productName || "product"}${variantSuffix ? ` (${variantSuffix})` : ""}`, "success");
+  }
+
+  function selectOrderProductForVariants(productId) {
+    const select = byId("order-product-select");
+    if (!select) return;
+    select.value = productId || "";
+    updateOrderProductVariantPicker();
+  }
+
+  function renderOrderProductResults(search = "") {
+    const container = byId("order-product-results");
+    if (!container) return;
+    container.replaceChildren();
+    const query = String(search || "").trim().toLowerCase();
+    const clearBtn = byId("order-product-search-clear");
+    if (clearBtn) clearBtn.hidden = !query;
+
+    const sorted = [...adminProducts].sort((a, b) =>
+      String(a.productName || "").localeCompare(String(b.productName || ""))
+    );
+    const matches = query
+      ? sorted.filter(p => [p.productName, p.category, p.tags, p.id, p.productId]
+          .some(v => String(v || "").toLowerCase().includes(query)))
+      : sorted;
+
+    if (!matches.length) {
+      const empty = document.createElement("div");
+      empty.className = "order-product-results-empty";
+      empty.textContent = query ? `No products match "${search.trim()}".` : "No catalog products available.";
+      container.append(empty);
+      return;
+    }
+
+    const limit = query ? 30 : 12;
+    matches.slice(0, limit).forEach(product => {
+      const colours = readColourVariantSource(product);
+      const sizes = readSizeVariantSource(product);
+      const hasVariants = colours.length > 0 || sizes.length > 0;
+      const thumbUrl = firstProductImage(product.imageUrl || product.image_url || product.image);
+
+      const row = document.createElement("div");
+      row.className = "order-product-result-row";
+      row.setAttribute("role", "option");
+      row.tabIndex = 0;
+
+      const thumb = document.createElement("img");
+      thumb.className = "order-product-result-thumb";
+      thumb.src = thumbUrl || "logo_creativesouls.jpg";
+      thumb.alt = "";
+      thumb.loading = "lazy";
+      thumb.onerror = () => { thumb.onerror = null; thumb.src = "logo_creativesouls.jpg"; };
+
+      const meta = document.createElement("div");
+      meta.className = "order-product-result-meta";
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = product.productName || "Untitled product";
+      const subParts = [
+        product.category || "",
+        hasVariants ? [colours.length ? `${colours.length} colour${colours.length === 1 ? "" : "s"}` : "", sizes.length ? `${sizes.length} size${sizes.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") : ""
+      ].filter(Boolean);
+      meta.append(nameEl);
+      if (subParts.length) {
+        const sub = document.createElement("small");
+        sub.textContent = subParts.join(" • ");
+        meta.append(sub);
+      }
+
+      const right = document.createElement("div");
+      right.className = "order-product-result-right";
+      const priceEl = document.createElement("span");
+      priceEl.className = "order-product-result-price";
+      priceEl.textContent = formatMoney(product.price);
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = hasVariants ? "order-product-result-btn is-options" : "order-product-result-btn";
+      addBtn.textContent = hasVariants ? "Choose" : "+ Add";
+
+      const activate = () => {
+        if (hasVariants) {
+          selectOrderProductForVariants(product.id);
+        } else {
+          addOrderProductItem(product, "", "", 1);
+        }
+      };
+
+      addBtn.addEventListener("click", (e) => { e.stopPropagation(); activate(); });
+      row.addEventListener("click", activate);
+      row.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          activate();
+        }
+      });
+
+      right.append(priceEl, addBtn);
+      row.append(thumb, meta, right);
+      container.append(row);
+    });
+
+    if (matches.length > limit) {
+      const more = document.createElement("div");
+      more.className = "order-product-results-more";
+      more.textContent = `Showing ${limit} of ${matches.length} products — type to filter more.`;
+      container.append(more);
+    }
   }
 
   function buildCustomerRecordsFromOrders(docs) {
@@ -1888,6 +2038,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
   function updateOrderProductVariantPicker() {
     const product = selectedOrderProduct();
+    const selectedBar = byId("order-product-selected-bar");
+    const selectedThumb = byId("order-selected-product-thumb");
+    const selectedName = byId("order-selected-product-name");
+    const qtyInput = byId("order-product-qty");
     const colourField = byId("order-product-colour-field");
     const sizeField = byId("order-product-size-field");
     const colourSelect = byId("order-product-colour-select");
@@ -1914,9 +2068,17 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     sizeField.hidden = !sizes.length;
     if (colours.length) colourSelect.value = colours[0].label;
     if (sizes.length) sizeSelect.value = sizes[0].label;
+    if (qtyInput) qtyInput.value = "1";
+    if (selectedBar) selectedBar.hidden = !product;
     if (product) {
+      if (selectedThumb) {
+        selectedThumb.src = firstProductImage(product.imageUrl || product.image_url || product.image) || "logo_creativesouls.jpg";
+        selectedThumb.onerror = () => { selectedThumb.onerror = null; selectedThumb.src = "logo_creativesouls.jpg"; };
+      }
+      if (selectedName) selectedName.textContent = product.productName || "Untitled product";
       const price = getOrderProductPrice(product, colourSelect.value, sizeSelect.value);
       pricePreview.textContent = `Unit price: ${formatMoney(price)}`;
+      if (selectedBar) selectedBar.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     } else {
       pricePreview.textContent = "";
     }
@@ -1955,22 +2117,89 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       row.dataset.size = String(item.size || "");
       row.dataset.customizable = String(item.customizable === true);
       row.dataset.customization = String(item.customization || "");
+
+      const thumb = document.createElement("img");
+      thumb.className = "order-item-row-thumb";
+      thumb.src = row.dataset.imageUrl || "logo_creativesouls.jpg";
+      thumb.alt = "";
+      thumb.onerror = () => { thumb.onerror = null; thumb.src = "logo_creativesouls.jpg"; };
+
       const name = document.createElement("strong"); name.textContent = row.dataset.productName;
       const variantSummary = [row.dataset.colour && `Colour: ${row.dataset.colour}`, row.dataset.size && `Size: ${row.dataset.size}`, row.dataset.customization && `Specs: ${row.dataset.customization}`].filter(Boolean).join(" — ");
       const infoWrap = document.createElement("div"); infoWrap.className = "order-item-row-info";
       infoWrap.append(name);
       if (variantSummary) { const summary = document.createElement("small"); summary.className = "order-item-variant-summary"; summary.textContent = variantSummary; infoWrap.append(summary); }
-      row.append(infoWrap);
+
+      const headWrap = document.createElement("div"); headWrap.className = "order-item-row-head";
+      headWrap.append(thumb, infoWrap);
+      row.append(headWrap);
+
       const fields = document.createElement("div"); fields.className = "order-item-row-fields";
-      const quantityLabel = document.createElement("label"); quantityLabel.textContent = "Qty";
-      const quantity = document.createElement("input"); quantity.type = "number"; quantity.min = "1"; quantity.step = "1"; quantity.value = Math.max(1, Number(item.quantity) || 1); quantity.dataset.itemQuantity = "true"; quantityLabel.append(quantity);
+
+      const quantityLabel = document.createElement("label"); quantityLabel.className = "order-item-qty-label";
+      const qtyText = document.createElement("span"); qtyText.textContent = "Qty";
+      const stepper = document.createElement("div"); stepper.className = "order-item-qty-stepper";
+      const decBtn = document.createElement("button"); decBtn.type = "button"; decBtn.className = "order-item-qty-btn"; decBtn.textContent = "−"; decBtn.setAttribute("aria-label", `Decrease quantity of ${row.dataset.productName}`);
+      const quantity = document.createElement("input"); quantity.type = "number"; quantity.min = "1"; quantity.step = "1"; quantity.value = Math.max(1, Number(item.quantity) || 1); quantity.dataset.itemQuantity = "true";
+      const incBtn = document.createElement("button"); incBtn.type = "button"; incBtn.className = "order-item-qty-btn"; incBtn.textContent = "+"; incBtn.setAttribute("aria-label", `Increase quantity of ${row.dataset.productName}`);
+      decBtn.addEventListener("click", () => {
+        const next = Math.max(1, (Math.floor(Number(quantity.value) || 1)) - 1);
+        quantity.value = String(next);
+        quantity.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      incBtn.addEventListener("click", () => {
+        const next = Math.max(1, (Math.floor(Number(quantity.value) || 1)) + 1);
+        quantity.value = String(next);
+        quantity.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      stepper.append(decBtn, quantity, incBtn);
+      quantityLabel.append(qtyText, stepper);
+
       const priceLabel = document.createElement("label"); priceLabel.textContent = "Unit price (INR)";
       const price = document.createElement("input"); price.type = "number"; price.min = "0"; price.step = "1"; price.value = Math.max(0, Number(item.price) || 0); price.dataset.itemPrice = "true"; priceLabel.append(price);
+
+      const lineTotalEl = document.createElement("span");
+      lineTotalEl.className = "order-item-line-total";
+      const refreshLineTotal = () => {
+        lineTotalEl.textContent = formatMoney((Math.max(0, Number(price.value) || 0)) * (Math.max(1, Math.floor(Number(quantity.value) || 1))));
+      };
+      refreshLineTotal();
+      quantity.addEventListener("input", refreshLineTotal);
+      price.addEventListener("input", refreshLineTotal);
+
       const remove = document.createElement("button"); remove.type = "button"; remove.className = "order-item-remove"; remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove ${row.dataset.productName}`);
       remove.addEventListener("click", () => { orderItemsDraft = readOrderItemRows(); orderItemsDraft.splice(index, 1); renderOrderItemRows(); });
-      fields.append(quantityLabel, priceLabel, remove); row.append(fields); container.append(row);
+      fields.append(quantityLabel, priceLabel, lineTotalEl, remove); row.append(fields); container.append(row);
     });
     updateOrderItemPreview();
+  }
+
+  function recalculateOrderEditorTotals() {
+    if (!(activeDocument?.collection === "orders" && activeDocument.creating)) return;
+    const items = readOrderItemRows();
+    const subtotal = items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+    const deliveryField = byId("field-delivery_charge");
+    const discountField = byId("field-discount");
+    const itemTotalField = byId("field-item_total");
+    const totalField = byId("field-total");
+
+    const deliveryCharge = Math.max(0, Number(deliveryField ? deliveryField.value : editorModel.delivery_charge) || 0);
+    const discount = Math.max(0, Number(discountField ? discountField.value : editorModel.discount) || 0);
+    const total = Math.max(0, subtotal + deliveryCharge - discount);
+
+    if (itemTotalField) itemTotalField.value = String(subtotal);
+    if (totalField) totalField.value = String(total);
+    editorModel.item_total = subtotal;
+    editorModel.total = total;
+
+    const preview = byId("order-item-subtotal");
+    if (preview) {
+      const parts = [`Items subtotal: ${formatMoney(subtotal)}`];
+      if (deliveryCharge > 0) parts.push(`Delivery: +${formatMoney(deliveryCharge)}`);
+      if (discount > 0) parts.push(`Discount: −${formatMoney(discount)}`);
+      parts.push(`Total: ${formatMoney(total)}`);
+      preview.textContent = parts.join(" · ");
+    }
   }
 
   function updateOrderItemPreview() {
@@ -1978,6 +2207,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const preview = byId("order-item-subtotal");
     if (preview) preview.textContent = `Items subtotal: ${formatMoney(subtotal)}`;
+    recalculateOrderEditorTotals();
   }
 
   function formatMoney(value) {
@@ -2389,6 +2619,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
     const control = wrapper.querySelector("input, select, textarea, [contenteditable='true']");
     if (control) { control.id = `field-${key}`; control.name = key; }
+    if (activeDocument?.collection === "orders" && activeDocument.creating && (key === "item_total" || key === "total") && control) {
+      control.title = key === "item_total"
+        ? "Auto-calculated from order items"
+        : "Auto-calculated from items subtotal + delivery charge − discount";
+    }
     if (activeDocument?.collection === "products" && key === "productId" && control) control.readOnly = true;
     if (activeDocument?.collection === "products" && ["price", "stock"].includes(key) && control) {
       control.min = "0";
@@ -2452,6 +2687,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       remaining.forEach((value, key) => grid.append(displayField(key, value)));
       section.append(heading, grid); fields.append(section);
     }
+    if (isOrder && activeDocument?.creating) {
+      recalculateOrderEditorTotals();
+    }
   }
   function readEditorFields() {
     const updated = JSON.parse(JSON.stringify(editorModel));
@@ -2483,7 +2721,30 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     editorModel[name] = type === "number" ? 0 : type === "boolean" ? false : "";
     nameInput.value = ""; byId("editor-error").textContent = ""; advancedEditorUsed = false; jsonInput.value = plainData(editorModel); renderEditorFields();
   });
-  async function saveEditor() {
+  async function publishDraftDocument(collection, id, { fromEditor = false } = {}) {
+    if (!collection || !id) return;
+    if (fromEditor) {
+      await saveEditor({ publish: true });
+      return;
+    }
+    const delField = firebase.firestore.FieldValue.delete();
+    const updates = {
+      _isDraft: delField,
+      _draftSavedAt: delField,
+      _draftSavedBy: delField,
+    };
+    if (collection === "products") {
+      updates.status = delField;
+    }
+    await db.collection(collection).doc(id).update(updates);
+    window.showAdminToast?.(collection === "products" ? "Product is now public and live in the store." : "Draft published successfully.", "success");
+    if (collection === "products") await loadCatalogProducts();
+    else if (collection === "orders") await loadOrders();
+    if (collection === byId("collection-name")?.value.trim()) await loadCollection();
+    if (typeof refreshDraftLogView === "function") refreshDraftLogView();
+  }
+
+  async function saveEditor({ publish = false } = {}) {
     const saveButton = byId("editor-save");
     if (saveButton.disabled) return;
     const buttonText = saveButton.textContent;
@@ -2529,15 +2790,27 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         byId("product-gif-file").disabled = true;
         await saveProductMedia(data, saveButton);
       }
+      if (publish) {
+        if (data.status === "draft") delete data.status;
+        delete data._isDraft;
+        delete data._draftSavedAt;
+        delete data._draftSavedBy;
+      }
       const ref = db.collection(activeDocument.collection).doc(activeDocument.id);
       await ref.set(data);
       dialog.close();
-      status.textContent = "Document saved.";
+      status.textContent = publish ? "Draft published." : "Document saved.";
       const wasCreatingOrder = activeDocument.collection === "orders" && activeDocument.creating;
-      window.showAdminToast?.(activeDocument.collection === "products" && activeDocument.creating ? "Product created successfully." : "Document saved successfully.", "success");
+      window.showAdminToast?.(
+        publish
+          ? (activeDocument.collection === "products" ? "Product is now public and live in the store." : "Draft published successfully.")
+          : (activeDocument.collection === "products" && activeDocument.creating ? "Product created successfully." : "Document saved successfully."),
+        "success"
+      );
       if (activeDocument.collection === "orders") await loadOrders();
       if (activeDocument.collection === "products") await loadCatalogProducts();
       if (activeDocument.collection === byId("collection-name").value.trim()) await loadCollection();
+      if (publish && typeof refreshDraftLogView === "function") refreshDraftLogView();
       // Auto-send order confirmation email when a new order is created
       if (wasCreatingOrder && String(data.email || "").includes("@")) {
         window.setTimeout(async () => {
@@ -4204,6 +4477,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     });
 
     dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
       const rect = dialog.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
         closeModal();
@@ -4380,6 +4654,18 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       feedbackLinkBtn.title = "Copy customer feedback link for this order";
       feedbackLinkBtn.addEventListener("click", () => { closeMenu(); copyCustomerFeedbackLink(order, doc.id, feedbackLinkBtn); });
 
+      const trackBtn = document.createElement("button"); trackBtn.type = "button"; trackBtn.className = "admin-row-menu-item";
+      trackBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Track Package</span>`;
+      trackBtn.title = "Open package tracking page in a new tab";
+      trackBtn.setAttribute("aria-label", `Track package for order ${orderNumber}`);
+      trackBtn.addEventListener("click", () => {
+        closeMenu();
+        const explicitUrl = String(order.tracking_url || order.trackingUrl || order.tracking_link || "").trim();
+        const trackId = String(order.order_id || doc.id || "").trim();
+        const trackUrl = explicitUrl || `track-order.html?id=${encodeURIComponent(trackId)}`;
+        window.open(trackUrl, "_blank", "noopener,noreferrer");
+      });
+
       const edit = document.createElement("button"); edit.type = "button"; edit.className = "admin-row-menu-item";
       edit.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg><span>Edit</span>`;
       edit.addEventListener("click", () => { closeMenu(); openEditor({ collection: "orders", id: doc.id, data: order, creating: false }); });
@@ -4409,7 +4695,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         } catch (error) { reportError(error); }
       });
 
-      menuList.append(invoice, notify, feedbackLinkBtn, edit, ignore, remove);
+      menuList.append(invoice, notify, trackBtn, feedbackLinkBtn, edit, ignore, remove);
       moreMenu.append(moreSummary, menuList);
       actions.append(manage, moreMenu); actionCell.append(actions); row.append(actionCell); body.append(row);
     });
@@ -4793,6 +5079,22 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   byId("customer-record-select").addEventListener("change", event => {
     if (event.target.value !== "") applyCustomerRecord(event.target.value);
   });
+  byId("order-product-search")?.addEventListener("input", (event) => {
+    renderOrderProductResults(event.target.value);
+  });
+  byId("order-product-search-clear")?.addEventListener("click", () => {
+    const input = byId("order-product-search");
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
+    renderOrderProductResults("");
+  });
+  byId("order-product-cancel")?.addEventListener("click", () => {
+    const select = byId("order-product-select");
+    if (select) select.value = "";
+    updateOrderProductVariantPicker();
+  });
   byId("order-product-select").addEventListener("change", updateOrderProductVariantPicker);
   const updateOrderProductPricePreview = () => {
     const product = selectedOrderProduct();
@@ -4806,27 +5108,15 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   byId("order-product-colour-select").addEventListener("change", updateOrderProductPricePreview);
   byId("order-product-size-select").addEventListener("change", updateOrderProductPricePreview);
   byId("add-order-product").addEventListener("click", () => {
-    orderItemsDraft = readOrderItemRows();
     const product = selectedOrderProduct();
     if (!product) { byId("editor-error").textContent = "Choose a product to add."; return; }
     const colour = byId("order-product-colour-select").value;
     const size = byId("order-product-size-select").value;
-    const unitPrice = getOrderProductPrice(product, colour, size);
-    const existing = orderItemsDraft.find(item => item.id === product.id && String(item.colour || item.color || "") === colour && String(item.size || "") === size);
-    if (existing) existing.quantity = Math.max(1, Number(existing.quantity) || 1) + 1;
-    else orderItemsDraft.push({
-      id: product.id,
-      productName: product.productName || "Untitled product",
-      imageUrl: firstProductImage(product.imageUrl || product.image_url || product.image),
-      price: unitPrice,
-      quantity: 1,
-      colour,
-      size,
-      customizable: product.customizable === true,
-      customization: ""
-    });
-    byId("editor-error").textContent = "";
-    renderOrderItemRows();
+    const qty = Math.max(1, Math.floor(Number(byId("order-product-qty")?.value) || 1));
+    addOrderProductItem(product, colour, size, qty);
+    const select = byId("order-product-select");
+    if (select) select.value = "";
+    updateOrderProductVariantPicker();
   });
   const addCustomOrderItem = () => {
     orderItemsDraft = readOrderItemRows();
@@ -4905,6 +5195,12 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     renderOrderItemRows();
   });
   byId("order-item-rows").addEventListener("input", updateOrderItemPreview);
+  byId("editor-fields")?.addEventListener("input", event => {
+    const id = event.target?.id;
+    if (id === "field-delivery_charge" || id === "field-discount") {
+      recalculateOrderEditorTotals();
+    }
+  });
   byId("create-product").addEventListener("click", createAdminProduct);
   byId("product-image-files")?.addEventListener("change", () => {
     const f = byId("product-image-files")?.files;
@@ -5006,7 +5302,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (collection === "products") { createAdminProduct(); return; }
     openEditor({ collection, id: db.collection(collection).doc().id, data: {}, creating: true });
   });
-  byId("editor-save").addEventListener("click", saveEditor);
+  byId("editor-save").addEventListener("click", () => saveEditor());
+  byId("editor-publish")?.addEventListener("click", () => publishDraftDocument(activeDocument?.collection, activeDocument?.id, { fromEditor: true }));
   // -- Save Draft: Document / Product editor -------------------------------
   // Saves all current fields with an added "status: draft" (or "_isDraft: true"
   // for non-product, non-order collections). The document is committed to
@@ -5041,10 +5338,17 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         byId("product-image-files").disabled = false;
         byId("product-gif-file").disabled = false;
       } else if (activeDocument.collection === "orders") {
+        if (activeDocument.creating) {
+          data.items = readOrderItemRows();
+          data.item_total = data.items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+          data.total = Math.max(0, data.item_total + Math.max(0, Number(data.delivery_charge || 0)) - Math.max(0, Number(data.discount || 0)));
+        }
         data._isDraft = true;
       } else {
         data._isDraft = true;
       }
+      data._draftSavedAt = new Date().toISOString();
+      data._draftSavedBy = firebase.auth().currentUser?.email || CREDENTIAL_ADMIN_USER;
       const ref = db.collection(activeDocument.collection).doc(activeDocument.id);
       await ref.set(data);
       byId("document-editor")?.close();
@@ -5052,6 +5356,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       if (activeDocument.collection === "orders") await loadOrders();
       if (activeDocument.collection === "products") await loadCatalogProducts();
       if (activeDocument.collection === byId("collection-name").value.trim()) await loadCollection?.();
+      refreshDraftLogView();
     } catch (err) {
       byId("editor-error").textContent = err instanceof SyntaxError ? "The JSON is invalid. Check commas, quotes, and braces." : errorText(err);
     } finally {
@@ -5350,11 +5655,211 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       dupBtn.title = "Duplicate this product with a new ID";
       dupBtn.addEventListener("click", () => duplicateAdminProduct(p, doc.id));
       actions.append(editBtn, dupBtn);
+      const reviewBtn = document.createElement("button");
+      reviewBtn.type = "button";
+      reviewBtn.className = "btn-review btn-table-action";
+      reviewBtn.textContent = "Add Review";
+      reviewBtn.title = "Write and post a review on behalf of a customer";
+      reviewBtn.addEventListener("click", () => openProductReviewDialog(doc.id, p.productName || doc.id));
+      actions.append(reviewBtn);
+      if (p.status === "draft" || p._isDraft === true) {
+        const publishBtn = document.createElement("button");
+        publishBtn.type = "button";
+        publishBtn.className = "btn-publish btn-table-action";
+        publishBtn.textContent = "Make Public";
+        publishBtn.title = "Publish this draft product to the storefront";
+        publishBtn.addEventListener("click", async () => {
+          publishBtn.disabled = true;
+          publishBtn.textContent = "Publishing…";
+          try {
+            await publishDraftDocument("products", doc.id);
+          } catch (err) {
+            publishBtn.disabled = false;
+            publishBtn.textContent = "Make Public";
+            window.showAdminToast?.("Could not publish product: " + errorText(err), "danger");
+            reportError(err);
+          }
+        });
+        actions.append(publishBtn);
+      }
 
       card.append(imgWrap, body, actions);
       container.append(card);
     });
   }
+
+  let activeReviewProductId = "";
+  let activeReviewProductName = "";
+
+  async function syncProductReviewSummary(productId) {
+    const snap = await db.collection("products").doc(productId).collection("reviews").get();
+    const count = snap.size;
+    let avg = 0;
+    if (count > 0) {
+      const sum = snap.docs.reduce((acc, d) => acc + (Number(d.data().rating) || 0), 0);
+      avg = Number((sum / count).toFixed(1));
+    }
+    await db.collection("products").doc(productId).update({
+      rating: avg,
+      reviewCount: count
+    }).catch(() => {});
+  }
+
+  async function loadExistingProductReviews(productId) {
+    const listEl = byId("pr-existing-list");
+    if (!listEl) return;
+    listEl.replaceChildren();
+    const loading = document.createElement("p");
+    loading.className = "admin-helper";
+    loading.textContent = "Loading reviews…";
+    listEl.append(loading);
+    try {
+      const snap = await db.collection("products").doc(productId).collection("reviews").orderBy("timestamp", "desc").get();
+      listEl.replaceChildren();
+      if (snap.empty) {
+        const empty = document.createElement("p");
+        empty.className = "admin-helper";
+        empty.textContent = "No reviews posted yet for this product.";
+        listEl.append(empty);
+        return;
+      }
+      snap.forEach(doc => {
+        const r = doc.data() || {};
+        const item = document.createElement("div");
+        item.style.cssText = "border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-2);display:grid;gap:4px;";
+        const top = document.createElement("div");
+        top.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+        const who = document.createElement("strong");
+        who.style.fontSize = "0.84rem";
+        const stars = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
+        who.textContent = `${r.userName || "Customer"} — ${"★".repeat(stars)}${"☆".repeat(5 - stars)}`;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-secondary";
+        delBtn.style.cssText = "padding:3px 8px;font-size:0.74rem;";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          delBtn.disabled = true;
+          try {
+            await db.collection("products").doc(productId).collection("reviews").doc(doc.id).delete();
+            await syncProductReviewSummary(productId);
+            await loadExistingProductReviews(productId);
+            window.showAdminToast?.("Review deleted.", "info");
+          } catch (err) {
+            delBtn.disabled = false;
+            window.showAdminToast?.("Could not delete review: " + errorText(err), "danger");
+          }
+        });
+        top.append(who, delBtn);
+        const comment = document.createElement("p");
+        comment.style.cssText = "margin:0;font-size:0.82rem;color:var(--text-2);line-height:1.45;";
+        comment.textContent = r.comment || "";
+        item.append(top, comment);
+        if (r.email) {
+          const meta = document.createElement("small");
+          meta.style.color = "var(--text-3)";
+          meta.textContent = r.email;
+          item.append(meta);
+        }
+        listEl.append(item);
+      });
+    } catch (err) {
+      listEl.replaceChildren();
+      const errEl = document.createElement("p");
+      errEl.className = "admin-helper";
+      errEl.textContent = "Could not load existing reviews.";
+      listEl.append(errEl);
+    }
+  }
+
+  function openProductReviewDialog(productId, productName) {
+    const dlg = byId("product-review-dialog");
+    if (!dlg) return;
+    activeReviewProductId = String(productId || "");
+    activeReviewProductName = String(productName || productId || "Product");
+    const nameEl = byId("pr-product-name");
+    if (nameEl) nameEl.textContent = `Product: ${activeReviewProductName}`;
+    const form = byId("product-review-form");
+    form?.reset();
+    const statusEl = byId("pr-status");
+    if (statusEl) statusEl.textContent = "";
+    const dateInput = byId("pr-date");
+    if (dateInput) {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      dateInput.value = now.toISOString().slice(0, 16);
+    }
+    loadExistingProductReviews(activeReviewProductId);
+    if (!dlg.open) dlg.showModal();
+  }
+
+  byId("pr-dialog-close")?.addEventListener("click", () => byId("product-review-dialog")?.close());
+  byId("pr-dialog-cancel")?.addEventListener("click", () => byId("product-review-dialog")?.close());
+  byId("product-review-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!activeReviewProductId) return;
+    const submitBtn = byId("pr-submit-btn");
+    const statusEl = byId("pr-status");
+    const userName = String(byId("pr-user-name")?.value || "").trim();
+    const emailRaw = String(byId("pr-user-email")?.value || "").trim().toLowerCase();
+    const rating = Math.max(1, Math.min(5, Math.round(Number(byId("pr-rating")?.value) || 5)));
+    const comment = String(byId("pr-comment")?.value || "").trim();
+    const dateRaw = String(byId("pr-date")?.value || "").trim();
+
+    if (!userName || !comment) {
+      if (statusEl) statusEl.textContent = "Please enter both a customer name and review comment.";
+      return;
+    }
+
+    const parsedDate = dateRaw ? new Date(dateRaw) : new Date();
+    const timestampValue = Number.isNaN(parsedDate.getTime())
+      ? firebase.firestore.Timestamp.now()
+      : firebase.firestore.Timestamp.fromDate(parsedDate);
+
+    const payload = {
+      userName,
+      email: emailRaw || "",
+      rating,
+      comment,
+      timestamp: timestampValue,
+      addedByAdmin: true
+    };
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Posting…";
+    }
+    if (statusEl) statusEl.textContent = "";
+
+    try {
+      const reviewsCol = db.collection("products").doc(activeReviewProductId).collection("reviews");
+      if (emailRaw) {
+        await reviewsCol.doc(emailRaw).set(payload);
+      } else {
+        await reviewsCol.add(payload);
+      }
+      await syncProductReviewSummary(activeReviewProductId);
+      window.showAdminToast?.(`Review posted for ${activeReviewProductName}.`, "success");
+      byId("product-review-form")?.reset();
+      const dateInput = byId("pr-date");
+      if (dateInput) {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        dateInput.value = now.toISOString().slice(0, 16);
+      }
+      await loadExistingProductReviews(activeReviewProductId);
+      await loadCatalogProducts();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = errorText(err);
+      window.showAdminToast?.("Could not post review: " + errorText(err), "danger");
+      reportError(err);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Post Review";
+      }
+    }
+  });
 
   async function loadCatalogProducts() {
     byId("catalog-count-label").textContent = "Loading products…";
@@ -5834,6 +6339,82 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     } finally {
       toggle.disabled = false;
     }
+  });
+
+  async function loadStorefrontUiThemeSetting() {
+    const themeSelect = byId("storefront-ui-theme");
+    const mandatoryToggle = byId("storefront-ui-mandatory");
+    const message = byId("storefront-ui-status");
+    if (!themeSelect || !mandatoryToggle) return;
+    if (message) message.textContent = "Loading customer UI setting…";
+    try {
+      const snapshot = await fakeSaleSettingRef.get();
+      const data = snapshot.exists ? snapshot.data() : {};
+      const theme = data.clientUiTheme === "neobrutal" ? "neobrutal" : "default";
+      const mandatory = data.clientUiThemeMandatory === true;
+      themeSelect.value = theme;
+      mandatoryToggle.checked = mandatory;
+      if (message) {
+        const label = theme === "neobrutal" ? "Neo-Brutalism UI" : "Standard UI";
+        message.textContent = mandatory
+          ? `${label} is forced for all customers (theme switcher locked).`
+          : `${label} is the default; customers can switch UI in their Account page.`;
+      }
+    } catch (error) {
+      if (message) message.textContent = "Could not load the customer UI setting. Refresh and try again.";
+      reportError(error);
+    }
+  }
+
+  async function saveStorefrontUiThemeSetting(prevTheme, prevMandatory) {
+    const themeSelect = byId("storefront-ui-theme");
+    const mandatoryToggle = byId("storefront-ui-mandatory");
+    const message = byId("storefront-ui-status");
+    if (!themeSelect || !mandatoryToggle) return;
+    const theme = themeSelect.value === "neobrutal" ? "neobrutal" : "default";
+    const mandatory = Boolean(mandatoryToggle.checked);
+    themeSelect.disabled = true;
+    mandatoryToggle.disabled = true;
+    if (message) message.textContent = "Saving customer UI setting…";
+    try {
+      await fakeSaleSettingRef.set({
+        clientUiTheme: theme,
+        clientUiThemeMandatory: mandatory,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+      const label = theme === "neobrutal" ? "Neo-Brutalism UI" : "Standard UI";
+      if (message) {
+        message.textContent = mandatory
+          ? `${label} is forced for all customers (theme switcher locked).`
+          : `${label} is the default; customers can switch UI in their Account page.`;
+      }
+      window.showAdminToast?.(
+        mandatory ? `${label} is now mandatory for all customers.` : `${label} set as default for customers.`,
+        "success"
+      );
+    } catch (error) {
+      themeSelect.value = prevTheme;
+      mandatoryToggle.checked = prevMandatory;
+      if (message) message.textContent = "Could not save the customer UI setting. Your previous choice has been restored.";
+      reportError(error);
+    } finally {
+      themeSelect.disabled = false;
+      mandatoryToggle.disabled = false;
+    }
+  }
+
+  byId("storefront-ui-theme")?.addEventListener("change", () => {
+    const themeSelect = byId("storefront-ui-theme");
+    const mandatoryToggle = byId("storefront-ui-mandatory");
+    const prevTheme = themeSelect?.value === "neobrutal" ? "default" : "neobrutal";
+    saveStorefrontUiThemeSetting(prevTheme, Boolean(mandatoryToggle?.checked));
+  });
+
+  byId("storefront-ui-mandatory")?.addEventListener("change", () => {
+    const themeSelect = byId("storefront-ui-theme");
+    const mandatoryToggle = byId("storefront-ui-mandatory");
+    const prevMandatory = !mandatoryToggle?.checked;
+    saveStorefrontUiThemeSetting(themeSelect?.value || "default", prevMandatory);
   });
 
   // -- Catalog toolbar listeners -------------------------------------------
@@ -9070,6 +9651,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       });
       window.showAdminToast?.("Reply draft saved. It will be restored next time you open this ticket.", "success");
       flashDraftSaved("ticket-save-draft");
+      loadTickets().then(() => refreshDraftLogView()).catch(() => {});
     } catch (err) {
       window.showAdminToast?.("Could not save draft: " + (err.message || err), "danger");
       reportError(err);
@@ -9097,6 +9679,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     try {
       localStorage.setItem(TICKET_CREATE_DRAFT_KEY, JSON.stringify(draft));
       window.showAdminToast?.("Ticket draft saved. Fields will be pre-filled next time you open Create Ticket.", "success");
+      refreshDraftLogView();
     } catch (e) {
       window.showAdminToast?.("Draft saved in memory only (storage may be full).", "info");
     }
@@ -9135,6 +9718,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
   function clearTicketCreateDraft() {
     try { localStorage.removeItem(TICKET_CREATE_DRAFT_KEY); } catch {}
+    refreshDraftLogView();
   }
   byId("ticket-create-draft")?.addEventListener("click", saveTicketCreateDraft);
 
@@ -10831,6 +11415,579 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     byId("wallet-workspace-wrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  // ══════════════════════════════════════════════════════════════════
+  //  DRAFT LOG — centralized view of all stored drafts
+  // ══════════════════════════════════════════════════════════════════
+  let draftLogFilter = "all";
+  let draftLogLoadedOnce = false;
+  let serviceRequestDraftDocs = [];
+  let cachedDraftEntries = [];
+
+  function parseDraftTimestampMs(value) {
+    if (!value) return 0;
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value?.toDate === "function") {
+      const d = value.toDate();
+      return d instanceof Date && !Number.isNaN(d.getTime()) ? d.getTime() : 0;
+    }
+    const parsed = parseOrderDate?.(value) || new Date(value);
+    return parsed instanceof Date && !Number.isNaN(parsed.getTime()) ? parsed.getTime() : 0;
+  }
+
+  function formatDraftSavedAt(ms) {
+    if (!ms) return "Saved time unavailable";
+    try {
+      return new Date(ms).toLocaleString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    } catch {
+      return new Date(ms).toISOString();
+    }
+  }
+
+  function collectDraftEntries() {
+    const entries = [];
+
+    // 1. Product drafts (Firestore: products where status === "draft" or _isDraft === true)
+    (catalogDocuments || []).forEach(doc => {
+      const data = doc.data ? doc.data() : {};
+      if (String(data.status || "").toLowerCase() !== "draft" && !data._isDraft) return;
+      const savedAtMs = parseDraftTimestampMs(data._draftSavedAt || data.updatedAt || data.createdAt || data.timestamp);
+      const priceText = Number(data.price) > 0 ? `₹${Number(data.price)}` : "No price set";
+      entries.push({
+        key: `product:${doc.id}`,
+        type: "product",
+        typeLabel: "Product Draft",
+        storage: "Firestore · products",
+        collection: "products",
+        id: doc.id,
+        title: String(data.productName || "").trim() || `Untitled Product (${doc.id})`,
+        snippet: [data.category || "Uncategorized", priceText, data.description ? String(data.description).replace(/\s+/g, " ").slice(0, 120) : ""].filter(Boolean).join(" · "),
+        savedBy: String(data._draftSavedBy || "").trim(),
+        savedAtMs,
+        rawData: data
+      });
+    });
+
+    // 2. Order drafts (Firestore: orders where _isDraft === true or status === "draft")
+    (orderDocuments || []).forEach(doc => {
+      const data = doc.data ? doc.data() : {};
+      if (!data._isDraft && String(data.status || "").toLowerCase() !== "draft") return;
+      const savedAtMs = parseDraftTimestampMs(data._draftSavedAt || data.updatedAt || data.timestamp || data.createdAt);
+      const label = data.order_id || data.orderId || doc.id;
+      entries.push({
+        key: `order:${doc.id}`,
+        type: "order",
+        typeLabel: "Order Draft",
+        storage: "Firestore · orders",
+        collection: "orders",
+        id: doc.id,
+        title: `Order ${label}${data.name ? ` — ${data.name}` : ""}`,
+        snippet: [data.email || "", data.phone || "", data.total ? `₹${data.total}` : "", data.notes ? String(data.notes).slice(0, 100) : ""].filter(Boolean).join(" · ") || "Saved draft order document.",
+        savedBy: String(data._draftSavedBy || "").trim(),
+        savedAtMs,
+        rawData: data
+      });
+    });
+
+    // 3. Service request drafts (Firestore: service_requests where _isDraft === true or status === "draft")
+    (serviceRequestDraftDocs || []).forEach(doc => {
+      const data = doc.data ? doc.data() : {};
+      if (!data._isDraft && String(data.status || "").toLowerCase() !== "draft") return;
+      const savedAtMs = parseDraftTimestampMs(data._draftSavedAt || data.updatedAt || data.created_at || data.timestamp);
+      entries.push({
+        key: `service_requests:${doc.id}`,
+        type: "order",
+        typeLabel: "Service Doc Draft",
+        storage: "Firestore · service_requests",
+        collection: "service_requests",
+        id: doc.id,
+        title: data.name || data.title || `Service Request (${doc.id})`,
+        snippet: [data.email || "", data.service || data.category || "", data.notes || data.description || ""].filter(Boolean).join(" · ") || "Saved draft service request.",
+        savedBy: String(data._draftSavedBy || "").trim(),
+        savedAtMs,
+        rawData: data
+      });
+    });
+
+    // 4. Ticket reply drafts (Firestore: tickets with non-empty draft_reply)
+    (ticketDocuments || []).forEach(doc => {
+      const data = doc.data ? doc.data() : {};
+      const replyText = String(data.draft_reply || "").trim();
+      if (!replyText) return;
+      const savedAtMs = parseDraftTimestampMs(data.draft_saved_at);
+      entries.push({
+        key: `ticket-reply:${doc.id}`,
+        type: "ticket-reply",
+        typeLabel: "Ticket Reply",
+        storage: "Firestore · tickets",
+        collection: "tickets",
+        id: doc.id,
+        title: `Ticket ${data.ticket_id || doc.id}${data.name || data.customer_name ? ` — ${data.name || data.customer_name}` : ""}`,
+        snippet: replyText,
+        savedBy: String(data.draft_saved_by || "").trim(),
+        savedAtMs,
+        rawData: data
+      });
+    });
+
+    // 5. Create Ticket form draft (localStorage: admin_ticket_create_draft)
+    try {
+      const raw = localStorage.getItem(TICKET_CREATE_DRAFT_KEY);
+      if (raw) {
+        const draft = JSON.parse(raw);
+        const ageMs = Date.now() - parseDraftTimestampMs(draft?.savedAt);
+        const hasContent = draft && (draft.issue || draft.email || draft.name || draft.order);
+        if (hasContent && (!draft.savedAt || ageMs <= 7 * 24 * 60 * 60 * 1000)) {
+          entries.push({
+            key: "ticket-create:local",
+            type: "ticket-create",
+            typeLabel: "New Ticket Form",
+            storage: "Local Storage",
+            id: "local",
+            title: `Create Ticket Draft${draft.name ? ` — ${draft.name}` : draft.email ? ` — ${draft.email}` : ""}`,
+            snippet: [draft.order ? `Order: ${draft.order}` : "", draft.issue || ""].filter(Boolean).join(" · ") || "Saved form fields waiting to be submitted.",
+            savedBy: "This browser",
+            savedAtMs: parseDraftTimestampMs(draft.savedAt),
+            rawData: draft
+          });
+        }
+      }
+    } catch { /* ignore malformed localStorage draft */ }
+
+    // 6. Offer drafts (Firestore: settings/storefront -> offers[] where !active)
+    (storefrontOffers || []).forEach((offer, idx) => {
+      if (!offer || offer.active) return;
+      entries.push({
+        key: `offer:${offer.id || idx}`,
+        type: "offer",
+        typeLabel: "Offer Draft",
+        storage: "Firestore · settings/storefront",
+        id: String(offer.id || idx),
+        offerIndex: idx,
+        title: String(offer.title || offer.headline || `Untitled Offer #${idx + 1}`).trim(),
+        snippet: [offer.code ? `Code: ${offer.code}` : "", offer.discount ? `${offer.discount}% off` : "", offer.message || ""].filter(Boolean).join(" · ") || "Inactive offer saved as draft.",
+        savedBy: "",
+        savedAtMs: parseDraftTimestampMs(offer.updatedAt || offer.createdAt || offer.startsAt),
+        rawData: offer
+      });
+    });
+
+    entries.sort((a, b) => (b.savedAtMs || 0) - (a.savedAtMs || 0));
+    return entries;
+  }
+
+  function updateDraftLogStatsAndBadge(entries) {
+    const counts = {
+      total: entries.length,
+      product: 0,
+      order: 0,
+      "ticket-reply": 0,
+      "ticket-create": 0,
+      offer: 0
+    };
+    entries.forEach(item => {
+      if (Object.prototype.hasOwnProperty.call(counts, item.type)) counts[item.type] += 1;
+    });
+
+    const setText = (id, val) => { const el = byId(id); if (el) el.textContent = String(val); };
+    setText("drafts-stat-total", counts.total);
+    setText("drafts-stat-products", counts.product);
+    setText("drafts-stat-orders", counts.order);
+    setText("drafts-stat-ticket-replies", counts["ticket-reply"]);
+    setText("drafts-stat-ticket-create", counts["ticket-create"]);
+    setText("drafts-stat-offers", counts.offer);
+
+    const badge = byId("nav-drafts-badge");
+    if (badge) {
+      badge.textContent = String(counts.total);
+      badge.hidden = counts.total === 0;
+    }
+  }
+
+  async function discardDraftEntry(entry) {
+    if (!entry) return;
+    if (entry.type === "ticket-create") {
+      if (!window.confirm("Clear the saved Create Ticket draft from this browser?")) return;
+      clearTicketCreateDraft();
+      window.showAdminToast?.("Create Ticket draft cleared.", "success");
+      return;
+    }
+    if (entry.type === "ticket-reply") {
+      if (!window.confirm(`Clear the saved reply draft on ${entry.title}? The ticket itself will NOT be deleted.`)) return;
+      try {
+        await db.collection("tickets").doc(entry.id).update({
+          draft_reply: firebase.firestore.FieldValue.delete(),
+          draft_saved_at: firebase.firestore.FieldValue.delete(),
+          draft_saved_by: firebase.firestore.FieldValue.delete()
+        });
+        window.showAdminToast?.("Ticket reply draft cleared.", "success");
+        await loadTickets();
+        refreshDraftLogView();
+      } catch (err) {
+        window.showAdminToast?.("Could not clear reply draft: " + (err.message || err), "danger");
+        reportError(err);
+      }
+      return;
+    }
+    if (entry.type === "offer") {
+      if (!window.confirm(`Remove draft offer "${entry.title}"?`)) return;
+      try {
+        const nextOffers = storefrontOffers.filter((_, idx) => idx !== entry.offerIndex);
+        await fakeSaleSettingRef.set({ offers: nextOffers }, { merge: true });
+        storefrontOffers = nextOffers;
+        renderSalesOffers();
+        window.showAdminToast?.("Draft offer removed.", "success");
+        refreshDraftLogView();
+      } catch (err) {
+        window.showAdminToast?.("Could not remove offer draft: " + (err.message || err), "danger");
+        reportError(err);
+      }
+      return;
+    }
+    // product, order, service_requests
+    if (!window.confirm(`Permanently delete draft "${entry.title}" from ${entry.collection}?`)) return;
+    try {
+      await db.collection(entry.collection).doc(entry.id).delete();
+      window.showAdminToast?.(`Draft deleted from ${entry.collection}.`, "success");
+      if (entry.collection === "products") await loadCatalogProducts();
+      else if (entry.collection === "orders") await loadOrders();
+      else if (entry.collection === "service_requests") {
+        serviceRequestDraftDocs = serviceRequestDraftDocs.filter(doc => doc.id !== entry.id);
+      }
+      refreshDraftLogView();
+    } catch (err) {
+      window.showAdminToast?.("Could not delete draft: " + (err.message || err), "danger");
+      reportError(err);
+    }
+  }
+
+  function openDraftEntry(entry) {
+    if (!entry) return;
+    if (entry.type === "ticket-create") {
+      openTicketCreateDialog();
+      return;
+    }
+    if (entry.type === "ticket-reply") {
+      showTicketDetails(entry.id, entry.rawData);
+      return;
+    }
+    if (entry.type === "offer") {
+      window.navigateTo("offers");
+      return;
+    }
+    openEditor({
+      collection: entry.collection,
+      id: entry.id,
+      data: entry.rawData,
+      creating: false
+    });
+  }
+
+  function renderDraftLog() {
+    const listEl = byId("drafts-list");
+    const statusEl = byId("drafts-status");
+    const entries = cachedDraftEntries;
+    updateDraftLogStatsAndBadge(entries);
+    if (!listEl) return;
+
+    const query = String(byId("drafts-search")?.value || "").trim().toLowerCase();
+    const filtered = entries.filter(item => {
+      if (draftLogFilter !== "all" && item.type !== draftLogFilter) return false;
+      if (!query) return true;
+      const hay = [item.title, item.id, item.snippet, item.savedBy, item.storage, item.typeLabel].join(" ").toLowerCase();
+      return hay.includes(query);
+    });
+
+    if (statusEl) {
+      statusEl.textContent = filtered.length === entries.length
+        ? `Showing ${entries.length} stored draft${entries.length === 1 ? "" : "s"}.`
+        : `Showing ${filtered.length} of ${entries.length} stored draft${entries.length === 1 ? "" : "s"}.`;
+    }
+
+    listEl.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "drafts-empty";
+      const strong = document.createElement("strong");
+      strong.textContent = entries.length ? "No drafts match your filter" : "No saved drafts found";
+      const desc = document.createElement("span");
+      desc.textContent = entries.length
+        ? "Try clearing your search or selecting a different draft type."
+        : "Drafts saved from Products, Orders, Support Tickets, Offers, and Create Ticket will appear here automatically.";
+      empty.append(strong, desc);
+      listEl.append(empty);
+      return;
+    }
+
+    filtered.forEach(entry => {
+      const card = document.createElement("div");
+      card.className = "draft-log-card";
+      card.dataset.draftType = entry.type;
+
+      const main = document.createElement("div");
+      main.className = "draft-log-main";
+
+      const badges = document.createElement("div");
+      badges.className = "draft-log-badges";
+      const typeBadge = document.createElement("span");
+      typeBadge.className = `draft-type-badge is-${entry.type}`;
+      typeBadge.textContent = entry.typeLabel;
+      const storageBadge = document.createElement("span");
+      storageBadge.className = "draft-storage-badge";
+      storageBadge.textContent = entry.storage;
+      badges.append(typeBadge, storageBadge);
+
+      const title = document.createElement("h3");
+      title.className = "draft-log-title";
+      title.textContent = entry.title;
+
+      const snippet = document.createElement("p");
+      snippet.className = "draft-log-snippet";
+      snippet.textContent = entry.snippet;
+
+      const meta = document.createElement("div");
+      meta.className = "draft-log-meta";
+      const when = document.createElement("span");
+      when.textContent = `Saved: ${formatDraftSavedAt(entry.savedAtMs)}`;
+      meta.append(when);
+      if (entry.savedBy) {
+        const who = document.createElement("span");
+        who.textContent = `By: ${entry.savedBy}`;
+        meta.append(who);
+      }
+      if (entry.id && entry.id !== "local") {
+        const idSpan = document.createElement("span");
+        idSpan.textContent = `ID: ${entry.id}`;
+        meta.append(idSpan);
+      }
+
+      main.append(badges, title, snippet, meta);
+
+      const actions = document.createElement("div");
+      actions.className = "draft-log-actions";
+      const openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.className = "btn btn-primary btn-sm";
+      openBtn.textContent = entry.type === "offer" ? "View Offers" : "Resume Draft";
+      openBtn.addEventListener("click", () => openDraftEntry(entry));
+
+      const discardBtn = document.createElement("button");
+      discardBtn.type = "button";
+      discardBtn.className = "btn btn-secondary btn-sm";
+      discardBtn.textContent = entry.type === "ticket-reply" || entry.type === "ticket-create" ? "Clear Draft" : "Delete Draft";
+      discardBtn.addEventListener("click", () => discardDraftEntry(entry));
+
+      actions.append(openBtn);
+      if (entry.type === "product" || entry.type === "order") {
+        const publishBtn = document.createElement("button");
+        publishBtn.type = "button";
+        publishBtn.className = "btn btn-secondary btn-sm";
+        publishBtn.textContent = "Make Public";
+        publishBtn.addEventListener("click", async () => {
+          publishBtn.disabled = true;
+          publishBtn.textContent = "Publishing…";
+          try {
+            await publishDraftDocument(entry.collection, entry.id);
+          } catch (err) {
+            publishBtn.disabled = false;
+            publishBtn.textContent = "Make Public";
+            window.showAdminToast?.("Could not publish draft: " + errorText(err), "danger");
+            reportError(err);
+          }
+        });
+        actions.append(publishBtn);
+      }
+      actions.append(discardBtn);
+      card.append(main, actions);
+      listEl.append(card);
+    });
+  }
+
+  function refreshDraftLogView() {
+    cachedDraftEntries = collectDraftEntries();
+    renderDraftLog();
+  }
+
+  async function loadDraftLog({ forceRefresh = false } = {}) {
+    const statusEl = byId("drafts-status");
+    if (statusEl) statusEl.textContent = "Scanning stored drafts…";
+    try {
+      const tasks = [];
+      if (forceRefresh || catalogDocuments.length === 0) tasks.push(loadCatalogProducts());
+      if (forceRefresh || orderDocuments.length === 0) tasks.push(loadOrders());
+      if (forceRefresh || ticketDocuments.length === 0) tasks.push(loadTickets());
+      if (forceRefresh || storefrontOffers.length === 0) tasks.push(loadSalesOffers());
+      if (forceRefresh || !draftLogLoadedOnce) {
+        tasks.push(
+          db.collection("service_requests").get()
+            .then(snap => { serviceRequestDraftDocs = snap.docs || []; })
+            .catch(() => { serviceRequestDraftDocs = []; })
+        );
+      }
+      await Promise.allSettled(tasks);
+      draftLogLoadedOnce = true;
+    } finally {
+      refreshDraftLogView();
+    }
+  }
+
+  byId("drafts-refresh-btn")?.addEventListener("click", () => loadDraftLog({ forceRefresh: true }));
+  byId("drafts-search")?.addEventListener("input", renderDraftLog);
+  byId("drafts-quick-filters")?.addEventListener("click", event => {
+    const btn = event.target.closest("button[data-draft-filter]");
+    if (!btn) return;
+    draftLogFilter = btn.dataset.draftFilter || "all";
+    byId("drafts-quick-filters").querySelectorAll("button").forEach(item => {
+      item.classList.toggle("active", item === btn);
+    });
+    renderDraftLog();
+  });
+
+  // ══════════════════════════════════════════════════════════════════
+  //  CUSTOMER WISHLISTS — view every customer's saved wishlist
+  // ══════════════════════════════════════════════════════════════════
+  let customerWishlistRecords = [];
+
+  function renderCustomerWishlists() {
+    const listEl = byId("wishlists-list");
+    const statusEl = byId("wishlists-status");
+    const query = String(byId("wishlists-search")?.value || "").trim().toLowerCase();
+
+    const totalCustomers = customerWishlistRecords.length;
+    const totalItems = customerWishlistRecords.reduce((sum, rec) => sum + rec.items.length, 0);
+    const uniqueSet = new Set();
+    customerWishlistRecords.forEach(rec => rec.items.forEach(item => uniqueSet.add(item.id || item.productId || item.productName)));
+
+    const setText = (id, val) => { const el = byId(id); if (el) el.textContent = String(val); };
+    setText("wishlists-stat-customers", totalCustomers);
+    setText("wishlists-stat-items", totalItems);
+    setText("wishlists-stat-unique", uniqueSet.size);
+
+    const badge = byId("nav-wishlists-badge");
+    if (badge) {
+      badge.textContent = String(totalItems);
+      badge.hidden = totalItems === 0;
+    }
+
+    if (!listEl) return;
+
+    const filtered = customerWishlistRecords.filter(rec => {
+      if (!query) return true;
+      const hay = [
+        rec.name,
+        rec.email,
+        ...rec.items.map(it => `${it.productName || ""} ${it.category || ""} ${it.id || ""}`)
+      ].join(" ").toLowerCase();
+      return hay.includes(query);
+    });
+
+    if (statusEl) {
+      statusEl.textContent = filtered.length === totalCustomers
+        ? `Showing ${totalCustomers} customer${totalCustomers === 1 ? "" : "s"} with saved wishlists.`
+        : `Showing ${filtered.length} of ${totalCustomers} customer${totalCustomers === 1 ? "" : "s"}.`;
+    }
+
+    listEl.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement("div");
+      empty.className = "drafts-empty";
+      const strong = document.createElement("strong");
+      strong.textContent = totalCustomers ? "No matching wishlists" : "No customer wishlists yet";
+      const span = document.createElement("span");
+      span.textContent = totalCustomers
+        ? "Try clearing your search filter."
+        : "When customers save products using the heart icon, their wishlists will appear here.";
+      empty.append(strong, span);
+      listEl.append(empty);
+      return;
+    }
+
+    filtered.forEach(rec => {
+      const card = document.createElement("div");
+      card.className = "admin-wishlist-customer-card";
+
+      const head = document.createElement("div");
+      head.className = "admin-wishlist-customer-head";
+      const identityWrap = document.createElement("div");
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = rec.name || rec.email || "Customer";
+      const emailEl = document.createElement("small");
+      emailEl.textContent = rec.email || "";
+      identityWrap.append(nameEl, emailEl);
+
+      const countPill = document.createElement("span");
+      countPill.className = "draft-type-badge";
+      countPill.style.background = "#ffe4e6";
+      countPill.style.color = "#be123c";
+      countPill.textContent = `${rec.items.length} saved item${rec.items.length === 1 ? "" : "s"}`;
+      head.append(identityWrap, countPill);
+
+      const grid = document.createElement("div");
+      grid.className = "admin-wishlist-items-grid";
+      rec.items.forEach(item => {
+        const chip = document.createElement("a");
+        chip.className = "admin-wishlist-product-chip";
+        const pid = String(item.productId || item.id || "").trim();
+        chip.href = pid ? `product.html?id=${encodeURIComponent(pid)}` : "#";
+        chip.target = "_blank";
+        chip.rel = "noopener noreferrer";
+
+        const img = document.createElement("img");
+        img.src = item.imageUrl || "logo_creativesouls.jpg";
+        img.alt = item.productName || "Product";
+        img.onerror = () => { img.onerror = null; img.src = "logo_creativesouls.jpg"; };
+
+        const meta = document.createElement("div");
+        meta.className = "admin-wishlist-product-chip-meta";
+        const title = document.createElement("strong");
+        title.textContent = item.productName || "Untitled product";
+        const sub = document.createElement("span");
+        const priceLabel = Number(item.price || 0) > 0 ? formatMoney(item.price) : "Price N/A";
+        const dateLabel = item.addedAt ? formatDraftSavedAt(parseDraftTimestampMs(item.addedAt)) : "";
+        sub.textContent = [priceLabel, item.category || "", dateLabel].filter(Boolean).join(" · ");
+        meta.append(title, sub);
+        chip.append(img, meta);
+        grid.append(chip);
+      });
+
+      card.append(head, grid);
+      listEl.append(card);
+    });
+  }
+
+  async function loadCustomerWishlists() {
+    const statusEl = byId("wishlists-status");
+    if (statusEl) statusEl.textContent = "Loading customer wishlists…";
+    try {
+      const snap = await db.collection("users").get();
+      const records = [];
+      snap.forEach(doc => {
+        const data = doc.data() || {};
+        const items = Array.isArray(data.wishlist) ? data.wishlist.filter(Boolean) : [];
+        if (!items.length) return;
+        records.push({
+          email: String(data.email || doc.id || "").trim(),
+          name: String(data.name || data.displayName || "").trim(),
+          items
+        });
+      });
+      records.sort((a, b) => b.items.length - a.items.length);
+      customerWishlistRecords = records;
+      renderCustomerWishlists();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "Could not load customer wishlists.";
+      reportError(err);
+    }
+  }
+
+  byId("wishlists-refresh-btn")?.addEventListener("click", loadCustomerWishlists);
+  byId("wishlists-search")?.addEventListener("input", renderCustomerWishlists);
+
   // -- Load catalog when section is activated ------------------------------
   const _origNavigateTo = window.navigateTo;
   window.navigateTo = function(id, options) {
@@ -10840,6 +11997,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (isAdmin && sectionId === "offers") loadSalesOffers();
     if (isAdmin && sectionId === "coupons") loadAdminCoupons();
     if (isAdmin && sectionId === "tickets") loadTickets();
+    if (isAdmin && sectionId === "drafts") loadDraftLog();
+    if (isAdmin && sectionId === "wishlists") loadCustomerWishlists();
     if (sectionId === "feedback") loadCustomerFeedback();
     if (isAdmin && sectionId === "wallets") loadWalletsSection();
     if (isAdmin && sectionId === "calculator") window.RateCalculator?.init?.();
@@ -10857,10 +12016,15 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       identity.textContent = `Signed in as ${signedInLabel}`;
       status.textContent = "Loading dashboard…";
       loadFakeSaleSetting();
+      loadStorefrontUiThemeSetting();
       if (document.querySelector("#section-offers.active")) loadSalesOffers();
       if (document.querySelector("#section-coupons.active")) loadAdminCoupons();
       loadOrders(); loadCollection(); loadTickets(); loadCustomerFeedback();
       if (document.querySelector("#section-products.active")) loadCatalogProducts();
+      if (document.querySelector("#section-drafts.active")) loadDraftLog();
+      else refreshDraftLogView();
+      if (document.querySelector("#section-wishlists.active")) loadCustomerWishlists();
+      else loadCustomerWishlists();
       if (document.querySelector("#section-wallets.active")) loadWalletsSection();
       if (document.querySelector("#section-calculator.active")) window.RateCalculator?.init?.();
       if (document.querySelector("#section-batchprint.active")) window.BatchOrderPrint?.init?.();

@@ -250,3 +250,110 @@ function escapeHTML(str) {
     .replace(/"/g,  "&quot;")
     .replace(/'/g,  "&#039;");
 }
+
+// ── Theme Switcher ─────────────────────────────────────────────
+function syncThemeButtons() {
+  const current = typeof window.getClientUiTheme === "function"
+    ? window.getClientUiTheme()
+    : (document.documentElement.getAttribute("data-ui-theme") === "neobrutal" ? "neobrutal" : "default");
+  const isMandatory = typeof window.isClientUiThemeMandatory === "function" && window.isClientUiThemeMandatory();
+  document.querySelectorAll(".theme-option-btn[data-theme-choice]").forEach(btn => {
+    const active = btn.dataset.themeChoice === current;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.disabled = isMandatory;
+    btn.style.opacity = isMandatory && !active ? "0.5" : "";
+    btn.style.cursor = isMandatory ? "not-allowed" : "";
+  });
+  const group = document.querySelector(".account-theme-options");
+  if (group) {
+    let notice = document.getElementById("theme-mandatory-notice");
+    if (isMandatory) {
+      if (!notice) {
+        notice = document.createElement("p");
+        notice.id = "theme-mandatory-notice";
+        notice.style.cssText = "margin:8px 0 0;font-size:0.84rem;color:var(--text-secondary);font-weight:600;";
+        notice.textContent = "This UI theme is currently set by the store admin.";
+        group.insertAdjacentElement("afterend", notice);
+      }
+      notice.hidden = false;
+    } else if (notice) {
+      notice.hidden = true;
+    }
+  }
+}
+
+document.querySelectorAll(".theme-option-btn[data-theme-choice]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (typeof window.isClientUiThemeMandatory === "function" && window.isClientUiThemeMandatory()) {
+      window.showToast?.("This UI theme is set by the store admin.", "info");
+      return;
+    }
+    const choice = btn.dataset.themeChoice === "neobrutal" ? "neobrutal" : "default";
+    if (typeof window.setClientUiTheme === "function") {
+      window.setClientUiTheme(choice);
+    } else {
+      try { localStorage.setItem("csClientTheme", choice); } catch {}
+      if (choice === "neobrutal") document.documentElement.setAttribute("data-ui-theme", "neobrutal");
+      else document.documentElement.removeAttribute("data-ui-theme");
+    }
+    syncThemeButtons();
+  });
+});
+
+window.addEventListener("cs-theme-change", syncThemeButtons);
+syncThemeButtons();
+
+// ── Account Wishlist Viewer ────────────────────────────────────
+function formatWishlistPrice(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0
+  }).format(Number(value || 0));
+}
+
+function renderAccountWishlist() {
+  const listEl = document.getElementById("account-wishlist-list");
+  const countEl = document.getElementById("account-wishlist-count");
+  if (!listEl) return;
+  const items = window.CSWishlist ? window.CSWishlist.getItems() : [];
+  if (countEl) countEl.textContent = `${items.length} item${items.length === 1 ? "" : "s"}`;
+
+  if (!items.length) {
+    listEl.innerHTML = `<p class="wishlist-empty-msg">No saved products yet. Tap the heart icon on any product to add it to your wishlist.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map(item => {
+    const id = encodeURIComponent(String(item.productId || item.id || ""));
+    const img = escapeHTML(item.imageUrl || "logo_creativesouls.jpg");
+    const name = escapeHTML(item.productName || "Untitled product");
+    const cat = item.category ? `<span class="wishlist-item-cat">${escapeHTML(item.category)}</span>` : "";
+    return `
+      <div class="account-wishlist-item">
+        <a href="product.html?id=${id}" class="account-wishlist-item-link">
+          <img src="${img}" alt="${name}" loading="lazy" onerror="this.onerror=null;this.src='logo_creativesouls.jpg';" />
+          <div class="account-wishlist-item-info">
+            ${cat}
+            <strong>${name}</strong>
+            <span class="wishlist-item-price">${formatWishlistPrice(item.price)}</span>
+          </div>
+        </a>
+        <div class="account-wishlist-item-actions">
+          <a href="product.html?id=${id}" class="wishlist-view-btn">View</a>
+          <button type="button" class="wishlist-remove-btn" data-remove-wishlist="${escapeHTML(item.id)}" aria-label="Remove ${name} from wishlist">Remove</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  listEl.querySelectorAll("[data-remove-wishlist]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      window.CSWishlist?.remove(btn.dataset.removeWishlist);
+    });
+  });
+}
+
+window.addEventListener("cs-wishlist-change", renderAccountWishlist);
+renderAccountWishlist();

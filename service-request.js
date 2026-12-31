@@ -164,14 +164,9 @@ function stageReferenceFiles(rawFiles) {
     return;
   }
 
-  const maxBytes = typeof IMAGEKIT_MAX_FILE_BYTES === "number" ? IMAGEKIT_MAX_FILE_BYTES : 25 * 1024 * 1024;
   let errorNote = "";
 
   for (const file of validImages) {
-    if (file.size > maxBytes) {
-      errorNote = `${file.name} is larger than 25 MB. Please upload a smaller image.`;
-      continue;
-    }
     const isDuplicate = stagedReferenceImages.some(existing =>
       existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified
     );

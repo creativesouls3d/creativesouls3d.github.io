@@ -7,6 +7,15 @@
   <link rel="icon" type="image/png" href="logo_creativesouls.jpg">
   <link rel="stylesheet" href="styles.css" />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("csClientTheme") === "neobrutal") {
+          document.documentElement.setAttribute("data-ui-theme", "neobrutal");
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px;">

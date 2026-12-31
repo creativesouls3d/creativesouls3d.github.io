@@ -657,10 +657,16 @@ function renderProduct(data) {
       <span class="review-count">(${reviewCount} reviews)</span>
     </div>`;
 
+  const rawProductId = String(data.productId || data.id || "");
+  const isWishlisted = Boolean(window.CSWishlist?.has(rawProductId));
+
   card.innerHTML = `
     <a class="product-card-link" href="product.html?id=${id}">
       <div class="img-wrapper">
         <img src="${image}" alt="${name}" loading="lazy"/>
+        <button type="button" class="wishlist-toggle-btn${isWishlisted ? " is-active" : ""}" data-wishlist-id="${escapeHTML(rawProductId)}" aria-pressed="${isWishlisted ? "true" : "false"}" aria-label="${isWishlisted ? "Remove from wishlist" : "Add to wishlist"}" title="${isWishlisted ? "Remove from wishlist" : "Save to wishlist"}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="${isWishlisted ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
       </div>
       <div class="product-card-body">
         ${category ? `<span class="category">${category}</span>` : ""}
@@ -674,6 +680,13 @@ function renderProduct(data) {
     </a>
     <div class="card-cart-actions" aria-label="Cart controls"></div>
   `;
+
+  const wishlistBtn = card.querySelector(".wishlist-toggle-btn");
+  wishlistBtn?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    window.CSWishlist?.toggle(data);
+  });
 
 
   card.querySelector(".product-card-link").addEventListener("click", () => {
@@ -1047,3 +1060,35 @@ function startSaleCountdown() {
 }
 
 loadProducts();
+
+
+// Keep wishlist heart icons in sync across cards and auth state changes.
+window.addEventListener("cs-wishlist-change", () => {
+  document.querySelectorAll(".wishlist-toggle-btn[data-wishlist-id]").forEach(btn => {
+    const id = btn.dataset.wishlistId;
+    const active = Boolean(window.CSWishlist?.has(id));
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.setAttribute("aria-label", active ? "Remove from wishlist" : "Add to wishlist");
+    btn.title = active ? "Remove from wishlist" : "Save to wishlist";
+    const svg = btn.querySelector("svg");
+    if (svg) svg.setAttribute("fill", active ? "currentColor" : "none");
+  });
+});
+
+
+// Auto-expand catalog filters on desktop/laptop screens (>= 900px) and collapse on smaller screens.
+(function initResponsiveCatalogFilters() {
+  const filtersEl = document.querySelector("details.catalog-filters");
+  if (!filtersEl || typeof window.matchMedia !== "function") return;
+  const desktopQuery = window.matchMedia("(min-width: 900px)");
+  const syncFiltersOpenState = (mq) => {
+    filtersEl.open = Boolean(mq.matches);
+  };
+  syncFiltersOpenState(desktopQuery);
+  if (typeof desktopQuery.addEventListener === "function") {
+    desktopQuery.addEventListener("change", syncFiltersOpenState);
+  } else if (typeof desktopQuery.addListener === "function") {
+    desktopQuery.addListener(syncFiltersOpenState);
+  }
+})();
