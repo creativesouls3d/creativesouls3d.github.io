@@ -4661,7 +4661,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       trackBtn.addEventListener("click", () => {
         closeMenu();
         const explicitUrl = String(order.tracking_url || order.trackingUrl || order.tracking_link || "").trim();
-        const trackId = String(order.order_id || doc.id || "").trim();
+        const rawTrackId = String(order.order_id || doc.id || "").trim();
+        const trackId = rawTrackId.replace(/^#+/, "");
         const trackUrl = explicitUrl || `track-order.html?id=${encodeURIComponent(trackId)}`;
         window.open(trackUrl, "_blank", "noopener,noreferrer");
       });
@@ -7024,7 +7025,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const cleanId = String(order.order_id || "").trim().replace(/^#+/, "");
     const locOrigin = (typeof window !== "undefined" && window.location && window.location.origin) ? window.location.origin : "";
     const locPathname = (typeof window !== "undefined" && window.location && window.location.pathname) ? window.location.pathname : "";
-    const feedbackUrl = `${locOrigin}${locPathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(cleanId)}&token=${encodeURIComponent(order._feedbackToken || "")}`;
+    const feedbackUrl = `${locOrigin}${locPathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(cleanId)}`;
     const displayId = cleanId ? `#${cleanId}` : "…";
     const status = String(order.status || "Order Placed").trim();
     const canonicalSt = canonicalOrderStatus(status, order.fulfillment_type);
@@ -7746,20 +7747,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
   async function createCustomerFeedbackLink(order, explicitDocId) {
     const workerUrl = window.PRODUCT_MARKETING_WORKER_URL;
-    if (!workerUrl) throw new Error("Set the Cloudflare Worker URL in cloudflare-worker-config.js, then reload this page.");
-    const user = auth.currentUser;
-    if (!user) throw new Error("Sign in as an administrator, then try again.");
-    const token = await user.getIdToken();
-    const docId = explicitDocId || order._docId || orderDocuments.find(doc => doc.data().order_id === order.order_id)?.id || order.order_id;
-    const response = await fetch(`${workerUrl.replace(/\/+$/, "")}/feedback/issue-token`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-      body: JSON.stringify({ orderDocId: docId })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || `Could not issue feedback token (HTTP ${response.status}).`);
-    const link = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(String(result.orderId).replace(/^#/, ""))}&token=${encodeURIComponent(result.token)}`;
-    return { token: result.token, link };
+    const rawId = String(order.order_id || explicitDocId || order._docId || "").trim();
+    const cleanId = rawId.replace(/^#+/, "");
+    if (!cleanId) throw new Error("This order is missing an Order ID.");
+    const link = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(cleanId)}`;
+    return { token: "", link };
   }
 
   async function copyCustomerFeedbackLink(order, explicitDocId, buttonEl) {

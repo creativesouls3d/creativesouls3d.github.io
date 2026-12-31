@@ -1624,10 +1624,37 @@ header:not(.site-header) {
 }
 
 .product-buttons {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
   display: flex;
-  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: nowrap;
   gap: 14px;
-  margin-top: 8px;
+  margin-top: 0;
+  padding: 12px max(20px, calc((100vw - 720px) / 2)) max(12px, env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+}
+
+html[data-ui-theme="neobrutal"] .product-buttons {
+  background: var(--nb-paper) !important;
+  border-top: 3px solid var(--nb-ink) !important;
+  box-shadow: 0 -4px 0 rgba(17, 17, 17, 0.12) !important;
+}
+
+body:has(.product-buttons) {
+  padding-bottom: calc(84px + env(safe-area-inset-bottom));
+}
+
+body:has(.product-buttons) .toast-container {
+  bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
 .product-buttons button {

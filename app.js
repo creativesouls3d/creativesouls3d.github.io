@@ -538,27 +538,33 @@ function shuffleProducts(products) {
   return shuffled;
 }
 
-function getCombinedInterestMap() {
-  const interests = { ...getInterestMap() };
-  const history = window.ProductRecommendations?.readHistory() || [];
-  history.forEach((item, index) => {
-    const recencyWeight = Math.max(1, history.length - index);
-    getProductInterestTerms(item).forEach(term => {
-      interests[term] = (interests[term] || 0) + recencyWeight;
-    });
-  });
-  return interests;
+function getVisitorInterestContext() {
+  const cookieInterests = getInterestMap();
+  const profile = window.ProductRecommendations?.buildInterestProfile?.() || { hasSignals: false };
+  const hasSignals = Boolean(profile.hasSignals || Object.keys(cookieInterests).length > 0);
+  return { cookieInterests, profile, hasSignals };
+}
+
+function getVisitorProductScore(product, ctx) {
+  const recScore = window.ProductRecommendations?.scoreProduct?.(product, ctx.profile) || 0;
+  const cookieScore = getProductInterestScore(product, ctx.cookieInterests);
+  return recScore + cookieScore;
 }
 
 function orderProductsForVisitor(products) {
-  const interests = getCombinedInterestMap();
-  const hasInterests = Object.keys(interests).length > 0;
+  const ctx = getVisitorInterestContext();
+  if (typeof window.ProductRecommendations?.rankFeed === "function") {
+    return window.ProductRecommendations.rankFeed(products, {
+      profile: ctx.profile,
+      cookieInterests: ctx.cookieInterests
+    });
+  }
   const isFeatured = product => /^(true|yes|1)$/i.test(String(product.featured ?? product.isFeatured ?? ""));
 
   return [...products].sort((a, b) => {
-    // Primary: personalised interest score based on past clicks/views
-    if (hasInterests) {
-      const scoreDiff = getProductInterestScore(b, interests) - getProductInterestScore(a, interests);
+    // Primary: personalised interest score based on searches, views, clicks, and recency
+    if (ctx.hasSignals) {
+      const scoreDiff = getVisitorProductScore(b, ctx) - getVisitorProductScore(a, ctx);
       if (scoreDiff !== 0) return scoreDiff;
     }
 
@@ -699,13 +705,17 @@ function renderProduct(data) {
   wishlistBtn?.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    window.CSWishlist?.toggle(data);
+    const added = window.CSWishlist?.toggle(data);
+    if (added !== false) {
+      saveProductInterest(data);
+      window.ProductRecommendations?.record(data, 2);
+    }
   });
 
 
   card.querySelector(".product-card-link").addEventListener("click", () => {
     saveProductInterest(data);
-    window.ProductRecommendations?.record(data);
+    window.ProductRecommendations?.record(data, 1.5);
   });
 
   const cartControls = card.querySelector(".card-cart-actions");
@@ -721,6 +731,7 @@ function renderProduct(data) {
     if (action === "add") {
       setCartQuantity(data, 1);
       saveProductInterest(data);
+      window.ProductRecommendations?.record(data, 2.5);
       if (typeof window.showToast === "function") {
         window.showToast(`Added "${name}" to cart!`, "success", "View Cart", "cart.html");
       }
@@ -809,8 +820,8 @@ function productDateValue(product) {
 }
 
 function displayProducts(products) {
-  const recommendationHistory = window.ProductRecommendations?.readHistory() || [];
-  if (recommendationHistory.length) {
+  const hasRecSignals = Boolean(window.ProductRecommendations?.hasSignals?.() || (window.ProductRecommendations?.readHistory?.() || []).length);
+  if (hasRecSignals) {
     const section = document.getElementById("recommended-section");
     if (section) section.hidden = false;
     window.ProductRecommendations?.render(document.getElementById("recommended-products"), products, { limit: 4, excludeViewed: true });
@@ -864,8 +875,8 @@ function displayProducts(products) {
     (Number(a.popularity || a.popularityScore || a.salesCount || a.orderCount || a.viewCount || 0) + Number(a.reviewCount || a.review_count || 0) * 2)
   );
   if (state.sort === "featured") {
-    const hasInterests = Object.keys(getCombinedInterestMap()).length > 0;
-    if (!hasInterests) {
+    const ctx = getVisitorInterestContext();
+    if (!ctx.hasSignals) {
       const isFeatured = product => /^(true|yes|1)$/i.test(String(product.featured ?? product.isFeatured ?? ""));
       ordered.sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)));
     }
@@ -1013,16 +1024,32 @@ function applyCatalogFilters() {
   const state = readCatalogState();
   document.getElementById("custom-price-range").hidden = state.price !== "custom";
   syncCatalogURL(state);
+  if (state.query) window.ProductRecommendations?.recordSearch?.(state.query);
+  if (state.category) window.ProductRecommendations?.recordSearch?.(state.category);
+  if (state.bestFor) window.ProductRecommendations?.recordSearch?.(state.bestFor);
   let products = [];
   try { products = JSON.parse(localStorage.getItem("products") || "[]"); } catch { /* refetch below handles bad cache */ }
   displayProducts(products);
 }
 
 loadCatalogStateFromURL();
+if (searchInput?.value?.trim()) {
+  window.ProductRecommendations?.recordSearch?.(searchInput.value.trim());
+}
 [
   "filter-category", "filter-price", "filter-customizable", "filter-best-for",
   "filter-availability", "filter-color", "sort-by", "filter-price-min", "filter-price-max"
 ].forEach(id => document.getElementById(id)?.addEventListener("change", applyCatalogFilters));
+
+let searchLearnTimer = null;
+searchInput?.addEventListener("input", () => {
+  window.clearTimeout(searchLearnTimer);
+  const value = searchInput.value.trim();
+  if (value.length < 3) return;
+  searchLearnTimer = window.setTimeout(() => {
+    window.ProductRecommendations?.recordSearch?.(value);
+  }, 900);
+});
 
 searchForm?.addEventListener("submit", event => {
   event.preventDefault();
@@ -1043,6 +1070,23 @@ document.getElementById("clear-filters")?.addEventListener("click", () => {
 window.addEventListener("popstate", () => {
   loadCatalogStateFromURL();
   applyCatalogFilters();
+});
+
+// Re-rank the Handcrafted Collection feed when returning via browser back/forward cache
+// or when another tab records a new search or product view.
+function refreshFeedFromCache() {
+  try {
+    const cached = JSON.parse(localStorage.getItem("products") || "[]");
+    if (Array.isArray(cached) && cached.length) displayProducts(cached);
+  } catch { /* ignore invalid cache */ }
+}
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) refreshFeedFromCache();
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === "cs3d_viewed_products" || event.key === "cs3d_search_history") {
+    refreshFeedFromCache();
+  }
 });
 
 let saleCountdownTimer = null;

@@ -129,25 +129,22 @@ loginBtn?.addEventListener("click", async () => {
   }
 });
 
+// Public feedback: no sign-in required
+if (loginPrompt) loginPrompt.style.display = "none";
+if (mainContent) mainContent.style.display = "block";
+
 const feedbackAuth = (typeof auth !== "undefined" && auth) || (typeof firebase !== "undefined" && firebase.auth && firebase.apps?.length ? firebase.auth() : null);
 if (feedbackAuth) {
   feedbackAuth.onAuthStateChanged(user => {
     currentUser = user;
-
-    if (loginPrompt) loginPrompt.style.display = user || token ? "none" : "block";
-
-    // Keep main lookup content visible regardless of auth status
-    if (mainContent) {
-      mainContent.style.display = "block";
-    }
-
-    // Pre-fill if ?id= is in URL
-    const prefill = params.get("id") || params.get("order");
-    if (prefill && !currentOrder) {
-      orderIdInput.value = prefill.startsWith("#") ? prefill : `#${prefill}`;
-      lookupOrder();
-    }
   });
+}
+
+// Auto-load order details immediately if ?id= or ?order= is in URL
+const initialPrefill = params.get("id") || params.get("order");
+if (initialPrefill && orderIdInput) {
+  orderIdInput.value = initialPrefill.startsWith("#") ? initialPrefill : `#${initialPrefill}`;
+  lookupOrder();
 }
 
 // ── Order Lookup ──────────────────────────────────────────────
@@ -177,20 +174,16 @@ async function lookupOrder() {
   orderDocId = "";
 
   try {
-    const activeUser = currentUser || (typeof auth !== "undefined" ? auth.currentUser : (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null));
-    if (!activeUser && !token) throw new Error("Sign in with the account used for this order, or use your private delivery link.");
     const response = await getFeedbackOrder({ orderId: raw, token });
-    const { order, delivered, feedbackSubmitted, feedback } = response.data;
+    const { order, feedbackSubmitted, feedback } = response.data;
     if (feedbackSubmitted) throw new Error(`Feedback has already been submitted${feedback?.reference_id ? ` (reference ${feedback.reference_id})` : ""}. Thank you!`);
-    if (!delivered) throw new Error("Feedback becomes available once your order is delivered or picked up.");
     currentOrder = order;
     orderDocId = order.id || raw;
     fillForm(order, raw);
 
   } catch (error) {
     console.error("Feedback order lookup failed:", error);
-    const code = error.code || "";
-    setLookupError(code.includes("permission-denied") ? "We couldn't verify this order. Use the private link from your delivery email or sign in with the account used to order." : error.message || "Could not look up the order. Please try again.");
+    setLookupError(error.message || "Could not look up the order. Please try again.");
   } finally {
     lookupBtn.disabled = false;
     lookupBtn.textContent = "Look up Order";
@@ -278,12 +271,35 @@ feedbackForm.addEventListener("submit", async event => {
       delay_details: String($("delay-details")?.value || "").trim(),
       attachments: []
     };
-    const result = await firebase.app().functions("us-central1").httpsCallable("submitOrderFeedback")({
-      orderDocId,
-      token,
-      feedback
-    });
-    const referenceId = result.data.referenceId;
+    const workerUrl = String(window.PRODUCT_MARKETING_WORKER_URL || "").trim().replace(/\/+$/, "");
+    let referenceId = "";
+    if (workerUrl) {
+      const response = await fetch(`${workerUrl}/feedback/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: currentOrder.order_id || orderDocId,
+          orderDocId,
+          name: String(fbName?.value || "").trim(),
+          email: String(fbEmail?.value || "").trim(),
+          feedback
+        })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const err = new Error(payload.error || `Could not submit feedback (HTTP ${response.status}).`);
+        err.code = response.status === 409 ? "already-exists" : "internal";
+        throw err;
+      }
+      referenceId = payload.referenceId;
+    } else {
+      const result = await firebase.app().functions("us-central1").httpsCallable("submitOrderFeedback")({
+        orderDocId,
+        token,
+        feedback
+      });
+      referenceId = result.data.referenceId;
+    }
 
     feedbackForm.hidden = true;
     orderPreview.classList.remove("visible");
