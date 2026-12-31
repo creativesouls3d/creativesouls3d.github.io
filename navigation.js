@@ -468,8 +468,65 @@ window.addEventListener("storage", (e) => {
   const CLIENT_THEME_KEY = "csClientTheme";
   const CLIENT_THEME_MANDATORY_KEY = "csClientThemeMandatory";
   const CLIENT_THEME_ADMIN_DEFAULT_KEY = "csClientThemeAdminDefault";
+  const CLIENT_ACCENT_KEY = "csClientAccentColor";
+  const DEFAULT_ACCENT_HEX = "#f59e0b";
   let themeMandatory = false;
   try { themeMandatory = localStorage.getItem(CLIENT_THEME_MANDATORY_KEY) === "true"; } catch {}
+
+  function normalizeHex(value) {
+    const raw = String(value || "").trim();
+    return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : "";
+  }
+
+  function hexToRgb(hex) {
+    const clean = normalizeHex(hex);
+    if (!clean) return null;
+    return [
+      parseInt(clean.slice(1, 3), 16),
+      parseInt(clean.slice(3, 5), 16),
+      parseInt(clean.slice(5, 7), 16)
+    ];
+  }
+
+  function mixHex(hex, targetRgb, ratio) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return DEFAULT_ACCENT_HEX;
+    const mixed = rgb.map((c, i) => Math.max(0, Math.min(255, Math.round(c + (targetRgb[i] - c) * ratio))));
+    return `#${mixed.map(c => c.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  function applyClientAccentColor(hex) {
+    const accent = normalizeHex(hex) || DEFAULT_ACCENT_HEX;
+    const root = document.documentElement.style;
+    const rgb = hexToRgb(accent);
+    const hover = mixHex(accent, [0, 0, 0], 0.14);
+    const dark = mixHex(accent, [0, 0, 0], 0.28);
+    const light = mixHex(accent, [255, 255, 255], 0.88);
+    const border = mixHex(accent, [255, 255, 255], 0.45);
+    const highlight = mixHex(accent, [255, 255, 255], 0.18);
+    root.setProperty("--brand", accent);
+    root.setProperty("--border-focus", accent);
+    root.setProperty("--brand-hover", hover);
+    root.setProperty("--brand-dark", dark);
+    root.setProperty("--brand-light", light);
+    root.setProperty("--brand-border", border);
+    root.setProperty("--brand-gradient", `linear-gradient(135deg, ${accent} 0%, ${hover} 100%)`);
+    root.setProperty("--brand-gradient-hover", `linear-gradient(135deg, ${highlight} 0%, ${dark} 100%)`);
+    if (rgb) root.setProperty("--shadow-glow", `0 0 22px rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.28)`);
+    root.setProperty("--nb-yellow", accent);
+    root.setProperty("--nb-yellow-soft", light);
+    return accent;
+  }
+
+  window.getClientAccentColor = function () {
+    try { return normalizeHex(localStorage.getItem(CLIENT_ACCENT_KEY)) || DEFAULT_ACCENT_HEX; } catch { return DEFAULT_ACCENT_HEX; }
+  };
+
+  window.setClientAccentColor = function (hex) {
+    const accent = applyClientAccentColor(hex);
+    try { localStorage.setItem(CLIENT_ACCENT_KEY, accent); } catch {}
+    return accent;
+  };
 
   function applyClientTheme(theme) {
     const isBrutal = theme === "neobrutal";
@@ -520,6 +577,7 @@ window.addEventListener("storage", (e) => {
     else if (adminDefault) initial = adminDefault;
   } catch {}
   applyClientTheme(initial);
+  try { applyClientAccentColor(localStorage.getItem(CLIENT_ACCENT_KEY) || DEFAULT_ACCENT_HEX); } catch {}
 
   // Sync live admin preference from Firestore settings/storefront
   function syncAdminUiTheme(attemptsLeft = 10) {
@@ -535,12 +593,15 @@ window.addEventListener("storage", (e) => {
       const data = snapshot.data() || {};
       const adminTheme = data.clientUiTheme === "neobrutal" ? "neobrutal" : "default";
       const isMandatory = data.clientUiThemeMandatory === true;
+      const adminAccent = normalizeHex(data.clientAccentColor) || DEFAULT_ACCENT_HEX;
       themeMandatory = isMandatory;
       try {
         localStorage.setItem(CLIENT_THEME_ADMIN_DEFAULT_KEY, adminTheme);
         localStorage.setItem(CLIENT_THEME_MANDATORY_KEY, String(isMandatory));
+        localStorage.setItem(CLIENT_ACCENT_KEY, adminAccent);
         if (isMandatory) localStorage.setItem(CLIENT_THEME_KEY, adminTheme);
       } catch {}
+      applyClientAccentColor(adminAccent);
       let userChoice = null;
       try { userChoice = localStorage.getItem(CLIENT_THEME_KEY); } catch {}
       const effective = isMandatory ? adminTheme : (userChoice || adminTheme);
@@ -548,7 +609,7 @@ window.addEventListener("storage", (e) => {
         applyClientTheme(effective);
       } else {
         window.dispatchEvent(new CustomEvent("cs-theme-change", {
-          detail: { theme: effective, mandatory: themeMandatory }
+          detail: { theme: effective, mandatory: themeMandatory, accent: adminAccent }
         }));
       }
     }).catch(() => {});

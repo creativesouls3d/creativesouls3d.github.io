@@ -6342,6 +6342,69 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   });
 
+  const DEFAULT_CLIENT_ACCENT = "#f59e0b";
+  let lastSavedAccentColor = DEFAULT_CLIENT_ACCENT;
+
+  function normalizeHexColor(value) {
+    const raw = String(value || "").trim();
+    return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : "";
+  }
+
+  function hexToRgbAdmin(hex) {
+    const clean = normalizeHexColor(hex);
+    if (!clean) return null;
+    return [
+      parseInt(clean.slice(1, 3), 16),
+      parseInt(clean.slice(3, 5), 16),
+      parseInt(clean.slice(5, 7), 16)
+    ];
+  }
+
+  function mixHexAdmin(hex, targetRgb, ratio) {
+    const rgb = hexToRgbAdmin(hex);
+    if (!rgb) return DEFAULT_CLIENT_ACCENT;
+    const mixed = rgb.map((c, i) => Math.max(0, Math.min(255, Math.round(c + (targetRgb[i] - c) * ratio))));
+    return `#${mixed.map(c => c.toString(16).padStart(2, "0")).join("")}`;
+  }
+
+  function applyAdminAccentColor(hex) {
+    const accent = normalizeHexColor(hex) || DEFAULT_CLIENT_ACCENT;
+    const root = document.documentElement.style;
+    const rgb = hexToRgbAdmin(accent);
+    const hover = mixHexAdmin(accent, [0, 0, 0], 0.14);
+    const dark = mixHexAdmin(accent, [0, 0, 0], 0.28);
+    const light = mixHexAdmin(accent, [255, 255, 255], 0.88);
+    const subtle = mixHexAdmin(accent, [255, 255, 255], 0.94);
+    const border = mixHexAdmin(accent, [255, 255, 255], 0.55);
+    root.setProperty("--accent", accent);
+    root.setProperty("--accent-hover", hover);
+    root.setProperty("--accent-dark", dark);
+    root.setProperty("--accent-light", light);
+    root.setProperty("--accent-subtle", subtle);
+    root.setProperty("--accent-border", border);
+    if (rgb) {
+      root.setProperty("--accent-glow", `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.2)`);
+      root.setProperty("--sidebar-active-bg", `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.12)`);
+    }
+    root.setProperty("--nb-yellow", accent);
+    root.setProperty("--nb-yellow-soft", light);
+    try { localStorage.setItem("csClientAccentColor", accent); } catch {}
+    return accent;
+  }
+
+  function syncAccentInputs(hex) {
+    const colorInput = byId("storefront-ui-accent");
+    const hexInput = byId("storefront-ui-accent-hex");
+    const safe = normalizeHexColor(hex) || DEFAULT_CLIENT_ACCENT;
+    if (colorInput) colorInput.value = safe;
+    if (hexInput) hexInput.value = safe;
+    applyAdminAccentColor(safe);
+    return safe;
+  }
+
+  // Apply cached accent immediately in admin panel
+  try { applyAdminAccentColor(localStorage.getItem("csClientAccentColor") || DEFAULT_CLIENT_ACCENT); } catch {}
+
   async function loadStorefrontUiThemeSetting() {
     const themeSelect = byId("storefront-ui-theme");
     const mandatoryToggle = byId("storefront-ui-mandatory");
@@ -6353,13 +6416,15 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       const data = snapshot.exists ? snapshot.data() : {};
       const theme = data.clientUiTheme === "neobrutal" ? "neobrutal" : "default";
       const mandatory = data.clientUiThemeMandatory === true;
+      const accent = syncAccentInputs(data.clientAccentColor || DEFAULT_CLIENT_ACCENT);
+      lastSavedAccentColor = accent;
       themeSelect.value = theme;
       mandatoryToggle.checked = mandatory;
       if (message) {
         const label = theme === "neobrutal" ? "Neo-Brutalism UI" : "Standard UI";
         message.textContent = mandatory
-          ? `${label} is forced for all customers (theme switcher locked).`
-          : `${label} is the default; customers can switch UI in their Account page.`;
+          ? `${label} is forced for all customers (theme switcher locked). Accent: ${accent.toUpperCase()}.`
+          : `${label} is the default; customers can switch UI in their Account page. Accent: ${accent.toUpperCase()}.`;
       }
     } catch (error) {
       if (message) message.textContent = "Could not load the customer UI setting. Refresh and try again.";
@@ -6367,40 +6432,51 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   }
 
-  async function saveStorefrontUiThemeSetting(prevTheme, prevMandatory) {
+  async function saveStorefrontUiThemeSetting(prevTheme, prevMandatory, prevAccent = lastSavedAccentColor) {
     const themeSelect = byId("storefront-ui-theme");
     const mandatoryToggle = byId("storefront-ui-mandatory");
+    const colorInput = byId("storefront-ui-accent");
+    const hexInput = byId("storefront-ui-accent-hex");
     const message = byId("storefront-ui-status");
     if (!themeSelect || !mandatoryToggle) return;
     const theme = themeSelect.value === "neobrutal" ? "neobrutal" : "default";
     const mandatory = Boolean(mandatoryToggle.checked);
+    const accent = normalizeHexColor(colorInput?.value || hexInput?.value) || DEFAULT_CLIENT_ACCENT;
     themeSelect.disabled = true;
     mandatoryToggle.disabled = true;
+    if (colorInput) colorInput.disabled = true;
+    if (hexInput) hexInput.disabled = true;
     if (message) message.textContent = "Saving customer UI setting…";
     try {
       await fakeSaleSettingRef.set({
         clientUiTheme: theme,
         clientUiThemeMandatory: mandatory,
+        clientAccentColor: accent,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
+      lastSavedAccentColor = accent;
+      syncAccentInputs(accent);
       const label = theme === "neobrutal" ? "Neo-Brutalism UI" : "Standard UI";
       if (message) {
         message.textContent = mandatory
-          ? `${label} is forced for all customers (theme switcher locked).`
-          : `${label} is the default; customers can switch UI in their Account page.`;
+          ? `${label} is forced for all customers (theme switcher locked). Accent: ${accent.toUpperCase()}.`
+          : `${label} is the default; customers can switch UI in their Account page. Accent: ${accent.toUpperCase()}.`;
       }
       window.showAdminToast?.(
-        mandatory ? `${label} is now mandatory for all customers.` : `${label} set as default for customers.`,
+        mandatory ? `${label} & accent ${accent.toUpperCase()} are now mandatory.` : `${label} & accent ${accent.toUpperCase()} saved for customers.`,
         "success"
       );
     } catch (error) {
       themeSelect.value = prevTheme;
       mandatoryToggle.checked = prevMandatory;
+      syncAccentInputs(prevAccent);
       if (message) message.textContent = "Could not save the customer UI setting. Your previous choice has been restored.";
       reportError(error);
     } finally {
       themeSelect.disabled = false;
       mandatoryToggle.disabled = false;
+      if (colorInput) colorInput.disabled = false;
+      if (hexInput) hexInput.disabled = false;
     }
   }
 
@@ -6416,6 +6492,48 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const mandatoryToggle = byId("storefront-ui-mandatory");
     const prevMandatory = !mandatoryToggle?.checked;
     saveStorefrontUiThemeSetting(themeSelect?.value || "default", prevMandatory);
+  });
+
+  byId("storefront-ui-accent")?.addEventListener("change", (event) => {
+    const prev = lastSavedAccentColor;
+    syncAccentInputs(event.target.value);
+    const themeSelect = byId("storefront-ui-theme");
+    const mandatoryToggle = byId("storefront-ui-mandatory");
+    saveStorefrontUiThemeSetting(themeSelect?.value || "default", Boolean(mandatoryToggle?.checked), prev);
+  });
+
+  byId("storefront-ui-accent-hex")?.addEventListener("change", (event) => {
+    const valid = normalizeHexColor(event.target.value);
+    if (!valid) {
+      syncAccentInputs(lastSavedAccentColor);
+      window.showAdminToast?.("Enter a valid 6-digit hex colour (e.g. #f59e0b).", "danger");
+      return;
+    }
+    const prev = lastSavedAccentColor;
+    syncAccentInputs(valid);
+    const themeSelect = byId("storefront-ui-theme");
+    const mandatoryToggle = byId("storefront-ui-mandatory");
+    saveStorefrontUiThemeSetting(themeSelect?.value || "default", Boolean(mandatoryToggle?.checked), prev);
+  });
+
+  document.querySelectorAll(".accent-preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const hex = normalizeHexColor(btn.dataset.accent);
+      if (!hex) return;
+      const prev = lastSavedAccentColor;
+      syncAccentInputs(hex);
+      const themeSelect = byId("storefront-ui-theme");
+      const mandatoryToggle = byId("storefront-ui-mandatory");
+      saveStorefrontUiThemeSetting(themeSelect?.value || "default", Boolean(mandatoryToggle?.checked), prev);
+    });
+  });
+
+  byId("storefront-ui-accent-reset")?.addEventListener("click", () => {
+    const prev = lastSavedAccentColor;
+    syncAccentInputs(DEFAULT_CLIENT_ACCENT);
+    const themeSelect = byId("storefront-ui-theme");
+    const mandatoryToggle = byId("storefront-ui-mandatory");
+    saveStorefrontUiThemeSetting(themeSelect?.value || "default", Boolean(mandatoryToggle?.checked), prev);
   });
 
   // -- Catalog toolbar listeners -------------------------------------------

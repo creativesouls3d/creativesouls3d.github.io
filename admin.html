@@ -1285,6 +1285,24 @@
                 <span>Make this UI mandatory (lock theme switcher for customers)</span>
               </label>
             </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border, #e2e8f0);">
+              <label for="storefront-ui-accent" style="display:grid;gap:6px;font-weight:700;">
+                <span>Accent Colour (Client Website)</span>
+                <span style="display:inline-flex;align-items:center;gap:8px;">
+                  <input id="storefront-ui-accent" type="color" value="#f59e0b" style="width:44px;height:36px;padding:2px;border:1px solid var(--border, #cbd5e1);border-radius:8px;cursor:pointer;background:#fff;" />
+                  <input id="storefront-ui-accent-hex" type="text" value="#f59e0b" maxlength="7" aria-label="Accent colour hex code" style="width:100px;min-height:36px;padding:6px 10px;border:1px solid var(--border, #cbd5e1);border-radius:8px;font-family:monospace;font-weight:700;" />
+                </span>
+              </label>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px;" aria-label="Preset accent colours">
+                <button type="button" class="accent-preset-btn" data-accent="#f59e0b" title="Amber (Default)" aria-label="Amber" style="width:28px;height:28px;min-width:28px;padding:0;border-radius:999px;background:#f59e0b;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;"></button>
+                <button type="button" class="accent-preset-btn" data-accent="#e11d48" title="Rose" aria-label="Rose" style="width:28px;height:28px;min-width:28px;padding:0;border-radius:999px;background:#e11d48;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;"></button>
+                <button type="button" class="accent-preset-btn" data-accent="#2563eb" title="Blue" aria-label="Blue" style="width:28px;height:28px;min-width:28px;padding:0;border-radius:999px;background:#2563eb;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;"></button>
+                <button type="button" class="accent-preset-btn" data-accent="#10b981" title="Emerald" aria-label="Emerald" style="width:28px;height:28px;min-width:28px;padding:0;border-radius:999px;background:#10b981;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;"></button>
+                <button type="button" class="accent-preset-btn" data-accent="#7c3aed" title="Purple" aria-label="Purple" style="width:28px;height:28px;min-width:28px;padding:0;border-radius:999px;background:#7c3aed;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;"></button>
+                <button type="button" class="accent-preset-btn" data-accent="#0d9488" title="Teal" aria-label="Teal" style="width:28px;height:28px;min-width:28px;padding:0;border-radius:999px;background:#0d9488;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;"></button>
+                <button type="button" id="storefront-ui-accent-reset" class="btn-secondary" style="min-height:32px;padding:4px 10px;font-size:0.8rem;">Reset</button>
+              </div>
+            </div>
             <p id="storefront-ui-status" class="admin-helper" role="status" aria-live="polite">Loading setting…</p>
           </article>
 
