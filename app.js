@@ -538,24 +538,41 @@ function shuffleProducts(products) {
   return shuffled;
 }
 
+function getCombinedInterestMap() {
+  const interests = { ...getInterestMap() };
+  const history = window.ProductRecommendations?.readHistory() || [];
+  history.forEach((item, index) => {
+    const recencyWeight = Math.max(1, history.length - index);
+    getProductInterestTerms(item).forEach(term => {
+      interests[term] = (interests[term] || 0) + recencyWeight;
+    });
+  });
+  return interests;
+}
+
 function orderProductsForVisitor(products) {
-  const interests = getInterestMap();
+  const interests = getCombinedInterestMap();
   const hasInterests = Object.keys(interests).length > 0;
+  const isFeatured = product => /^(true|yes|1)$/i.test(String(product.featured ?? product.isFeatured ?? ""));
 
   return [...products].sort((a, b) => {
-    // Primary: most reviewed first
-    const countDiff = (Number(b.reviewCount) || 0) - (Number(a.reviewCount) || 0);
-    if (countDiff !== 0) return countDiff;
-
-    // Secondary: highest rated
-    const ratingDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
-    if (ratingDiff !== 0) return ratingDiff;
-
-    // Tertiary: personalised interest score (if returning visitor)
+    // Primary: personalised interest score based on past clicks/views
     if (hasInterests) {
       const scoreDiff = getProductInterestScore(b, interests) - getProductInterestScore(a, interests);
       if (scoreDiff !== 0) return scoreDiff;
     }
+
+    // Secondary: featured products
+    const featuredDiff = Number(isFeatured(b)) - Number(isFeatured(a));
+    if (featuredDiff !== 0) return featuredDiff;
+
+    // Tertiary: most reviewed first
+    const countDiff = (Number(b.reviewCount) || 0) - (Number(a.reviewCount) || 0);
+    if (countDiff !== 0) return countDiff;
+
+    // Next: highest rated
+    const ratingDiff = (Number(b.rating) || 0) - (Number(a.rating) || 0);
+    if (ratingDiff !== 0) return ratingDiff;
 
     // Fallback: alphabetical
     return String(a.productName || "").localeCompare(String(b.productName || ""));
@@ -649,13 +666,10 @@ function renderProduct(data) {
     return html;
   }
 
-  // Always show rating row — real data or 0
-  const ratingHTML = `
-    <div class="rating-row card-rating">
-      <span class="stars-wrap">${buildStars(rawRating)}</span>
-      <span class="rating-score">${rawRating > 0 ? rawRating.toFixed(1) : '0'}</span>
-      <span class="review-count">(${reviewCount} reviews)</span>
-    </div>`;
+  // Show Trendy badge instead of reviews when a product has more than 0 reviews
+  const ratingHTML = reviewCount > 0
+    ? `<div class="rating-row card-rating card-trendy"><span class="trendy-badge"><svg class="trendy-fire-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 2.4 2.8 4.4 4.4 6.5 1.7 2.2 2.6 4.1 2.6 6.5a7 7 0 1 1-14 0c0-2.1.8-3.8 2.1-5.4-.1 1.4.4 2.4 1.2 2.9-.2-2.4.8-5.1 2.1-7.2.4-.7.9-1.9 1.6-3.3z"/></svg>Trendy</span></div>`
+    : "";
 
   const rawProductId = String(data.productId || data.id || "");
   const isWishlisted = Boolean(window.CSWishlist?.has(rawProductId));
@@ -691,6 +705,7 @@ function renderProduct(data) {
 
   card.querySelector(".product-card-link").addEventListener("click", () => {
     saveProductInterest(data);
+    window.ProductRecommendations?.record(data);
   });
 
   const cartControls = card.querySelector(".card-cart-actions");
@@ -849,8 +864,11 @@ function displayProducts(products) {
     (Number(a.popularity || a.popularityScore || a.salesCount || a.orderCount || a.viewCount || 0) + Number(a.reviewCount || a.review_count || 0) * 2)
   );
   if (state.sort === "featured") {
-    const isFeatured = product => /^(true|yes|1)$/i.test(String(product.featured ?? product.isFeatured ?? ""));
-    ordered.sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)));
+    const hasInterests = Object.keys(getCombinedInterestMap()).length > 0;
+    if (!hasInterests) {
+      const isFeatured = product => /^(true|yes|1)$/i.test(String(product.featured ?? product.isFeatured ?? ""));
+      ordered.sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)));
+    }
   }
 
   if (ordered.length === 0) {

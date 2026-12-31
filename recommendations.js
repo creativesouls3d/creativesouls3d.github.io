@@ -68,11 +68,14 @@
       const price = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(product.price) || 0);
       const rating = Math.max(0, Math.min(5, Number(product.rating ?? product.avgRating ?? product.averageRating ?? 0) || 0));
       const reviewCount = Math.max(0, Number(product.reviewCount ?? product.review_count ?? product.numReviews ?? 0) || 0);
+      const trendyHTML = reviewCount > 0
+        ? `<div class="rating-row card-rating card-trendy"><span class="trendy-badge"><svg class="trendy-fire-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 2.4 2.8 4.4 4.4 6.5 1.7 2.2 2.6 4.1 2.6 6.5a7 7 0 1 1-14 0c0-2.1.8-3.8 2.1-5.4-.1 1.4.4 2.4 1.2 2.9-.2-2.4.8-5.1 2.1-7.2.4-.7.9-1.9 1.6-3.3z"/></svg>Trendy</span></div>`
+        : "";
       const originalPrice = Number(product.originalPrice ?? product.original_price ?? product.compareAtPrice ?? product.mrp ?? 0);
       const original = originalPrice > Number(product.price || 0)
         ? `<del class="price-original">${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(originalPrice)}</del>`
         : "";
-      return `<article class="product-card"><a class="product-card-link" href="product.html?id=${id}"><div class="img-wrapper"><img src="${image}" alt="${name}" loading="lazy"></div><div class="product-card-body"><span class="category">${category}</span><h3>${name}</h3><div class="rating-row card-rating"><span class="stars-wrap" aria-label="Rated ${rating.toFixed(1)} out of 5">${"★".repeat(Math.floor(rating))}${rating % 1 >= 0.5 ? "½" : ""}</span><span class="rating-score">${rating ? rating.toFixed(1) : "0"}</span><span class="review-count">(${reviewCount} reviews)</span></div><div class="product-meta"><span class="price-current">${price}</span>${original}</div></div></a></article>`;
+      return `<article class="product-card"><a class="product-card-link" href="product.html?id=${id}"><div class="img-wrapper"><img src="${image}" alt="${name}" loading="lazy"></div><div class="product-card-body"><span class="category">${category}</span><h3>${name}</h3>${trendyHTML}<div class="product-meta"><span class="price-current">${price}</span>${original}</div></div></a></article>`;
     }).join("");
   }
 

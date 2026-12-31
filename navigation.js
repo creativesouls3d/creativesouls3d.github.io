@@ -539,11 +539,18 @@ window.addEventListener("storage", (e) => {
       try {
         localStorage.setItem(CLIENT_THEME_ADMIN_DEFAULT_KEY, adminTheme);
         localStorage.setItem(CLIENT_THEME_MANDATORY_KEY, String(isMandatory));
+        if (isMandatory) localStorage.setItem(CLIENT_THEME_KEY, adminTheme);
       } catch {}
       let userChoice = null;
       try { userChoice = localStorage.getItem(CLIENT_THEME_KEY); } catch {}
       const effective = isMandatory ? adminTheme : (userChoice || adminTheme);
-      applyClientTheme(effective);
+      if (effective !== window.getClientUiTheme()) {
+        applyClientTheme(effective);
+      } else {
+        window.dispatchEvent(new CustomEvent("cs-theme-change", {
+          detail: { theme: effective, mandatory: themeMandatory }
+        }));
+      }
     }).catch(() => {});
   }
   syncAdminUiTheme();
