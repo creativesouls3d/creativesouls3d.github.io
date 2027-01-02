@@ -5,8 +5,6 @@
 const $ = id => document.getElementById(id);
 
 // ── DOM refs ──────────────────────────────────────────────────
-const loginPrompt     = $("feedback-login-prompt");
-const loginBtn        = $("feedback-login-btn");
 const mainContent     = $("feedback-main-content");
 const orderIdInput    = $("order-id-input");
 const lookupBtn       = $("lookup-btn");
@@ -30,7 +28,6 @@ const params = new URLSearchParams(window.location.search);
 const token = params.get("token") || "";
 
 // State
-let currentUser  = null;
 let currentOrder = null;
 let orderDocId   = "";
 
@@ -45,17 +42,9 @@ const ratingLabels = {
 async function getFeedbackOrder(input) {
   const workerUrl = String(window.PRODUCT_MARKETING_WORKER_URL || "").trim().replace(/\/+$/, "");
   if (workerUrl) {
-    const headers = { "Content-Type": "application/json" };
-    const activeUser = currentUser || (typeof auth !== "undefined" ? auth.currentUser : (typeof firebase !== "undefined" && firebase.auth ? firebase.auth().currentUser : null));
-    if (activeUser?.getIdToken) {
-      try {
-        const idToken = await activeUser.getIdToken();
-        if (idToken) headers.Authorization = `Bearer ${idToken}`;
-      } catch { /* proceed with token-based access */ }
-    }
     const response = await fetch(`${workerUrl}/feedback/get-order`, {
       method: "POST",
-      headers,
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input)
     });
     const payload = await response.json().catch(() => ({}));
@@ -116,29 +105,8 @@ function showMessage(text, isError = false) {
   feedbackMessage.style.color = isError ? "var(--danger)" : "var(--accent-emerald-text)";
 }
 
-// ── Auth Handling ─────────────────────────────────────────────
-
-loginBtn?.addEventListener("click", async () => {
-  try {
-    const authInst = (typeof auth !== "undefined" && auth) || (typeof firebase !== "undefined" && firebase.auth ? firebase.auth() : null);
-    if (!authInst) throw new Error("Authentication service is not available.");
-    const provider = new firebase.auth.GoogleAuthProvider();
-    await authInst.signInWithPopup(provider);
-  } catch (error) {
-    setLookupError(error.message || "Sign-in failed. Please try again.");
-  }
-});
-
 // Public feedback: no sign-in required
-if (loginPrompt) loginPrompt.style.display = "none";
 if (mainContent) mainContent.style.display = "block";
-
-const feedbackAuth = (typeof auth !== "undefined" && auth) || (typeof firebase !== "undefined" && firebase.auth && firebase.apps?.length ? firebase.auth() : null);
-if (feedbackAuth) {
-  feedbackAuth.onAuthStateChanged(user => {
-    currentUser = user;
-  });
-}
 
 // Auto-load order details immediately if ?id= or ?order= is in URL
 const initialPrefill = params.get("id") || params.get("order");
@@ -199,8 +167,8 @@ function fillForm(data, fallbackId) {
   previewOrderId.textContent = `Order ${displayId}`;
   previewMeta.textContent = `${items.length} item${items.length !== 1 ? "s" : ""} · ${total} · Placed ${placedOn}`;
 
-  fbName.value  = data.name  || currentUser?.displayName || "";
-  fbEmail.value = data.email || currentUser?.email        || "";
+  fbName.value  = data.name  || "";
+  fbEmail.value = data.email || "";
   fbPhone.value = data.phone || "";
   fbDate.value  = placedOn;
 
@@ -209,12 +177,47 @@ function fillForm(data, fallbackId) {
   feedbackForm.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-// ── Star rating hint ──────────────────────────────────────────
+// ── Star rating highlight & hint ──────────────────────────────
 
-document.querySelectorAll('.star-rating input[type="radio"]').forEach(radio => {
+const starRatingWrap = $("star-rating");
+const starRadios = [...document.querySelectorAll('.star-rating input[type="radio"]')];
+const starLabels = starRadios.map(radio => document.querySelector(`.star-rating label[for="${radio.id}"]`)).filter(Boolean);
+
+function updateStarSelection(selectedValue) {
+  const value = Number(selectedValue || 0);
+  starRadios.forEach(radio => {
+    const label = document.querySelector(`.star-rating label[for="${radio.id}"]`);
+    if (label) label.classList.toggle("is-selected", value > 0 && Number(radio.value) <= value);
+  });
+}
+
+function updateStarHover(hoverValue) {
+  const value = Number(hoverValue || 0);
+  if (starRatingWrap) starRatingWrap.classList.toggle("is-hovering", value > 0);
+  starRadios.forEach(radio => {
+    const label = document.querySelector(`.star-rating label[for="${radio.id}"]`);
+    if (label) label.classList.toggle("is-hovered", value > 0 && Number(radio.value) <= value);
+  });
+}
+
+starRadios.forEach(radio => {
   radio.addEventListener("change", () => {
+    updateStarSelection(radio.value);
+    updateStarHover(0);
     ratingHint.textContent = ratingLabels[radio.value] || "";
   });
+});
+
+starLabels.forEach(label => {
+  const radio = $(label.getAttribute("for"));
+  if (!radio) return;
+  label.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse") updateStarHover(radio.value);
+  });
+});
+
+starRatingWrap?.addEventListener("pointerleave", () => {
+  updateStarHover(0);
 });
 
 [["damage-reported", "damage-details-wrap"], ["quality-reported", "quality-details-wrap"], ["delivery-delayed", "delay-details-wrap"]].forEach(([toggleId, panelId]) => {

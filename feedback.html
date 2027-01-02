@@ -286,12 +286,24 @@
     }
 
     .star-rating {
-      display: flex;
+      display: inline-flex;
+      flex-direction: row-reverse;
+      justify-content: flex-end;
       gap: 6px;
     }
 
     .star-rating input[type="radio"] {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+      opacity: 0;
+      pointer-events: none;
     }
 
     .star-rating label {
@@ -301,33 +313,33 @@
       transition: color var(--transition-fast), transform var(--transition-fast);
       line-height: 1;
       display: block;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    /* Highlight stars on hover and selection */
-    .star-rating:hover label,
-    .star-rating label:hover ~ label {
+    /* Highlight selected stars */
+    .star-rating input[type="radio"]:checked ~ label,
+    .star-rating label.is-selected {
+      color: var(--brand);
+    }
+
+    /* When hovering over the star row with a mouse, preview the hovered rating cleanly */
+    .star-rating.is-hovering label,
+    .star-rating.is-hovering input[type="radio"]:checked ~ label {
       color: #d1d5db;
+      transform: none;
     }
 
-    .star-rating label:hover,
-    .star-rating label:hover ~ label {
-      /* reset — overridden by next rule */
-    }
-
-    /* Reverse-order trick: stars are in reverse HTML so :hover + siblings work right */
-    .star-rating {
-      flex-direction: row-reverse;
-      justify-content: flex-end;
-    }
-
-    .star-rating label:hover,
-    .star-rating label:hover ~ label {
+    .star-rating.is-hovering label.is-hovered,
+    .star-rating.is-hovering input[type="radio"]:checked ~ label.is-hovered {
       color: var(--brand);
       transform: scale(1.15);
     }
 
-    .star-rating input[type="radio"]:checked ~ label {
-      color: var(--brand);
+    .star-rating input[type="radio"]:focus-visible + label {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+      border-radius: 6px;
     }
 
     .rating-hint {
@@ -452,11 +464,6 @@
       max-width: 380px;
     }
 
-    /* ── Login prompt ── */
-    #feedback-login-prompt {
-      display: none;
-    }
-
     /* ── Divider ── */
     .feedback-divider {
       border: none;
@@ -525,13 +532,7 @@
     <div class="feedback-card">
       <span class="eyebrow">Share your experience</span>
       <h1>Leave Feedback</h1>
-      <p>Your feedback helps us improve. Open the private link from your delivery email, or sign in and enter your Order ID.</p>
-
-      <!-- Login prompt (shown when signed out) -->
-      <div id="feedback-login-prompt" class="empty-state-card" style="margin: 20px 0;">
-        <p>Please sign in with the account used for your order, or open the private feedback link from your delivery email.</p>
-        <button id="feedback-login-btn" class="add-card-btn" type="button">Sign in with Google</button>
-      </div>
+      <p>Your feedback helps us improve. Enter your Order ID below to leave feedback.</p>
 
       <!-- Order lookup -->
       <div id="feedback-main-content">

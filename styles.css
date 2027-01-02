@@ -8136,7 +8136,7 @@ html[data-ui-theme="neobrutal"] .policy-page li,
 html[data-ui-theme="neobrutal"] .feedback-card h1,
 html[data-ui-theme="neobrutal"] .feedback-card h2,
 html[data-ui-theme="neobrutal"] .feedback-card p,
-html[data-ui-theme="neobrutal"] .feedback-card label,
+html[data-ui-theme="neobrutal"] .feedback-card label:not([for^="star"]),
 html[data-ui-theme="neobrutal"] #product-details h1,
 html[data-ui-theme="neobrutal"] #product-details p,
 html[data-ui-theme="neobrutal"] #product-details .product-description,
@@ -8153,6 +8153,25 @@ html[data-ui-theme="neobrutal"] .track-card label,
 html[data-ui-theme="neobrutal"] .logout-section h4,
 html[data-ui-theme="neobrutal"] .logout-section p {
   color: var(--nb-ink) !important;
+}
+
+html[data-ui-theme="neobrutal"] .feedback-card .star-rating label {
+  color: #d1d5db !important;
+}
+
+html[data-ui-theme="neobrutal"] .feedback-card .star-rating input[type="radio"]:checked ~ label,
+html[data-ui-theme="neobrutal"] .feedback-card .star-rating label.is-selected {
+  color: var(--brand) !important;
+}
+
+html[data-ui-theme="neobrutal"] .feedback-card .star-rating.is-hovering label,
+html[data-ui-theme="neobrutal"] .feedback-card .star-rating.is-hovering input[type="radio"]:checked ~ label {
+  color: #d1d5db !important;
+}
+
+html[data-ui-theme="neobrutal"] .feedback-card .star-rating.is-hovering label.is-hovered,
+html[data-ui-theme="neobrutal"] .feedback-card .star-rating.is-hovering input[type="radio"]:checked ~ label.is-hovered {
+  color: var(--brand) !important;
 }
 
 html[data-ui-theme="neobrutal"] .product-card .category,

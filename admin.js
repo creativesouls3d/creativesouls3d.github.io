@@ -105,6 +105,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   let advancedEditorUsed = false;
   let adminProducts = [];
   let orderItemsDraft = [];
+  let orderItemsModified = false;
   let customerRecords = [];
   let productColourDraft = [];
   let productSizeDraft = [];
@@ -239,7 +240,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     byId("editor-eyebrow").textContent = isOrder ? "ORDER MANAGEMENT" : isProduct ? "PRODUCT CATALOG" : "RECORD DETAILS";
     byId("editor-location").textContent = `${collection}/${id}`;
     byId("editor-intro").textContent = isOrder
-      ? "Update customer, delivery, payment, and status details. Save your changes when finished."
+      ? "Update products, customer, delivery, payment, and status details. Save your changes when finished."
       : isProduct
         ? "Fill in the catalog details for this product. Colour and size variants plus advanced data are available below."
         : "Update the labeled fields below. Changes are saved to this Firestore document.";
@@ -288,24 +289,28 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     advancedEditorUsed = false;
     byId("advanced-editor").open = false;
     jsonInput.value = plainData(data);
-    byId("order-item-builder").hidden = !(isOrder && creating);
+    byId("order-item-builder").hidden = !isOrder;
     byId("order-customer-record-picker").hidden = !(isOrder && creating);
     orderItemsDraft = Array.isArray(data.items) ? data.items.map(item => ({ ...item })) : [];
+    orderItemsModified = false;
     byId("product-variant-builder").hidden = !isProduct;
     productColourDraft = isProduct ? readColourVariantSource(data) : [];
     productSizeDraft = isProduct ? readSizeVariantSource(data) : [];
-    if (isOrder && creating) {
+    if (isOrder) {
+      if (!adminProducts.length) await ensureAdminProducts();
       renderOrderItemRows();
       populateOrderProductSelect();
-      byId("customer-record-selector").hidden = true;
-      byId("customer-record-search").value = "";
-      byId("customer-record-select").value = "";
-      populateCustomerRecordSelect();
       updateOrderProductVariantPicker();
       if (byId("custom-order-item-name")) byId("custom-order-item-name").value = "";
       if (byId("custom-order-item-qty")) byId("custom-order-item-qty").value = "1";
       if (byId("custom-order-item-price")) byId("custom-order-item-price").value = "0";
       if (byId("custom-order-item-notes")) byId("custom-order-item-notes").value = "";
+    }
+    if (isOrder && creating) {
+      byId("customer-record-selector").hidden = true;
+      byId("customer-record-search").value = "";
+      byId("customer-record-select").value = "";
+      populateCustomerRecordSelect();
     }
     if (isProduct) renderProductVariantRows();
     renderEditorFields();
@@ -1807,6 +1812,18 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
   }
 
+  async function ensureAdminProducts() {
+    if (adminProducts.length) return adminProducts;
+    try {
+      const snapshot = await db.collection("products").get();
+      adminProducts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+        .filter(product => product.productName && Number.isFinite(Number(product.price)));
+    } catch (err) {
+      console.warn("Could not load catalog products for order editor:", err);
+    }
+    return adminProducts;
+  }
+
   function populateOrderProductSelect() {
     const select = byId("order-product-select");
     select.replaceChildren(new Option("Choose a product", ""));
@@ -1850,6 +1867,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       });
     }
     if (byId("editor-error")) byId("editor-error").textContent = "";
+    orderItemsModified = true;
     renderOrderItemRows();
     const variantSuffix = [colour, size].filter(Boolean).join(", ");
     window.showAdminToast?.(`Added ${product.productName || "product"}${variantSuffix ? ` (${variantSuffix})` : ""}`, "success");
@@ -2168,14 +2186,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       price.addEventListener("input", refreshLineTotal);
 
       const remove = document.createElement("button"); remove.type = "button"; remove.className = "order-item-remove"; remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove ${row.dataset.productName}`);
-      remove.addEventListener("click", () => { orderItemsDraft = readOrderItemRows(); orderItemsDraft.splice(index, 1); renderOrderItemRows(); });
+      remove.addEventListener("click", () => { orderItemsDraft = readOrderItemRows(); orderItemsDraft.splice(index, 1); orderItemsModified = true; renderOrderItemRows(); });
       fields.append(quantityLabel, priceLabel, lineTotalEl, remove); row.append(fields); container.append(row);
     });
     updateOrderItemPreview();
   }
 
   function recalculateOrderEditorTotals() {
-    if (!(activeDocument?.collection === "orders" && activeDocument.creating)) return;
+    if (activeDocument?.collection !== "orders") return;
     const items = readOrderItemRows();
     const subtotal = items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
     const deliveryField = byId("field-delivery_charge");
@@ -2207,7 +2225,9 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const preview = byId("order-item-subtotal");
     if (preview) preview.textContent = `Items subtotal: ${formatMoney(subtotal)}`;
-    recalculateOrderEditorTotals();
+    if (activeDocument?.creating || orderItemsModified) {
+      recalculateOrderEditorTotals();
+    }
   }
 
   function formatMoney(value) {
@@ -2619,7 +2639,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     }
     const control = wrapper.querySelector("input, select, textarea, [contenteditable='true']");
     if (control) { control.id = `field-${key}`; control.name = key; }
-    if (activeDocument?.collection === "orders" && activeDocument.creating && (key === "item_total" || key === "total") && control) {
+    if (activeDocument?.collection === "orders" && (key === "item_total" || key === "total") && control) {
       control.title = key === "item_total"
         ? "Auto-calculated from order items"
         : "Auto-calculated from items subtotal + delivery charge − discount";
@@ -2708,7 +2728,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       else if (control.isContentEditable && activeDocument?.collection === "products" && key === "description") updated[key] = window.sanitizeProductDescription(control.innerHTML);
       else updated[key] = control.value;
     });
-    if (activeDocument?.collection === "orders" && activeDocument.creating) updated.items = readOrderItemRows();
+    if (activeDocument?.collection === "orders") updated.items = readOrderItemRows();
     return updated;
   }
   byId("add-editor-field").addEventListener("click", () => {
@@ -2761,6 +2781,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         data.total = Math.max(0, data.item_total + Number(data.delivery_charge || 0) - Number(data.discount || 0));
       }
       if (activeDocument.collection === "orders" && !activeDocument.creating) {
+        if (!advancedEditorUsed) {
+          data.items = readOrderItemRows();
+          if (orderItemsModified) {
+            if (!data.items.length) throw new Error("Add at least one product to the order.");
+            data.item_total = data.items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0);
+            data.total = Math.max(0, data.item_total + Number(data.delivery_charge || 0) - Number(data.discount || 0));
+          }
+        }
         if (originalDocumentData && originalDocumentData.timestamp !== undefined && !timestampExplicitlyEdited && !advancedEditorUsed) {
           data.timestamp = restoreTypes(originalDocumentData.timestamp);
         }
@@ -5150,6 +5178,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (priceInput) priceInput.value = "0";
     if (notesInput) notesInput.value = "";
     byId("editor-error").textContent = "";
+    orderItemsModified = true;
     renderOrderItemRows();
     nameInput?.focus();
   };
@@ -5195,7 +5224,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (notesInput) notesInput.value = "";
     renderOrderItemRows();
   });
-  byId("order-item-rows").addEventListener("input", updateOrderItemPreview);
+  byId("order-item-rows").addEventListener("input", () => {
+    orderItemsModified = true;
+    updateOrderItemPreview();
+  });
   byId("editor-fields")?.addEventListener("input", event => {
     const id = event.target?.id;
     if (id === "field-delivery_charge" || id === "field-discount") {
