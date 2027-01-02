@@ -781,3 +781,169 @@ window.addEventListener("storage", (e) => {
     });
   }
 })();
+
+// ── Storefront Visitor & Page-View Tracker (signed-in & unsigned users) ──
+(function initStorefrontVisitorTracker() {
+  if (window.__csVisitLogged) return;
+  const pathname = String(window.location.pathname || "/");
+  if (/(?:^|\/)admin\.html$/i.test(pathname) || document.getElementById("admin-tools")) return;
+  window.__csVisitLogged = true;
+
+  const VISITOR_KEY = "cs_visitor_id";
+  const SESSION_KEY = "cs_session_id";
+
+  function makeId(prefix) {
+    try {
+      if (window.crypto?.randomUUID) return `${prefix}_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    } catch {}
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function getOrCreateStorageId(storage, key, prefix) {
+    try {
+      const existing = storage.getItem(key);
+      if (existing && existing.length >= 6) return existing;
+      const created = makeId(prefix);
+      storage.setItem(key, created);
+      return created;
+    } catch {
+      return makeId(prefix);
+    }
+  }
+
+  function detectClientDetails() {
+    const ua = String(navigator.userAgent || "");
+    const lower = ua.toLowerCase();
+
+    let deviceType = "Desktop";
+    if (/ipad|tablet|playbook|silk/i.test(ua) || (/android/i.test(ua) && !/mobile/i.test(ua))) deviceType = "Tablet";
+    else if (/mobi|iphone|ipod|android/i.test(ua)) deviceType = "Mobile";
+
+    let browser = "Other";
+    if (/instagram/i.test(ua)) browser = "Instagram In-App";
+    else if (/whatsapp/i.test(ua)) browser = "WhatsApp In-App";
+    else if (/fban|fbav|fb_iab/i.test(ua)) browser = "Facebook In-App";
+    else if (/messenger/i.test(ua)) browser = "Messenger In-App";
+    else if (/snapchat/i.test(ua)) browser = "Snapchat In-App";
+    else if (/bytedancewebview|tiktok|musical_ly/i.test(ua)) browser = "TikTok In-App";
+    else if (/telegram/i.test(ua)) browser = "Telegram In-App";
+    else if (/edg\//i.test(ua) || /edgios|edga/i.test(ua)) browser = "Edge";
+    else if (/opr\/|opera/i.test(ua)) browser = "Opera";
+    else if (/chrome|crios/i.test(ua) && !/edg/i.test(ua)) browser = "Chrome";
+    else if (/firefox|fxios/i.test(ua)) browser = "Firefox";
+    else if (/safari/i.test(ua) && !/chrome|crios|android/i.test(ua)) browser = "Safari";
+
+    let os = "Other";
+    if (/windows/i.test(ua)) os = "Windows";
+    else if (/android/i.test(ua)) os = "Android";
+    else if (/iphone|ipad|ipod/i.test(ua)) os = "iOS";
+    else if (/mac os x|macintosh/i.test(ua)) os = "macOS";
+    else if (/cros/i.test(ua)) os = "ChromeOS";
+    else if (/linux/i.test(lower)) os = "Linux";
+
+    return { deviceType, browser, os, userAgent: ua.slice(0, 400) };
+  }
+
+  function getFirestoreDb() {
+    if (typeof db !== "undefined" && db && typeof db.collection === "function") return db;
+    if (window.db && typeof window.db.collection === "function") return window.db;
+    if (window.firebase?.firestore) return window.firebase.firestore();
+    return null;
+  }
+
+  function buildPayload(user, visitId) {
+    const search = String(window.location.search || "");
+    const params = new URLSearchParams(search);
+    const details = detectClientDetails();
+    let timezone = "";
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+    const screen = (window.screen && window.screen.width && window.screen.height)
+      ? `${window.screen.width}x${window.screen.height}`
+      : "";
+    const isSignedIn = Boolean(user && (user.email || user.uid));
+    return {
+      visitId,
+      visitorId: getOrCreateStorageId(window.localStorage, VISITOR_KEY, "anon"),
+      sessionId: getOrCreateStorageId(window.sessionStorage, SESSION_KEY, "sess"),
+      isSignedIn,
+      userEmail: isSignedIn ? String(user.email || "").trim().toLowerCase() : "",
+      userName: isSignedIn ? String(user.displayName || "").trim() : "",
+      userUid: isSignedIn ? String(user.uid || "").trim() : "",
+      pagePath: pathname.slice(0, 300),
+      pageUrl: `${pathname}${search}`.slice(0, 600),
+      pageTitle: String(document.title || "").trim().slice(0, 200),
+      productId: String(params.get("id") || "").trim().slice(0, 120),
+      referrer: String(document.referrer || "").trim().slice(0, 600),
+      deviceType: details.deviceType,
+      browser: details.browser,
+      os: details.os,
+      screen,
+      language: String(navigator.language || "").slice(0, 40),
+      timezone: String(timezone).slice(0, 80),
+      userAgent: details.userAgent,
+      visitedAt: new Date().toISOString()
+    };
+  }
+
+  async function sendVisit(payload) {
+    const workerUrl = String(
+      window.PRODUCT_MARKETING_WORKER_URL || "https://creative-souls-product-marketing.creative-souls-3d.workers.dev"
+    ).trim().replace(/\/+$/, "");
+    if (workerUrl && typeof fetch === "function") {
+      try {
+        const response = await fetch(`${workerUrl}/track-visit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          keepalive: true
+        });
+        if (response.ok) return true;
+      } catch {}
+    }
+
+    const firestore = getFirestoreDb();
+    if (firestore) {
+      try {
+        const { visitId, ...data } = payload;
+        await firestore.collection("site_visits").doc(visitId).set(data);
+        return true;
+      } catch {}
+    }
+    return false;
+  }
+
+  function scheduleRecord() {
+    const visitId = makeId("visit");
+    let sent = false;
+    const flush = (user) => {
+      if (sent) return;
+      sent = true;
+      sendVisit(buildPayload(user || null, visitId));
+    };
+
+    if (window.firebase?.auth) {
+      let unsubscribe = null;
+      const timer = setTimeout(() => {
+        try { if (typeof unsubscribe === "function") unsubscribe(); } catch {}
+        flush(window.firebase.auth().currentUser || null);
+      }, 1200);
+      try {
+        unsubscribe = window.firebase.auth().onAuthStateChanged(user => {
+          clearTimeout(timer);
+          try { if (typeof unsubscribe === "function") unsubscribe(); } catch {}
+          flush(user || null);
+        });
+        return;
+      } catch {
+        clearTimeout(timer);
+      }
+    }
+    flush(null);
+  }
+
+  if (document.readyState === "loading") {
+    window.addEventListener("DOMContentLoaded", scheduleRecord, { once: true });
+  } else {
+    scheduleRecord();
+  }
+})();

@@ -12303,6 +12303,374 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   byId("wishlists-refresh-btn")?.addEventListener("click", loadCustomerWishlists);
   byId("wishlists-search")?.addEventListener("input", renderCustomerWishlists);
 
+  // =========================================================================
+  //  VISITOR LOG — signed-in customers & unsigned guests across exact pages
+  // =========================================================================
+  let visitorLogRecords = [];
+  let visitorTypeFilter = "all";
+
+  function formatVisitorTime(iso) {
+    const dt = new Date(iso || "");
+    if (Number.isNaN(dt.getTime())) return { date: "—", time: "" };
+    return {
+      date: dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+      time: dt.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    };
+  }
+
+  function formatVisitorReferrer(ref) {
+    const raw = String(ref || "").trim();
+    if (!raw) return "Direct";
+    try {
+      const parsed = new URL(raw);
+      return parsed.hostname.replace(/^www\./i, "") + (parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "");
+    } catch {
+      return raw.slice(0, 60);
+    }
+  }
+
+  function getFilteredVisitorLogs() {
+    const query = String(byId("visitors-search")?.value || "").trim().toLowerCase();
+    const dateRange = String(byId("visitors-date-filter")?.value || "all");
+    const now = Date.now();
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    return visitorLogRecords.filter(rec => {
+      const isSigned = rec.isSignedIn === true || Boolean(rec.userEmail);
+      if (visitorTypeFilter === "signedin" && !isSigned) return false;
+      if (visitorTypeFilter === "unsigned" && isSigned) return false;
+
+      if (dateRange !== "all") {
+        const ts = new Date(rec.visitedAt || "").getTime();
+        if (Number.isNaN(ts)) return false;
+        if (dateRange === "today" && ts < startOfToday.getTime()) return false;
+        if (dateRange === "24h" && now - ts > 24 * 60 * 60 * 1000) return false;
+        if (dateRange === "7d" && now - ts > 7 * 24 * 60 * 60 * 1000) return false;
+        if (dateRange === "30d" && now - ts > 30 * 24 * 60 * 60 * 1000) return false;
+      }
+
+      if (!query) return true;
+      const haystack = [
+        rec.userName, rec.userEmail, rec.userUid, rec.visitorId, rec.sessionId,
+        rec.pagePath, rec.pageUrl, rec.pageTitle, rec.productId,
+        rec.city, rec.region, rec.country, rec.ip,
+        rec.deviceType, rec.browser, rec.os, rec.referrer
+      ].map(v => String(v || "").toLowerCase()).join(" ");
+      return haystack.includes(query);
+    });
+  }
+
+  function renderVisitorLogs() {
+    const tbody = byId("visitors-tbody");
+    const statusEl = byId("visitors-status");
+    const topPagesWrap = byId("visitors-top-pages");
+    const topPagesList = byId("visitors-top-pages-list");
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const total = visitorLogRecords.length;
+    const uniqueVisitors = new Set();
+    let signedInCount = 0;
+    let unsignedCount = 0;
+    let todayCount = 0;
+
+    visitorLogRecords.forEach(rec => {
+      const key = rec.userEmail ? `u:${rec.userEmail}` : `a:${rec.visitorId || rec.ip || rec.id}`;
+      uniqueVisitors.add(key);
+      if (rec.isSignedIn === true || rec.userEmail) signedInCount += 1;
+      else unsignedCount += 1;
+      const ts = new Date(rec.visitedAt || "").getTime();
+      if (!Number.isNaN(ts) && ts >= startOfToday.getTime()) todayCount += 1;
+    });
+
+    const setText = (id, val) => { const el = byId(id); if (el) el.textContent = String(val); };
+    setText("visitors-stat-total", total);
+    setText("visitors-stat-unique", uniqueVisitors.size);
+    setText("visitors-stat-signedin", signedInCount);
+    setText("visitors-stat-unsigned", unsignedCount);
+    setText("visitors-stat-today", todayCount);
+
+    const badge = byId("nav-visitors-badge");
+    if (badge) {
+      badge.textContent = todayCount > 99 ? "99+" : String(todayCount);
+      badge.hidden = todayCount <= 0;
+    }
+
+    const filtered = getFilteredVisitorLogs();
+    if (statusEl) {
+      statusEl.textContent = total
+        ? `Showing ${filtered.length} of ${total} recorded page visits (most recent first).`
+        : "No website visits recorded yet.";
+    }
+
+    if (tbody) {
+      tbody.innerHTML = "";
+      if (!filtered.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.className = "visitors-empty";
+        const strong = document.createElement("strong");
+        strong.textContent = total ? "No matching visits" : "No visitor records yet";
+        const desc = document.createElement("span");
+        desc.textContent = total
+          ? "Try clearing your search query or switching filters."
+          : "As soon as signed-in customers or unsigned guests open any storefront page, their visits will appear here.";
+        td.append(strong, desc);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        const frag = document.createDocumentFragment();
+        filtered.forEach(rec => {
+          const tr = document.createElement("tr");
+
+          // Time
+          const tdTime = document.createElement("td");
+          const t = formatVisitorTime(rec.visitedAt);
+          const timePrimary = document.createElement("span");
+          timePrimary.className = "visitor-cell-primary";
+          timePrimary.textContent = t.date;
+          const timeSub = document.createElement("span");
+          timeSub.className = "visitor-cell-sub visitor-mono";
+          timeSub.textContent = t.time;
+          tdTime.append(timePrimary, timeSub);
+
+          // Visitor
+          const tdVisitor = document.createElement("td");
+          const isSigned = rec.isSignedIn === true || Boolean(rec.userEmail);
+          const typeBadge = document.createElement("span");
+          typeBadge.className = `visitor-badge ${isSigned ? "visitor-badge--signedin" : "visitor-badge--unsigned"}`;
+          typeBadge.textContent = isSigned ? "Signed-in" : "Unsigned Guest";
+          const visitorPrimary = document.createElement("span");
+          visitorPrimary.className = "visitor-cell-primary";
+          visitorPrimary.textContent = isSigned
+            ? (rec.userName || rec.userEmail || "Customer")
+            : `Guest ${String(rec.visitorId || "").replace(/^anon_/, "").slice(0, 8) || "unknown"}`;
+          const visitorSub = document.createElement("span");
+          visitorSub.className = `visitor-cell-sub${isSigned ? "" : " visitor-mono"}`;
+          visitorSub.textContent = isSigned
+            ? (rec.userEmail || rec.userUid || "")
+            : `ID: ${rec.visitorId || "—"}`;
+          tdVisitor.append(typeBadge, visitorPrimary, visitorSub);
+
+          // Exact Page Opened
+          const tdPage = document.createElement("td");
+          const exactUrl = String(rec.pageUrl || rec.pagePath || "/").trim();
+          const pageLink = document.createElement("a");
+          pageLink.className = "visitor-page-link";
+          pageLink.href = exactUrl.startsWith("/") ? `.${exactUrl}` : exactUrl;
+          pageLink.target = "_blank";
+          pageLink.rel = "noopener noreferrer";
+          pageLink.textContent = exactUrl;
+          const pageSub = document.createElement("span");
+          pageSub.className = "visitor-cell-sub";
+          const titleParts = [];
+          if (rec.pageTitle) titleParts.push(rec.pageTitle);
+          if (rec.productId) titleParts.push(`Product ID: ${rec.productId}`);
+          pageSub.textContent = titleParts.join(" · ") || "—";
+          tdPage.append(pageLink, pageSub);
+
+          // Device & Browser
+          const tdDevice = document.createElement("td");
+          const devPrimary = document.createElement("span");
+          devPrimary.className = "visitor-cell-primary";
+          devPrimary.textContent = [rec.deviceType, rec.browser].filter(Boolean).join(" · ") || "Unknown";
+          const devSub = document.createElement("span");
+          devSub.className = "visitor-cell-sub";
+          devSub.textContent = [rec.os, rec.screen].filter(Boolean).join(" · ") || "—";
+          tdDevice.append(devPrimary, devSub);
+
+          // Location / IP
+          const tdLoc = document.createElement("td");
+          const locText = [rec.city, rec.region, rec.country].filter(Boolean).join(", ");
+          const locPrimary = document.createElement("span");
+          locPrimary.className = "visitor-cell-primary";
+          locPrimary.textContent = locText || (rec.timezone ? rec.timezone : "Unknown");
+          const locSub = document.createElement("span");
+          locSub.className = "visitor-cell-sub visitor-mono";
+          locSub.textContent = rec.ip ? `IP: ${rec.ip}` : (rec.language || "—");
+          tdLoc.append(locPrimary, locSub);
+
+          // Referrer
+          const tdRef = document.createElement("td");
+          const refPrimary = document.createElement("span");
+          refPrimary.className = "visitor-cell-primary";
+          refPrimary.textContent = formatVisitorReferrer(rec.referrer);
+          tdRef.appendChild(refPrimary);
+
+          tr.append(tdTime, tdVisitor, tdPage, tdDevice, tdLoc, tdRef);
+          frag.appendChild(tr);
+        });
+        tbody.appendChild(frag);
+      }
+    }
+
+    // Most Opened Pages breakdown
+    if (topPagesWrap && topPagesList) {
+      const counts = new Map();
+      filtered.forEach(rec => {
+        const key = String(rec.pageUrl || rec.pagePath || "/").trim();
+        counts.set(key, (counts.get(key) || 0) + 1);
+      });
+      const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+      if (!ranked.length) {
+        topPagesWrap.hidden = true;
+        topPagesList.innerHTML = "";
+      } else {
+        topPagesWrap.hidden = false;
+        topPagesList.innerHTML = "";
+        ranked.forEach(([url, count]) => {
+          const item = document.createElement("div");
+          item.className = "visitors-top-page-item";
+          const label = document.createElement("span");
+          label.title = url;
+          label.textContent = url;
+          const num = document.createElement("strong");
+          num.textContent = `${count} hit${count === 1 ? "" : "s"}`;
+          item.append(label, num);
+          topPagesList.appendChild(item);
+        });
+      }
+    }
+  }
+
+  async function loadVisitorLogs() {
+    const statusEl = byId("visitors-status");
+    if (statusEl) statusEl.textContent = "Loading visitor log…";
+
+    const sortVisitsDesc = (list) => list.slice().sort((a, b) => {
+      const ta = new Date(a?.visitedAt || "").getTime() || 0;
+      const tb = new Date(b?.visitedAt || "").getTime() || 0;
+      return tb - ta;
+    });
+
+    const withTimeout = (promise, ms, label) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`${label} timed out.`)), ms);
+      promise.then(
+        value => { clearTimeout(timer); resolve(value); },
+        err => { clearTimeout(timer); reject(err); }
+      );
+    });
+
+    let firestoreError = null;
+    try {
+      // Primary: direct Firestore read without orderBy (fast, matches loadCustomerFeedback)
+      const snap = await withTimeout(
+        db.collection("site_visits").limit(500).get(),
+        8000,
+        "Firestore read"
+      );
+      const records = [];
+      snap.forEach(doc => records.push({ id: doc.id, ...(doc.data() || {}) }));
+      visitorLogRecords = sortVisitsDesc(records);
+      renderVisitorLogs();
+      return;
+    } catch (err) {
+      firestoreError = err;
+      console.warn("Direct Firestore read for site_visits failed, trying Cloudflare Worker:", err);
+    }
+
+    const workerUrl = String(window.PRODUCT_MARKETING_WORKER_URL || "").trim().replace(/\/+$/, "");
+    let workerError = null;
+    if (workerUrl && auth.currentUser?.getIdToken) {
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+      try {
+        const idToken = await withTimeout(auth.currentUser.getIdToken(), 5000, "Auth token");
+        const response = await fetch(`${workerUrl}/visitors/list`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ limit: 500 }),
+          ...(controller ? { signal: controller.signal } : {})
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || `Worker /visitors/list returned HTTP ${response.status}.`);
+        }
+        visitorLogRecords = sortVisitsDesc(Array.isArray(data.visits) ? data.visits : []);
+        renderVisitorLogs();
+        return;
+      } catch (err) {
+        workerError = err;
+        console.warn("Cloudflare Worker /visitors/list failed:", err);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    const reason = workerError?.message || firestoreError?.message || "Unknown error";
+    if (statusEl) {
+      statusEl.textContent = `Could not load visitor log (${reason}). Deploy the Cloudflare Worker or allow admin read access to site_visits in Firestore rules.`;
+    }
+    reportError(workerError || firestoreError);
+  }
+
+  function exportVisitorLogsCsv() {
+    const rows = getFilteredVisitorLogs();
+    if (!rows.length) {
+      window.showToast?.("No visitor rows to export.", "info");
+      return;
+    }
+    const headers = [
+      "Visited At", "Type", "Name", "Email", "Visitor ID", "Session ID",
+      "Exact Page URL", "Page Title", "Product ID", "Device", "Browser", "OS",
+      "Screen", "City", "Region", "Country", "IP", "Timezone", "Language", "Referrer"
+    ];
+    const csvCell = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+      headers.map(csvCell).join(","),
+      ...rows.map(rec => [
+        rec.visitedAt,
+        (rec.isSignedIn || rec.userEmail) ? "Signed-in" : "Unsigned Guest",
+        rec.userName,
+        rec.userEmail,
+        rec.visitorId,
+        rec.sessionId,
+        rec.pageUrl || rec.pagePath,
+        rec.pageTitle,
+        rec.productId,
+        rec.deviceType,
+        rec.browser,
+        rec.os,
+        rec.screen,
+        rec.city,
+        rec.region,
+        rec.country,
+        rec.ip,
+        rec.timezone,
+        rec.language,
+        rec.referrer
+      ].map(csvCell).join(","))
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `visitor-log-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  byId("visitors-refresh-btn")?.addEventListener("click", loadVisitorLogs);
+  byId("visitors-export-btn")?.addEventListener("click", exportVisitorLogsCsv);
+  byId("visitors-search")?.addEventListener("input", renderVisitorLogs);
+  byId("visitors-date-filter")?.addEventListener("change", renderVisitorLogs);
+  byId("visitors-type-filters")?.addEventListener("click", event => {
+    const btn = event.target.closest("[data-visitor-filter]");
+    if (!btn) return;
+    visitorTypeFilter = btn.dataset.visitorFilter || "all";
+    document.querySelectorAll("#visitors-type-filters [data-visitor-filter]").forEach(el => {
+      el.classList.toggle("active", el === btn);
+    });
+    renderVisitorLogs();
+  });
+
   // -- Load catalog when section is activated ------------------------------
   const _origNavigateTo = window.navigateTo;
   window.navigateTo = function(id, options) {
@@ -12315,6 +12683,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (isAdmin && sectionId === "tickets") loadTickets();
     if (isAdmin && sectionId === "drafts") loadDraftLog();
     if (isAdmin && sectionId === "wishlists") loadCustomerWishlists();
+    if (isAdmin && sectionId === "visitors") loadVisitorLogs();
     if (sectionId === "feedback") loadCustomerFeedback();
     if (isAdmin && sectionId === "wallets") loadWalletsSection();
     if (isAdmin && sectionId === "calculator") window.RateCalculator?.init?.();
@@ -12342,6 +12711,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       else refreshDraftLogView();
       if (document.querySelector("#section-wishlists.active")) loadCustomerWishlists();
       else loadCustomerWishlists();
+      if (document.querySelector("#section-visitors.active")) loadVisitorLogs();
       if (document.querySelector("#section-wallets.active")) loadWalletsSection();
       if (document.querySelector("#section-calculator.active")) window.RateCalculator?.init?.();
       if (document.querySelector("#section-batchprint.active")) window.BatchOrderPrint?.init?.();

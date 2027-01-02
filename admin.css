@@ -13652,3 +13652,178 @@ html[data-ui-theme="neobrutal"] .admin-toast button {
   font-size: 0.74rem;
   color: var(--muted, #64748b);
 }
+
+
+/* ── Visitor Log Section ─────────────────────────────────────────────── */
+.visitors-hdr-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.visitors-toolbar {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.visitors-date-select {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-1);
+  font-family: var(--font);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.visitors-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.visitors-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 820px;
+  font-size: 0.84rem;
+}
+
+.visitors-table thead th {
+  text-align: left;
+  padding: 11px 14px;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.visitors-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: top;
+  color: var(--text-2);
+}
+
+.visitors-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.visitors-table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+.visitor-cell-primary {
+  font-weight: 600;
+  color: var(--text-1);
+  display: block;
+  word-break: break-word;
+}
+
+.visitor-cell-sub {
+  font-size: 0.76rem;
+  color: var(--text-3);
+  display: block;
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.visitor-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.visitor-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+}
+
+.visitor-badge--signedin {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.visitor-badge--unsigned {
+  background: rgba(100, 116, 139, 0.14);
+  color: #475569;
+}
+
+.visitor-page-link {
+  color: var(--accent-dark);
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.visitor-page-link:hover {
+  text-decoration: underline;
+}
+
+.visitors-empty {
+  text-align: center;
+  padding: 36px 20px !important;
+  color: var(--text-3);
+}
+
+.visitors-empty strong {
+  display: block;
+  color: var(--text-1);
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+}
+
+.visitors-subhead {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-1);
+  margin: 20px 0 10px;
+}
+
+.visitors-top-pages-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.visitors-top-page-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.8rem;
+}
+
+.visitors-top-page-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.visitors-top-page-item strong {
+  color: var(--accent-dark);
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}

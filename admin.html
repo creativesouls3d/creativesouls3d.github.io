@@ -231,6 +231,13 @@
             <span class="admin-nav-label">Customer Wishlists</span>
             <span class="nav-badge" id="nav-wishlists-badge" hidden>0</span>
           </button>
+          <button class="admin-nav-item" data-section="visitors" data-tip="Visitor Log">
+            <span class="admin-nav-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
+            <span class="admin-nav-label">Visitor Log</span>
+            <span class="nav-badge" id="nav-visitors-badge" hidden>0</span>
+          </button>
         </div>
 
         <div class="admin-nav-divider"></div>
@@ -1653,6 +1660,100 @@
             </div>
             <p id="wishlists-status" class="admin-helper" role="status" aria-live="polite">Open Customer Wishlists to load saved wishlists.</p>
             <div id="wishlists-list" class="admin-wishlists-list"></div>
+          </article>
+        </section>
+
+        <!-- ══════════════════════════════════════════════════════════
+             VISITOR LOG SECTION
+        ══════════════════════════════════════════════════════════ -->
+        <section class="admin-section" id="section-visitors">
+          <div class="admin-page-hdr">
+            <div class="admin-page-hdr-left">
+              <p class="eyebrow">Reports &amp; Data</p>
+              <h1>Visitor Log</h1>
+              <p class="sub">See every signed-in customer and unsigned guest who opened your website, plus the exact page, device, location, and time.</p>
+            </div>
+            <div class="admin-page-hdr-right visitors-hdr-actions">
+              <button id="visitors-export-btn" type="button" class="btn btn-secondary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export CSV</span>
+              </button>
+              <button id="visitors-refresh-btn" type="button" class="btn btn-secondary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="catalog-stats-strip drafts-stats-strip" aria-label="Visitor summary">
+            <div class="catalog-stat-pill">
+              <span>Total Visits</span>
+              <strong id="visitors-stat-total">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Unique Visitors</span>
+              <strong id="visitors-stat-unique">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Signed-in Hits</span>
+              <strong id="visitors-stat-signedin">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Unsigned Guests</span>
+              <strong id="visitors-stat-unsigned">0</strong>
+            </div>
+            <div class="catalog-stat-divider"></div>
+            <div class="catalog-stat-pill">
+              <span>Today</span>
+              <strong id="visitors-stat-today">0</strong>
+            </div>
+          </div>
+
+          <article class="admin-panel">
+            <div class="drafts-toolbar visitors-toolbar">
+              <div class="admin-search-wrap drafts-search-wrap">
+                <svg class="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input id="visitors-search" type="search" aria-label="Search visitor log" placeholder="Search by email, name, visitor ID, page URL, product ID, city, IP, or referrer…"/>
+              </div>
+              <div class="drafts-quick-filters" id="visitors-type-filters" role="group" aria-label="Filter by visitor type">
+                <button type="button" class="draft-filter-pill active" data-visitor-filter="all">All</button>
+                <button type="button" class="draft-filter-pill" data-visitor-filter="signedin">Signed-in</button>
+                <button type="button" class="draft-filter-pill" data-visitor-filter="unsigned">Unsigned</button>
+              </div>
+              <select id="visitors-date-filter" class="visitors-date-select" aria-label="Filter by time range">
+                <option value="all">All loaded</option>
+                <option value="today">Today</option>
+                <option value="24h">Last 24 hours</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+              </select>
+            </div>
+
+            <p id="visitors-status" class="admin-helper" role="status" aria-live="polite">Open Visitor Log to load recent website visits.</p>
+
+            <div class="visitors-table-wrap">
+              <table class="visitors-table" aria-label="Website visitor activity">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Visitor</th>
+                    <th>Exact Page Opened</th>
+                    <th>Device &amp; Browser</th>
+                    <th>Location / IP</th>
+                    <th>Referrer</th>
+                  </tr>
+                </thead>
+                <tbody id="visitors-tbody"></tbody>
+              </table>
+            </div>
+
+            <div id="visitors-top-pages" class="visitors-top-pages" hidden>
+              <h3 class="visitors-subhead">Most Opened Pages</h3>
+              <div id="visitors-top-pages-list" class="visitors-top-pages-list"></div>
+            </div>
           </article>
         </section>
 
@@ -4257,6 +4358,7 @@
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
         drafts:    { title: 'Draft Log',         sub: 'View, resume & clear all saved drafts' },
         wishlists: { title: 'Customer Wishlists', sub: 'View products saved by every customer' },
+        visitors:  { title: 'Visitor Log', sub: 'Track signed-in customers & unsigned guests across exact pages' },
         batchprint:{ title: 'Batch Order Print & Packer', sub: 'Enter order IDs, select paper size, auto-pack sheets & print shipping labels or invoices' },
         stickers:  { title: 'Packaging Stickers', sub: 'Generate & download bulk brand packaging, handling & care stickers' },
         quotations:{ title: 'Quotation Generator', sub: 'Create itemized customer quotations with ID, product specs & export as PDF' },
