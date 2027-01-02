@@ -3414,6 +3414,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (feedbackLinkBtn) {
       feedbackLinkBtn.onclick = () => copyCustomerFeedbackLink(order, id, feedbackLinkBtn);
     }
+    const feedbackMsgBtn = byId("order-detail-feedback-message");
+    if (feedbackMsgBtn) {
+      feedbackMsgBtn.onclick = () => copyCustomerFeedbackMessage(order, id, feedbackMsgBtn);
+    }
+    const feedbackWaBtn = byId("order-detail-feedback-whatsapp");
+    if (feedbackWaBtn) {
+      feedbackWaBtn.onclick = () => sendCustomerFeedbackWhatsApp(order, id);
+    }
     const refundBtn = byId("order-detail-refund");
     if (refundBtn) {
       refundBtn.onclick = () => openWalletRefundModal(id, order);
@@ -4682,6 +4690,16 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       feedbackLinkBtn.title = "Copy customer feedback link for this order";
       feedbackLinkBtn.addEventListener("click", () => { closeMenu(); copyCustomerFeedbackLink(order, doc.id, feedbackLinkBtn); });
 
+      const feedbackMsgBtn = document.createElement("button"); feedbackMsgBtn.type = "button"; feedbackMsgBtn.className = "admin-row-menu-item";
+      feedbackMsgBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Feedback Message</span>`;
+      feedbackMsgBtn.title = "Copy customer feedback message with link for this order";
+      feedbackMsgBtn.addEventListener("click", () => { closeMenu(); copyCustomerFeedbackMessage(order, doc.id, feedbackMsgBtn); });
+
+      const feedbackWaBtn = document.createElement("button"); feedbackWaBtn.type = "button"; feedbackWaBtn.className = "admin-row-menu-item";
+      feedbackWaBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg><span>Feedback on WhatsApp</span>`;
+      feedbackWaBtn.title = "Send feedback message to customer on WhatsApp";
+      feedbackWaBtn.addEventListener("click", () => { closeMenu(); sendCustomerFeedbackWhatsApp(order, doc.id); });
+
       const trackBtn = document.createElement("button"); trackBtn.type = "button"; trackBtn.className = "admin-row-menu-item";
       trackBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Track Package</span>`;
       trackBtn.title = "Open package tracking page in a new tab";
@@ -4724,7 +4742,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         } catch (error) { reportError(error); }
       });
 
-      menuList.append(invoice, notify, trackBtn, feedbackLinkBtn, edit, ignore, remove);
+      menuList.append(invoice, notify, trackBtn, feedbackLinkBtn, feedbackMsgBtn, feedbackWaBtn, edit, ignore, remove);
       moreMenu.append(moreSummary, menuList);
       actions.append(manage, moreMenu); actionCell.append(actions); row.append(actionCell); body.append(row);
     });
@@ -5723,6 +5741,53 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
   let activeReviewProductId = "";
   let activeReviewProductName = "";
+  let activeEditingReviewId = "";
+
+  function toLocalReviewDateInput(value) {
+    const raw = value?.toDate?.() || (value ? new Date(value) : new Date());
+    const date = Number.isNaN(raw.getTime()) ? new Date() : raw;
+    const pad = n => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function resetProductReviewForm() {
+    activeEditingReviewId = "";
+    byId("product-review-form")?.reset();
+    const titleEl = byId("pr-dialog-title");
+    if (titleEl) titleEl.textContent = "Post Review as Customer";
+    const statusEl = byId("pr-status");
+    if (statusEl) statusEl.textContent = "";
+    const submitBtn = byId("pr-submit-btn");
+    if (submitBtn) submitBtn.textContent = "Post Review";
+    const cancelEditBtn = byId("pr-cancel-edit-btn");
+    if (cancelEditBtn) cancelEditBtn.hidden = true;
+    const dateInput = byId("pr-date");
+    if (dateInput) dateInput.value = toLocalReviewDateInput(new Date());
+  }
+
+  function startEditingProductReview(docId, data) {
+    activeEditingReviewId = String(docId || "");
+    const titleEl = byId("pr-dialog-title");
+    if (titleEl) titleEl.textContent = "Edit Review";
+    const nameInput = byId("pr-user-name");
+    const emailInput = byId("pr-user-email");
+    const ratingInput = byId("pr-rating");
+    const dateInput = byId("pr-date");
+    const commentInput = byId("pr-comment");
+    if (nameInput) nameInput.value = data.userName || "";
+    if (emailInput) emailInput.value = data.email || "";
+    if (ratingInput) ratingInput.value = String(Math.max(1, Math.min(5, Math.round(Number(data.rating) || 5))));
+    if (dateInput) dateInput.value = toLocalReviewDateInput(data.timestamp);
+    if (commentInput) commentInput.value = data.comment || "";
+    const statusEl = byId("pr-status");
+    if (statusEl) statusEl.textContent = "";
+    const submitBtn = byId("pr-submit-btn");
+    if (submitBtn) submitBtn.textContent = "Save Changes";
+    const cancelEditBtn = byId("pr-cancel-edit-btn");
+    if (cancelEditBtn) cancelEditBtn.hidden = false;
+    byId("product-review-form")?.scrollTo?.({ top: 0, behavior: "smooth" });
+    nameInput?.focus();
+  }
 
   async function syncProductReviewSummary(productId) {
     const snap = await db.collection("products").doc(productId).collection("reviews").get();
@@ -5766,6 +5831,14 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
         who.style.fontSize = "0.84rem";
         const stars = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
         who.textContent = `${r.userName || "Customer"} — ${"★".repeat(stars)}${"☆".repeat(5 - stars)}`;
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;align-items:center;gap:6px;";
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-secondary";
+        editBtn.style.cssText = "padding:3px 8px;font-size:0.74rem;";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => startEditingProductReview(doc.id, r));
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "btn-secondary";
@@ -5775,23 +5848,32 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           delBtn.disabled = true;
           try {
             await db.collection("products").doc(productId).collection("reviews").doc(doc.id).delete();
+            if (activeEditingReviewId === doc.id) resetProductReviewForm();
             await syncProductReviewSummary(productId);
             await loadExistingProductReviews(productId);
+            await loadCatalogProducts();
             window.showAdminToast?.("Review deleted.", "info");
           } catch (err) {
             delBtn.disabled = false;
             window.showAdminToast?.("Could not delete review: " + errorText(err), "danger");
           }
         });
-        top.append(who, delBtn);
+        actions.append(editBtn, delBtn);
+        top.append(who, actions);
         const comment = document.createElement("p");
         comment.style.cssText = "margin:0;font-size:0.82rem;color:var(--text-2);line-height:1.45;";
         comment.textContent = r.comment || "";
         item.append(top, comment);
-        if (r.email) {
+        const metaParts = [];
+        if (r.email) metaParts.push(r.email);
+        const revDate = r.timestamp?.toDate?.() || (r.timestamp ? new Date(r.timestamp) : null);
+        if (revDate && !Number.isNaN(revDate.getTime())) {
+          metaParts.push(revDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }));
+        }
+        if (metaParts.length) {
           const meta = document.createElement("small");
           meta.style.color = "var(--text-3)";
-          meta.textContent = r.email;
+          meta.textContent = metaParts.join(" · ");
           item.append(meta);
         }
         listEl.append(item);
@@ -5812,25 +5894,18 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     activeReviewProductName = String(productName || productId || "Product");
     const nameEl = byId("pr-product-name");
     if (nameEl) nameEl.textContent = `Product: ${activeReviewProductName}`;
-    const form = byId("product-review-form");
-    form?.reset();
-    const statusEl = byId("pr-status");
-    if (statusEl) statusEl.textContent = "";
-    const dateInput = byId("pr-date");
-    if (dateInput) {
-      const now = new Date();
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      dateInput.value = now.toISOString().slice(0, 16);
-    }
+    resetProductReviewForm();
     loadExistingProductReviews(activeReviewProductId);
     if (!dlg.open) dlg.showModal();
   }
 
-  byId("pr-dialog-close")?.addEventListener("click", () => byId("product-review-dialog")?.close());
-  byId("pr-dialog-cancel")?.addEventListener("click", () => byId("product-review-dialog")?.close());
+  byId("pr-dialog-close")?.addEventListener("click", () => { resetProductReviewForm(); byId("product-review-dialog")?.close(); });
+  byId("pr-dialog-cancel")?.addEventListener("click", () => { resetProductReviewForm(); byId("product-review-dialog")?.close(); });
+  byId("pr-cancel-edit-btn")?.addEventListener("click", () => resetProductReviewForm());
   byId("product-review-form")?.addEventListener("submit", async event => {
     event.preventDefault();
     if (!activeReviewProductId) return;
+    const isEditing = Boolean(activeEditingReviewId);
     const submitBtn = byId("pr-submit-btn");
     const statusEl = byId("pr-status");
     const userName = String(byId("pr-user-name")?.value || "").trim();
@@ -5855,41 +5930,44 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       rating,
       comment,
       timestamp: timestampValue,
-      addedByAdmin: true
+      ...(isEditing
+        ? { editedByAdmin: true, updatedAt: firebase.firestore.Timestamp.now() }
+        : { addedByAdmin: true })
     };
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = "Posting…";
+      submitBtn.textContent = isEditing ? "Saving…" : "Posting…";
     }
     if (statusEl) statusEl.textContent = "";
 
     try {
       const reviewsCol = db.collection("products").doc(activeReviewProductId).collection("reviews");
-      if (emailRaw) {
+      if (isEditing) {
+        await reviewsCol.doc(activeEditingReviewId).set(payload, { merge: true });
+      } else if (emailRaw) {
         await reviewsCol.doc(emailRaw).set(payload);
       } else {
         await reviewsCol.add(payload);
       }
       await syncProductReviewSummary(activeReviewProductId);
-      window.showAdminToast?.(`Review posted for ${activeReviewProductName}.`, "success");
-      byId("product-review-form")?.reset();
-      const dateInput = byId("pr-date");
-      if (dateInput) {
-        const now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-        dateInput.value = now.toISOString().slice(0, 16);
-      }
+      window.showAdminToast?.(
+        isEditing
+          ? `Review updated for ${activeReviewProductName}.`
+          : `Review posted for ${activeReviewProductName}.`,
+        "success"
+      );
+      resetProductReviewForm();
       await loadExistingProductReviews(activeReviewProductId);
       await loadCatalogProducts();
     } catch (err) {
       if (statusEl) statusEl.textContent = errorText(err);
-      window.showAdminToast?.("Could not post review: " + errorText(err), "danger");
+      window.showAdminToast?.((isEditing ? "Could not update review: " : "Could not post review: ") + errorText(err), "danger");
       reportError(err);
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Post Review";
+        submitBtn.textContent = activeEditingReviewId ? "Save Changes" : "Post Review";
       }
     }
   });
@@ -7902,6 +7980,101 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (!cleanId) throw new Error("This order is missing an Order ID.");
     const link = `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, "")}feedback.html?id=${encodeURIComponent(cleanId)}`;
     return { token: "", link };
+  }
+
+  function formatOrderDateForMessage(rawValue) {
+    if (!rawValue) return "";
+    if (typeof rawValue.toDate === "function") {
+      return rawValue.toDate().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    }
+    if (typeof rawValue === "object" && Number.isFinite(rawValue.seconds ?? rawValue._seconds)) {
+      return new Date((rawValue.seconds ?? rawValue._seconds) * 1000).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    }
+    const text = String(rawValue).trim();
+    if (!text) return "";
+    const parsed = new Date(text);
+    if (!Number.isNaN(parsed.getTime()) && /^\d{4}-\d{2}-\d{2}/.test(text)) {
+      return parsed.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    }
+    return text;
+  }
+
+  function buildCustomerFeedbackMessage(order, explicitDocId) {
+    const rawId = String(order.order_id || explicitDocId || order._docId || "").trim();
+    const cleanId = rawId.replace(/^#+/, "");
+    if (!cleanId) throw new Error("This order is missing an Order ID.");
+    const name = String(order.name || "").trim() || "there";
+    const link = `https://creativesouls3d.github.io/feedback.html?id=${encodeURIComponent(cleanId)}`;
+    const productNames = Array.isArray(order.items)
+      ? order.items.map(item => String(item.productName || item.name || "").trim()).filter(Boolean)
+      : [];
+    const deliveryDate = formatOrderDateForMessage(
+      order.delivered_at || order.deliveredAt || order.delivery_date || order.expected_delivery || order.estimatedDelivery
+    );
+    const details = [`Order: #${cleanId}`];
+    if (productNames.length) {
+      details.push(`${productNames.length === 1 ? "Product" : "Products"}: ${productNames.join(", ")}`);
+    }
+    if (deliveryDate) {
+      details.push(`Delivery Date: ${deliveryDate}`);
+    }
+    return [
+      `Hi ${name}!`,
+      "",
+      "Thank you for choosing Creative Souls 3D!",
+      "",
+      ...details,
+      "",
+      "We'd love to hear about your experience. Please take a minute to share your feedback using the link below:",
+      "",
+      link,
+      "",
+      "Your feedback means a lot to us!",
+      "",
+      "- Team Creative Souls 3D"
+    ].join("\n");
+  }
+
+  async function copyCustomerFeedbackMessage(order, explicitDocId, buttonEl) {
+    const originalHtml = buttonEl ? buttonEl.innerHTML : "";
+    if (buttonEl) buttonEl.disabled = true;
+    try {
+      const message = buildCustomerFeedbackMessage(order, explicitDocId);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(message);
+        window.showAdminToast?.("Customer feedback message copied to clipboard.", "success");
+      } else {
+        window.prompt("Copy customer feedback message:", message);
+      }
+      if (buttonEl) {
+        buttonEl.textContent = "Copied!";
+        setTimeout(() => { buttonEl.innerHTML = originalHtml; }, 1600);
+      }
+    } catch (error) {
+      console.error("Could not copy feedback message:", error);
+      window.showAdminToast?.(`Could not copy feedback message: ${error.message || error}`, "danger");
+      if (buttonEl) buttonEl.innerHTML = originalHtml;
+    } finally {
+      if (buttonEl) buttonEl.disabled = false;
+    }
+  }
+
+  function sendCustomerFeedbackWhatsApp(order, explicitDocId) {
+    try {
+      let digits = String(order.phone || "").replace(/\D/g, "");
+      if (!digits) {
+        window.showAdminToast?.("This order does not have a phone number for WhatsApp.", "danger");
+        return;
+      }
+      if (digits.length === 10) digits = `91${digits}`;
+      else digits = digits.replace(/^0+/, "");
+      const message = buildCustomerFeedbackMessage(order, explicitDocId);
+      const url = `https://api.whatsapp.com/send?phone=${encodeURIComponent(digits)}&text=${encodeURIComponent(message)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      console.error("Could not open WhatsApp feedback message:", error);
+      window.showAdminToast?.(`Could not open WhatsApp: ${error.message || error}`, "danger");
+    }
   }
 
   async function copyCustomerFeedbackLink(order, explicitDocId, buttonEl) {
@@ -12138,6 +12311,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (isAdmin && sectionId === "products" && catalogDocuments.length === 0) loadCatalogProducts();
     if (isAdmin && sectionId === "offers") loadSalesOffers();
     if (isAdmin && sectionId === "coupons") loadAdminCoupons();
+    if (isAdmin && sectionId === "affiliates") window.AffiliateAdmin?.init?.();
     if (isAdmin && sectionId === "tickets") loadTickets();
     if (isAdmin && sectionId === "drafts") loadDraftLog();
     if (isAdmin && sectionId === "wishlists") loadCustomerWishlists();
@@ -12161,6 +12335,7 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       loadStorefrontUiThemeSetting();
       if (document.querySelector("#section-offers.active")) loadSalesOffers();
       if (document.querySelector("#section-coupons.active")) loadAdminCoupons();
+      if (document.querySelector("#section-affiliates.active")) window.AffiliateAdmin?.init?.();
       loadOrders(); loadCollection(); loadTickets(); loadCustomerFeedback();
       if (document.querySelector("#section-products.active")) loadCatalogProducts();
       if (document.querySelector("#section-drafts.active")) loadDraftLog();

@@ -167,10 +167,34 @@ function renderCustomerReviewSlider(reviews) {
     const reviewer = String(review.userName || "Customer").includes("@")
       ? "Verified customer"
       : review.userName || "Customer";
+    const rawImages = Array.isArray(review.images) ? review.images : [];
+    const reviewImages = rawImages
+      .map(item => {
+        const rawUrl = typeof item === "string" ? item : item?.url;
+        const rawThumb = typeof item === "string" ? item : (item?.thumbnailUrl || item?.url);
+        try {
+          const parsedUrl = new URL(String(rawUrl || "").trim());
+          if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") return null;
+          let thumbHref = parsedUrl.href;
+          try {
+            const parsedThumb = new URL(String(rawThumb || "").trim());
+            if (parsedThumb.protocol === "https:" || parsedThumb.protocol === "http:") thumbHref = parsedThumb.href;
+          } catch {}
+          return { url: parsedUrl.href, thumb: thumbHref, name: String(item?.name || "Customer review photo") };
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean)
+      .slice(0, 4);
+    const imagesHtml = reviewImages.length
+      ? `<div class="customer-review-images">${reviewImages.map(img => `<a class="customer-review-image-link" href="${escapeHTML(img.url)}" target="_blank" rel="noopener noreferrer" aria-label="View customer review photo"><img src="${escapeHTML(img.thumb)}" alt="${escapeHTML(img.name)}" loading="lazy" /></a>`).join("")}</div>`
+      : "";
     content.innerHTML = `
       <article class="customer-review-card">
         <div class="customer-review-stars" aria-label="${rating} out of 5 stars">${"★".repeat(rating)}${"☆".repeat(5 - rating)}</div>
         <blockquote>“${escapeHTML(review.comment)}”</blockquote>
+        ${imagesHtml}
         <div class="customer-review-byline"><strong>${escapeHTML(reviewer)}</strong><span>on ${escapeHTML(review.productName)}</span></div>
         <div class="review-progress-track" aria-hidden="true"><span id="review-progress-bar"></span></div>
       </article>

@@ -32,7 +32,8 @@
         <a href="https://www.instagram.com/creative.souls3d/" target="_blank" rel="noopener noreferrer" aria-label="DM Creative Souls 3D on Instagram">Instagram: @creative.souls3d</a>
       </section>
       <nav class="site-footer-policies" aria-label="Our Store Policies">
-        <h2>Our Store Policies</h2>
+        <h2>Links &amp; Policies</h2>
+        <a href="affiliate.html">Join Affiliate Program</a>
         <a href="shipping-policy.html">Shipping Policy</a>
         <a href="return-refund-policy.html">Return Refund Policy</a>
         <a href="privacy-policy.html">Privacy Policy</a>

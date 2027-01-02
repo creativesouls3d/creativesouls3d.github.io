@@ -7,6 +7,17 @@ function goBackOrHome(fallback = "index.html") {
   window.location.href = fallback;
 }
 
+// Capture affiliate referral codes from ?ref=CODE across all storefront pages.
+try {
+  const refParam = new URLSearchParams(window.location.search).get("ref");
+  if (refParam) {
+    const cleanedRef = String(refParam).trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+    if (cleanedRef.length >= 3) {
+      localStorage.setItem("csAffiliateRefCode", cleanedRef);
+    }
+  }
+} catch {}
+
 // Keep the primary navigation consistent across the storefront.
 const primaryNav = document.querySelector("header .cart-link");
 if (primaryNav) {

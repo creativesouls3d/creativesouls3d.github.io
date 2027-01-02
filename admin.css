@@ -10535,6 +10535,264 @@ dialog::backdrop {
 .coupon-toolbar input { max-width: 380px; }
 .coupon-admin-list { display: grid; gap: 9px; }
 .coupon-admin-row { display: grid; grid-template-columns: 26px minmax(190px, 1.15fr) minmax(180px, 1fr) auto; align-items: center; gap: 14px; padding: 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+
+/* ── Affiliate Program Admin Styles ── */
+#section-affiliates .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+#section-affiliates .kpi-card {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+}
+
+#section-affiliates .kpi-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+#section-affiliates .kpi-value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text-1);
+}
+
+.aff-admin-toolbar {
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+
+#affiliates-status-filter {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-1);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+#affiliates-status-filter:focus {
+  outline: 2px solid rgba(245, 158, 11, 0.25);
+  border-color: #f59e0b;
+}
+
+.aff-admin-row {
+  grid-template-columns: minmax(210px, 1.1fr) minmax(240px, 1.55fr) auto;
+  align-items: start;
+  gap: 16px;
+  padding: 16px;
+}
+
+.aff-admin-row .coupon-admin-code {
+  gap: 5px;
+}
+
+.aff-admin-row .coupon-admin-code > strong {
+  letter-spacing: 0;
+  font-size: 1rem;
+}
+
+.aff-admin-row .coupon-admin-code > span {
+  text-transform: none;
+  font-weight: 600;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.aff-admin-row .coupon-admin-meta {
+  gap: 4px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.aff-admin-row .coupon-row-actions {
+  align-self: center;
+  gap: 8px;
+}
+
+.aff-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.aff-status-badge.pending { background: #fef3c7; color: #92400e; }
+.aff-status-badge.approved { background: #dcfce7; color: #166534; }
+.aff-status-badge.paused { background: #e2e8f0; color: #334155; }
+.aff-status-badge.rejected { background: #fee2e2; color: #991b1b; }
+
+#affiliate-edit-dialog,
+#affiliate-payout-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-width: min(640px, calc(100vw - 32px));
+  max-height: min(90vh, 860px);
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface, #ffffff);
+  color: var(--text-1, #0f172a);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
+  margin: auto;
+}
+
+#affiliate-payout-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+#affiliate-edit-dialog::backdrop,
+#affiliate-payout-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.aff-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.aff-modal-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.aff-pitch-view,
+.aff-payout-summary {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2, #f8fafc);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.aff-pitch-view:empty {
+  display: none;
+}
+
+.aff-edit-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.aff-payout-form {
+  grid-template-columns: 1fr;
+}
+
+.aff-delete-btn {
+  color: #b91c1c !important;
+  border-color: #fecaca !important;
+  background: #fef2f2 !important;
+}
+
+.aff-delete-btn:hover {
+  background: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+}
+
+.aff-payout-history-wrap {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.aff-payout-history-wrap h3 {
+  margin: 0 0 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.aff-payout-history-admin {
+  display: grid;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.aff-payout-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2, #f8fafc);
+  font-size: 0.8rem;
+}
+
+.aff-payout-history-item div {
+  display: grid;
+  gap: 2px;
+}
+
+.aff-payout-history-item span {
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1100px) {
+  #section-affiliates .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .aff-admin-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .aff-admin-row .coupon-row-actions {
+    justify-content: flex-start;
+  }
+  #section-affiliates .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .aff-edit-form {
+    grid-template-columns: 1fr;
+  }
+  #section-affiliates .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  #affiliates-status-filter {
+    width: 100%;
+  }
+}
 .coupon-select { display: grid; place-items: center; }
 .coupon-select input { width: 17px; height: 17px; accent-color: #d97706; }
 .coupon-admin-code { display: grid; gap: 3px; min-width: 0; }

@@ -122,6 +122,7 @@
 
       <div class="hero-actions">
         <a href="#product-list">Browse Products</a>
+        <a href="#ai-gift-finder">AI Gift Finder</a>
         <a href="track-order.html">Track an Order</a>
       </div>
     </div>
@@ -221,6 +222,61 @@
     <div id="recommended-products" class="product-grid recommendation-grid"></div>
   </section>
 
+  <section id="ai-gift-finder" class="gift-finder-section" aria-labelledby="gift-finder-heading">
+    <div class="gift-finder-shell">
+      <div class="gift-finder-head">
+        <span class="eyebrow">AI Gift Finder</span>
+        <h2 id="gift-finder-heading">Not sure what to gift?</h2>
+        <p>Tell us who it’s for, the occasion, and your budget — we’ll pick the best 3D printed matches from our store.</p>
+      </div>
+      <form id="gift-finder-form" class="gift-finder-form">
+        <label class="gift-finder-field">
+          <span>Who is it for?</span>
+          <select id="gf-recipient">
+            <option value="Anyone">Anyone</option>
+            <option value="Partner">Partner</option>
+            <option value="Friend">Friend</option>
+            <option value="Family">Family</option>
+            <option value="Colleague">Colleague</option>
+            <option value="Kid">Kid</option>
+            <option value="Myself">Myself</option>
+            <option value="Event">Event / Guests</option>
+          </select>
+        </label>
+        <label class="gift-finder-field">
+          <span>Occasion</span>
+          <select id="gf-occasion">
+            <option value="Any">Any occasion</option>
+            <option value="Birthday">Birthday</option>
+            <option value="Anniversary">Anniversary</option>
+            <option value="Festival">Festival / Pooja</option>
+            <option value="Housewarming">Housewarming</option>
+            <option value="Return Gifts">Return Gifts</option>
+            <option value="Thank You">Thank You</option>
+            <option value="Just Because">Just Because</option>
+          </select>
+        </label>
+        <label class="gift-finder-field">
+          <span>Budget</span>
+          <select id="gf-budget">
+            <option value="any">Any budget</option>
+            <option value="under100">Under ₹100</option>
+            <option value="100-250">₹100–₹250</option>
+            <option value="250-500">₹250–₹500</option>
+            <option value="500plus">₹500+</option>
+          </select>
+        </label>
+        <label class="gift-finder-field gift-finder-field-wide">
+          <span>Any vibe or interests? <small>(optional)</small></span>
+          <input id="gf-notes" type="text" maxlength="200" placeholder="e.g. minimal desk decor, car lover, Shiva idol, cute keychain" />
+        </label>
+        <button id="gift-finder-submit" class="gift-finder-submit" type="submit">Find Gift Ideas</button>
+      </form>
+      <p id="gift-finder-status" class="gift-finder-status" aria-live="polite" hidden></p>
+      <div id="gift-finder-results" class="gift-finder-results" aria-live="polite" hidden></div>
+    </div>
+  </section>
+
   <section class="service-options-section" aria-labelledby="service-options-heading">
     <div class="service-options-heading">
       <span class="eyebrow">More ways we can help</span>
@@ -290,10 +346,12 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="cloudflare-worker-config.js"></script>
   <script src="navigation.js"></script>
   <script src="recommendations.js"></script>
   <script src="rich-text.js"></script>
   <script src="app.js"></script>
+  <script src="gift-finder.js"></script>
   <script src="site-footer.js"></script>
   <script src="animations.js"></script>
 </body>

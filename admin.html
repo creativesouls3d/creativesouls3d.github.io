@@ -251,6 +251,11 @@
             <span class="admin-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span>
             <span class="admin-nav-label">Coupon Manager</span>
           </button>
+          <button class="admin-nav-item" data-section="affiliates" data-tip="Affiliate Program">
+            <span class="admin-nav-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <span class="admin-nav-label">Affiliates</span>
+            <span class="nav-badge" id="nav-affiliates-badge" hidden>0</span>
+          </button>
           <button class="admin-nav-item" data-section="calculator" data-tip="3D Print Rate Calculator">
             <span class="admin-nav-icon">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="10" y2="10"/><line x1="12" y1="10" x2="14" y2="10"/><line x1="16" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="12" y1="14" x2="14" y2="14"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="10" y2="18"/><line x1="12" y1="18" x2="16" y2="18"/></svg>
@@ -1240,6 +1245,111 @@
             <div class="coupon-toolbar"><input id="coupon-search" type="search" placeholder="Search code, email, or discount" aria-label="Search coupons" /><span id="coupon-count" class="offer-size-note"></span></div>
             <div id="coupon-admin-list" class="coupon-admin-list" aria-live="polite">Loading coupons…</div>
           </article>
+        </section>
+
+        <section class="admin-section" id="section-affiliates">
+          <div class="admin-page-hdr">
+            <div class="admin-page-hdr-left">
+              <p class="eyebrow">Creator Partnerships</p>
+              <h1>Affiliate Program</h1>
+              <p class="sub">Approve influencers, assign custom coupon codes &amp; commissions, track order revenue, and record UPI payouts.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="affiliate.html" target="_blank" rel="noopener noreferrer" class="btn-secondary">Open Signup Page ↗</a>
+              <button type="button" id="affiliates-refresh-btn" class="btn-secondary">Refresh</button>
+              <button type="button" id="affiliates-create-btn" class="btn-primary">+ Add Affiliate</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" style="margin-bottom:16px;">
+            <div class="kpi-card"><span class="kpi-label">Total Creators</span><strong class="kpi-value" id="aff-kpi-total">0</strong></div>
+            <div class="kpi-card"><span class="kpi-label">Pending Review</span><strong class="kpi-value" id="aff-kpi-pending">0</strong></div>
+            <div class="kpi-card"><span class="kpi-label">Active Partners</span><strong class="kpi-value" id="aff-kpi-active">0</strong></div>
+            <div class="kpi-card"><span class="kpi-label">Affiliate Revenue</span><strong class="kpi-value" id="aff-kpi-revenue">₹0</strong></div>
+            <div class="kpi-card"><span class="kpi-label">Balance Due</span><strong class="kpi-value" id="aff-kpi-due">₹0</strong></div>
+          </div>
+
+          <article class="admin-panel">
+            <div class="coupon-toolbar aff-admin-toolbar">
+              <input id="affiliates-search" type="search" placeholder="Search name, handle, email, or code…" aria-label="Search affiliates" />
+              <select id="affiliates-status-filter" aria-label="Filter affiliates by status">
+                <option value="all">All statuses</option>
+                <option value="pending">Pending review</option>
+                <option value="approved">Active / Approved</option>
+                <option value="paused">Paused</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div id="affiliates-admin-list" class="coupon-admin-list" aria-live="polite">Loading affiliates…</div>
+          </article>
+
+          <dialog id="affiliate-edit-dialog" class="admin-modal">
+            <div class="aff-modal-head">
+              <h2 id="aff-edit-title">Manage Affiliate</h2>
+              <button type="button" id="aff-edit-close" class="btn-secondary">Close</button>
+            </div>
+            <p id="aff-edit-pitch-view" class="admin-helper aff-pitch-view"></p>
+            <form id="affiliate-edit-form" class="coupon-admin-form aff-edit-form">
+              <label>Name<input id="aff-edit-name" required maxlength="100" /></label>
+              <label>Email<input id="aff-edit-email" type="email" required maxlength="120" /></label>
+              <label>Platform<input id="aff-edit-platform" maxlength="40" placeholder="Instagram" /></label>
+              <label>Handle<input id="aff-edit-handle" maxlength="80" placeholder="@handle" /></label>
+              <label>UPI ID<input id="aff-edit-upi" maxlength="100" placeholder="name@upi" /></label>
+              <label>Status
+                <select id="aff-edit-status">
+                  <option value="approved">Approved (activates coupon)</option>
+                  <option value="pending">Pending</option>
+                  <option value="paused">Paused (disables coupon)</option>
+                  <option value="rejected">Rejected (disables coupon)</option>
+                </select>
+              </label>
+              <label>Assigned Coupon Code<input id="aff-edit-code" maxlength="24" placeholder="CREATOR10" style="text-transform:uppercase;" /></label>
+              <label>Expiry Date<input id="aff-edit-expiry" type="date" /></label>
+              <label>Customer Discount Type
+                <select id="aff-edit-discount-type">
+                  <option value="percent">Percentage (%)</option>
+                  <option value="rs">Fixed amount (₹)</option>
+                </select>
+              </label>
+              <label>Customer Discount Value<input id="aff-edit-discount-value" type="number" min="1" max="100000" step="1" /></label>
+              <label>Min Cart Value (₹)<input id="aff-edit-min-order" type="number" min="0" step="1" placeholder="Optional" /></label>
+              <label>Max Discount Cap (₹)<input id="aff-edit-max-discount" type="number" min="0" step="1" placeholder="Optional" /></label>
+              <label>Creator Commission Type
+                <select id="aff-edit-comm-type">
+                  <option value="fixed">Fixed ₹ per order</option>
+                  <option value="percent">% of order item total</option>
+                </select>
+              </label>
+              <label>Creator Commission Value<input id="aff-edit-comm-value" type="number" min="0" max="100000" step="1" /></label>
+              <label class="coupon-field-wide">Admin Note (visible if rejected)<input id="aff-edit-note" maxlength="240" placeholder="Optional note" /></label>
+              <div class="coupon-form-actions">
+                <button type="submit" id="aff-edit-save-btn" class="btn-primary">Save &amp; Sync Coupon</button>
+                <button type="button" id="aff-edit-delete-btn" class="btn-secondary aff-delete-btn" hidden>Delete Affiliate</button>
+                <span id="aff-edit-status-msg" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </dialog>
+
+          <dialog id="affiliate-payout-dialog" class="admin-modal">
+            <div class="aff-modal-head">
+              <h2>Record Affiliate Payout</h2>
+              <button type="button" id="aff-payout-close" class="btn-secondary">Close</button>
+            </div>
+            <p id="aff-payout-info" class="admin-helper aff-payout-summary"></p>
+            <form id="affiliate-payout-form" class="coupon-admin-form aff-payout-form">
+              <label>Amount Paid (₹)<input id="aff-payout-amount" type="number" min="1" step="1" required /></label>
+              <label>UPI / UTR Reference<input id="aff-payout-ref" maxlength="100" placeholder="e.g. 401234567890" /></label>
+              <label>Note<input id="aff-payout-note" maxlength="160" placeholder="Monthly creator payout" /></label>
+              <div class="coupon-form-actions">
+                <button type="submit" id="aff-payout-save-btn" class="btn-primary">Save Payout</button>
+                <span id="aff-payout-status-msg" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+            <div id="aff-payout-history-wrap" class="aff-payout-history-wrap" hidden>
+              <h3>Past Payouts</h3>
+              <div id="aff-payout-history-admin" class="aff-payout-history-admin"></div>
+            </div>
+          </dialog>
         </section>
 
         <section class="admin-section" id="section-products">
@@ -3454,6 +3564,14 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
           Copy Feedback Link
         </button>
+        <button type="button" id="order-detail-feedback-message" class="btn-secondary">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          Copy Feedback Message
+        </button>
+        <button type="button" id="order-detail-feedback-whatsapp" class="btn-secondary" style="color:#15803d; font-weight:700;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+          Send Feedback on WhatsApp
+        </button>
         <button type="button" id="order-detail-refund" class="btn-secondary" style="color:var(--brand-dark); font-weight:700;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>
           Refund to Wallet
@@ -3980,6 +4098,7 @@
       </label>
       <p id="pr-status" class="admin-status" role="alert" style="margin: 0;"></p>
       <div class="admin-actions" style="padding: 0; border: 0; justify-content: flex-end; gap: 10px;">
+        <button type="button" id="pr-cancel-edit-btn" class="btn-secondary" hidden>Cancel Edit</button>
         <button type="button" id="pr-dialog-cancel" class="btn-secondary">Cancel</button>
         <button type="submit" id="pr-submit-btn" class="btn-primary">Post Review</button>
       </div>
@@ -4134,6 +4253,7 @@
         products:  { title: 'Products Catalog',  sub: 'Browse, manage & export your product catalog PDF' },
         offers:    { title: 'Sales & Offers', sub: 'Create, schedule & publish storefront promotions' },
         coupons:   { title: 'Coupon Manager', sub: 'Manage checkout codes and print branded barcode labels' },
+        affiliates:{ title: 'Affiliate Program', sub: 'Approve creators, sync coupon codes, track commissions & record payouts' },
         explorer:  { title: 'Data Explorer',     sub: 'Browse & edit Firestore collections' },
         drafts:    { title: 'Draft Log',         sub: 'View, resume & clear all saved drafts' },
         wishlists: { title: 'Customer Wishlists', sub: 'View products saved by every customer' },
@@ -4445,6 +4565,7 @@
   <script src="quotation-generator.js"></script>
   <script src="rate-calculator.js"></script>
   <script src="unlimited-colours.js"></script>
+  <script src="affiliate-admin.js"></script>
   <script src="rich-text.js"></script>
   <script src="admin.js"></script>
 

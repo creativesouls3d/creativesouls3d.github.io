@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>(function(){try{var m=localStorage.getItem("csClientThemeMandatory")==="true";var a=localStorage.getItem("csClientThemeAdminDefault");var s=localStorage.getItem("csClientTheme");var t=(m&&a)?a:(s||a||"default");if(t==="neobrutal")document.documentElement.setAttribute("data-ui-theme","neobrutal");else document.documentElement.removeAttribute("data-ui-theme");}catch(e){}})();</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Join Affiliate Program | Creative Souls 3D</title>
+  <meta name="description" content="Partner with Creative Souls 3D. Get a custom coupon code for your audience and earn commission on every delivered order." />
+  <link rel="icon" type="image/png" href="logo_creativesouls.jpg" />
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header>
+    <button class="back-nav" type="button" data-back data-fallback="index.html">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      Back
+    </button>
+    <a class="logo-section" href="index.html">
+      <img src="logo_creativesouls.jpg" alt="Creative Souls 3D Logo" />
+      <span>Creative Souls <strong>3D</strong></span>
+    </a>
+    <nav class="cart-link" aria-label="Main navigation">
+      <a class="nav-pill" href="index.html">Shop</a>
+      <a class="nav-pill" href="account.html">Account</a>
+      <a class="nav-pill" href="cart.html">Cart</a>
+    </nav>
+  </header>
+
+  <main class="affiliate-page">
+    <section class="affiliate-hero">
+      <div class="affiliate-hero-copy">
+        <span class="eyebrow">Creator &amp; Partner Program</span>
+        <h1>Join the Creative Souls 3D Affiliate Program</h1>
+        <p>Love our custom 3D printed gifts, keychains, and decor? Share your personalized coupon code and referral link with your audience — they get an exclusive discount, and you earn commission on every delivered order.</p>
+        <div class="affiliate-hero-badges">
+          <span>Custom coupon code</span>
+          <span>Shareable auto-apply link</span>
+          <span>UPI payouts</span>
+        </div>
+      </div>
+      <div class="affiliate-calc-card" aria-label="Potential earnings estimator">
+        <span class="affiliate-calc-kicker">Earnings Estimator</span>
+        <div class="affiliate-calc-value"><strong id="aff-calc-orders">20</strong> orders / month</div>
+        <input id="aff-calc-slider" type="range" min="5" max="150" step="5" value="20" aria-label="Estimated monthly orders" />
+        <p class="affiliate-calc-result">At an illustrative ₹40/order: <strong id="aff-calc-earn">₹800</strong> / month</p>
+        <small>Exact customer discount &amp; creator commission are set by our team per approved code.</small>
+      </div>
+    </section>
+
+    <section class="service-steps-strip affiliate-steps" aria-label="How the affiliate program works">
+      <div class="service-step-item">
+        <span class="service-step-num">1</span>
+        <div>
+          <strong>Apply in 2 minutes</strong>
+          <small>Share your social channel, audience size, and preferred coupon code.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">2</span>
+        <div>
+          <strong>Get approved &amp; your code</strong>
+          <small>We activate your custom discount code and auto-apply referral link.</small>
+        </div>
+      </div>
+      <div class="service-step-item">
+        <span class="service-step-num">3</span>
+        <div>
+          <strong>Earn on every order</strong>
+          <small>Track orders using your code and receive payouts directly via UPI.</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Login Gate -->
+    <section id="affiliate-login-card" class="affiliate-card affiliate-login-card" hidden>
+      <div>
+        <h2>Sign in to apply or view your dashboard</h2>
+        <p>Use your Google account so you can check approval status, copy your code &amp; link, and track commissions anytime.</p>
+      </div>
+      <button id="affiliate-login-btn" class="affiliate-primary-btn" type="button">Sign in with Google</button>
+    </section>
+
+    <!-- Load Error Banner -->
+    <section id="affiliate-error-card" class="affiliate-card affiliate-error-card" hidden>
+      <div>
+        <h2>Could not load your affiliate profile</h2>
+        <p id="affiliate-error-message">Please check your connection and try again.</p>
+      </div>
+      <button id="affiliate-retry-btn" class="affiliate-secondary-btn" type="button">Retry</button>
+    </section>
+
+    <!-- Status / Dashboard View (shown when user already has an application) -->
+    <section id="affiliate-dashboard" class="affiliate-dashboard" hidden>
+      <div class="affiliate-card affiliate-status-banner">
+        <div>
+          <span id="aff-dash-status-badge" class="aff-status-badge pending">Pending Review</span>
+          <h2 id="aff-dash-heading">Your application is under review</h2>
+          <p id="aff-dash-subtitle">We’ll review your profile and assign your coupon code &amp; commission shortly.</p>
+        </div>
+        <div class="affiliate-dash-actions">
+          <button id="aff-refresh-btn" type="button" class="affiliate-secondary-btn">Refresh</button>
+          <button id="aff-edit-app-btn" type="button" class="affiliate-secondary-btn" hidden>Update Details</button>
+        </div>
+      </div>
+
+      <div id="aff-approved-panel" hidden>
+        <div class="affiliate-share-grid">
+          <div class="affiliate-card affiliate-share-card">
+            <span class="affiliate-mini-label">Your Coupon Code</span>
+            <div class="affiliate-copy-row">
+              <strong id="aff-dash-code">—</strong>
+              <button type="button" id="aff-copy-code-btn" class="affiliate-secondary-btn">Copy Code</button>
+            </div>
+            <small id="aff-dash-discount-info">Audience discount will appear here.</small>
+          </div>
+          <div class="affiliate-card affiliate-share-card">
+            <span class="affiliate-mini-label">Auto-Apply Referral Link</span>
+            <div class="affiliate-copy-row">
+              <input id="aff-dash-link" type="text" readonly value="" aria-label="Your referral link" />
+              <button type="button" id="aff-copy-link-btn" class="affiliate-secondary-btn">Copy Link</button>
+            </div>
+            <small id="aff-dash-commission-info">Commission rate will appear here.</small>
+          </div>
+        </div>
+
+        <div class="affiliate-stats-grid" aria-label="Affiliate performance">
+          <div class="affiliate-stat-card"><span>Total Orders</span><strong id="aff-stat-orders">0</strong><small>Using your code</small></div>
+          <div class="affiliate-stat-card"><span>Earned (Delivered)</span><strong id="aff-stat-earned">₹0</strong><small>Confirmed commissions</small></div>
+          <div class="affiliate-stat-card"><span>Pending Orders</span><strong id="aff-stat-pending">₹0</strong><small>In progress / transit</small></div>
+          <div class="affiliate-stat-card"><span>Paid Out</span><strong id="aff-stat-paid">₹0</strong><small id="aff-stat-balance">Balance due: ₹0</small></div>
+        </div>
+        <p id="aff-stats-note" class="affiliate-stats-note" role="status" aria-live="polite" hidden></p>
+
+        <div class="affiliate-card" id="aff-payout-history-card" hidden>
+          <h3>Payout History</h3>
+          <div id="aff-payout-history-list" class="aff-payout-list"></div>
+        </div>
+      </div>
+
+      <div class="affiliate-card affiliate-meta-summary" id="aff-app-details-summary"></div>
+    </section>
+
+    <!-- Application Form -->
+    <section id="affiliate-form-section" class="affiliate-card" hidden>
+      <div class="affiliate-form-head">
+        <h2 id="aff-form-title">Apply to Join</h2>
+        <p>Tell us about your social presence. Creators, college pages, reviewers, and active community admins are all welcome.</p>
+      </div>
+
+      <form id="affiliate-form" class="affiliate-form">
+        <label>Full Name<input id="aff-name" type="text" autocomplete="name" maxlength="100" required /></label>
+        <label>Email<input id="aff-email" type="email" readonly required /></label>
+        <label>Phone / WhatsApp<input id="aff-phone" type="tel" autocomplete="tel" placeholder="+91 ..." maxlength="20" required /></label>
+        <label>Main Platform
+          <select id="aff-platform" required>
+            <option value="Instagram">Instagram</option>
+            <option value="YouTube">YouTube</option>
+            <option value="WhatsApp / Telegram">WhatsApp / Telegram Community</option>
+            <option value="Facebook">Facebook</option>
+            <option value="Blog / Website">Blog / Website</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label>Username / Handle<input id="aff-handle" type="text" placeholder="@yourhandle" maxlength="80" required /></label>
+        <label>Profile / Channel Link<input id="aff-profile-url" type="url" placeholder="https://instagram.com/yourhandle" required /></label>
+        <label>Audience / Follower Size
+          <select id="aff-followers" required>
+            <option value="Under 1K">Under 1K (micro-community)</option>
+            <option value="1K – 5K">1K – 5K</option>
+            <option value="5K – 25K">5K – 25K</option>
+            <option value="25K – 100K">25K – 100K</option>
+            <option value="100K+">100K+</option>
+          </select>
+        </label>
+        <label>Preferred Coupon Code <small>(optional)</small>
+          <input id="aff-requested-code" type="text" maxlength="20" placeholder="e.g. RISHI10" style="text-transform:uppercase;" />
+        </label>
+        <label class="aff-full-width">UPI ID for Payouts <small>(kept private — used only when sending commissions)</small>
+          <input id="aff-upi" type="text" maxlength="100" placeholder="yourname@okaxis / yourname@ybl" required />
+        </label>
+        <label class="aff-full-width">How will you promote Creative Souls 3D?
+          <textarea id="aff-pitch" rows="3" maxlength="800" placeholder="Share what kind of content you make (reels, unboxings, gift guides, college groups, etc.) and why your audience will love custom 3D gifts." required></textarea>
+        </label>
+        <label class="aff-full-width aff-terms-check">
+          <input id="aff-terms" type="checkbox" required />
+          <span>I agree that commissions are counted on delivered, non-cancelled orders using my assigned code (self-orders do not qualify), and payouts are sent to the UPI ID provided.</span>
+        </label>
+
+        <div class="aff-form-actions aff-full-width">
+          <button id="aff-submit-btn" class="affiliate-primary-btn" type="submit">Submit Application</button>
+          <button id="aff-cancel-edit-btn" class="affiliate-secondary-btn" type="button" hidden>Cancel</button>
+          <p id="aff-form-status" class="affiliate-form-status" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </section>
+
+    <section class="faq-section affiliate-faq" aria-labelledby="aff-faq-heading">
+      <div class="section-heading"><div><h2 id="aff-faq-heading">Affiliate FAQ</h2></div></div>
+      <div class="faq-list">
+        <details><summary>How much discount do my followers get and how much do I earn?</summary><p>Every approved affiliate gets a custom discount (fixed ₹ or %) for their audience and a per-order commission (fixed ₹ or % of item total) decided by our admin team based on your reach and niche.</p></details>
+        <details><summary>When is my commission confirmed?</summary><p>Commissions move from Pending to Earned once the order placed with your code is delivered and not cancelled. Cancelled or refunded orders are excluded.</p></details>
+        <details><summary>Do I need a huge following to join?</summary><p>Not at all. Engaged micro-creators, gift/lifestyle pages, college clubs, and active WhatsApp communities often perform great — apply and tell us about your audience!</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Creative Souls 3D &copy; 2026 &bull; Personalized 3D Printed Art, Gifts &amp; Keepsakes</p>
+  </footer>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="navigation.js"></script>
+  <script src="affiliate.js"></script>
+  <script src="site-footer.js"></script>
+</body>
+</html>

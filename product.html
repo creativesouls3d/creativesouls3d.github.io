@@ -1116,6 +1116,32 @@
           <textarea id="review-comment" placeholder="What did you love about this 3D print?" rows="4" required></textarea>
         </label>
 
+        <div class="review-photos-field">
+          <div class="review-photos-header">
+            <span>Add Photos <small>(optional, up to 4)</small></span>
+            <span id="review-images-count" class="review-images-count">0 / 4</span>
+          </div>
+          <div id="review-images-dropzone" class="review-images-dropzone" tabindex="0" role="button" aria-label="Upload review photos by clicking, dragging, or pasting">
+            <input id="review-images-input" type="file" accept="image/*" multiple class="review-images-input" />
+            <div class="review-images-dropzone-content">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span><strong>Click to add photos</strong> or drag &amp; drop (Ctrl+V works too)</span>
+              <small>JPG, PNG, WEBP, GIF, HEIC</small>
+            </div>
+          </div>
+          <div id="review-images-preview" class="review-images-preview" hidden></div>
+          <div id="review-upload-progress" class="review-upload-progress" hidden>
+            <div class="review-upload-progress-track">
+              <div id="review-upload-progress-fill" class="review-upload-progress-fill"></div>
+            </div>
+            <span id="review-upload-progress-text">Uploading…</span>
+          </div>
+        </div>
+
         <button type="submit">Submit Review</button>
         <p id="review-message" class="review-message" style="font-weight: 700;"></p>
       </form>
@@ -1143,6 +1169,8 @@
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js"></script>
+  <script src="cloudflare-worker-config.js"></script>
+  <script src="imagekit-config.js"></script>
   <script src="navigation.js"></script>
   <script src="recommendations.js"></script>
   <script src="rich-text.js"></script>
@@ -1349,6 +1377,18 @@
     const reviewAuthMessage = document.getElementById("review-auth-message");
     const reviewLoginBtn = document.getElementById("review-login-btn");
     const starPicker = document.getElementById("star-picker");
+    const reviewImagesDropzone = document.getElementById("review-images-dropzone");
+    const reviewImagesInput = document.getElementById("review-images-input");
+    const reviewImagesPreview = document.getElementById("review-images-preview");
+    const reviewImagesCount = document.getElementById("review-images-count");
+    const reviewUploadProgress = document.getElementById("review-upload-progress");
+    const reviewUploadProgressFill = document.getElementById("review-upload-progress-fill");
+    const reviewUploadProgressText = document.getElementById("review-upload-progress-text");
+    const MAX_REVIEW_IMAGES = 4;
+    let verifiedOrderDocId = "";
+    let stagedReviewImages = [];
+    let reviewPreviewUrls = [];
+    let reviewLightboxState = { images: [], index: 0, title: "Review Photo" };
 
     // Quantity selector
     let selectedQuantity = 1;
@@ -2734,13 +2774,36 @@
         .replaceAll("'", "&#039;");
     }
 
+    function parseReviewDate(timestamp) {
+      if (!timestamp) return null;
+      let date;
+      if (typeof timestamp.toDate === "function") {
+        date = timestamp.toDate();
+      } else if (typeof timestamp === "object" && Number.isFinite(timestamp.seconds ?? timestamp._seconds)) {
+        date = new Date((timestamp.seconds ?? timestamp._seconds) * 1000);
+      } else if (typeof timestamp === "number") {
+        date = new Date(timestamp);
+      } else {
+        const numeric = Number(timestamp);
+        date = Number.isFinite(numeric) ? new Date(numeric) : new Date(timestamp);
+      }
+      if (!date || Number.isNaN(date.getTime())) return null;
+      return date;
+    }
+
     function formatReviewDate(timestamp) {
-      if (!timestamp) return "";
-      return new Date(Number(timestamp)).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-      });
+      const date = parseReviewDate(timestamp);
+      if (!date) return "";
+      const diffMs = Math.max(0, Date.now() - date.getTime());
+      const minutes = Math.floor(diffMs / 60000);
+      if (minutes < 1) return "Just now";
+      if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+      const hours = Math.floor(minutes / 60);
+      if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+      const days = Math.floor(hours / 24);
+      if (days < 365) return `${days} day${days === 1 ? "" : "s"} ago`;
+      const years = Math.floor(days / 365);
+      return `${years} year${years === 1 ? "" : "s"} ago`;
     }
 
     function normalizeEmail(email) {
@@ -2766,15 +2829,246 @@
       return String(order.status || "").toLowerCase().includes("delivered");
     }
 
+    function sanitizeReviewImageUrl(url) {
+      const value = String(url || "").trim();
+      if (!value) return "";
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function getReviewImages(review) {
+      const raw = Array.isArray(review?.images) ? review.images : [];
+      return raw
+        .map((item, idx) => {
+          if (typeof item === "string") {
+            const url = sanitizeReviewImageUrl(item);
+            return url ? { url, thumbnailUrl: url, name: `Review photo ${idx + 1}` } : null;
+          }
+          const url = sanitizeReviewImageUrl(item?.url);
+          if (!url) return null;
+          const thumb = sanitizeReviewImageUrl(item?.thumbnailUrl) || url;
+          return {
+            url,
+            thumbnailUrl: thumb,
+            fileId: String(item?.fileId || ""),
+            name: String(item?.name || `Review photo ${idx + 1}`)
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function setReviewUploadProgress(visible, percent = 0, text = "") {
+      if (!reviewUploadProgress) return;
+      reviewUploadProgress.hidden = !visible;
+      if (reviewUploadProgressFill) {
+        const clamped = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+        reviewUploadProgressFill.style.width = `${clamped}%`;
+      }
+      if (reviewUploadProgressText && text) reviewUploadProgressText.textContent = text;
+    }
+
+    function clearStagedReviewImages() {
+      reviewPreviewUrls.forEach(url => { try { URL.revokeObjectURL(url); } catch (_) {} });
+      reviewPreviewUrls = [];
+      stagedReviewImages = [];
+      if (reviewImagesInput) reviewImagesInput.value = "";
+      renderStagedReviewImages();
+      setReviewUploadProgress(false, 0, "");
+    }
+
+    function renderStagedReviewImages() {
+      if (reviewImagesCount) {
+        reviewImagesCount.textContent = `${stagedReviewImages.length} / ${MAX_REVIEW_IMAGES}`;
+      }
+      if (!reviewImagesPreview) return;
+      reviewPreviewUrls.forEach(url => { try { URL.revokeObjectURL(url); } catch (_) {} });
+      reviewPreviewUrls = [];
+      if (!stagedReviewImages.length) {
+        reviewImagesPreview.hidden = true;
+        reviewImagesPreview.innerHTML = "";
+        return;
+      }
+      reviewImagesPreview.hidden = false;
+      reviewImagesPreview.innerHTML = stagedReviewImages.map((file, idx) => {
+        const url = URL.createObjectURL(file);
+        reviewPreviewUrls.push(url);
+        return `
+          <div class="review-staged-thumb">
+            <img src="${url}" alt="${escapeHTML(file.name || `Photo ${idx + 1}`)}" />
+            <button type="button" class="review-staged-remove" data-remove-review-image="${idx}" aria-label="Remove photo ${idx + 1}">&times;</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function stageReviewImageFiles(fileList) {
+      const files = Array.from(fileList || []).filter(file => {
+        const type = String(file.type || "").toLowerCase();
+        const name = String(file.name || "");
+        return type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(name);
+      });
+      if (!files.length) return;
+      let added = 0;
+      let skippedLimit = false;
+      for (const file of files) {
+        if (stagedReviewImages.length >= MAX_REVIEW_IMAGES) {
+          skippedLimit = true;
+          break;
+        }
+        const duplicate = stagedReviewImages.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified);
+        if (duplicate) continue;
+        stagedReviewImages.push(file);
+        added++;
+      }
+      if (added) renderStagedReviewImages();
+      if (skippedLimit && reviewMessage) {
+        reviewMessage.textContent = `You can attach up to ${MAX_REVIEW_IMAGES} photos per review.`;
+        reviewMessage.style.color = "var(--text-secondary)";
+      }
+    }
+
+    function ensureReviewLightboxModal() {
+      let dlg = document.getElementById("cs-review-photo-lightbox");
+      if (dlg) return dlg;
+      dlg = document.createElement("dialog");
+      dlg.id = "cs-review-photo-lightbox";
+      dlg.className = "cs-photo-lightbox";
+      dlg.setAttribute("aria-label", "Review photo viewer");
+      dlg.innerHTML = `
+        <div class="cs-lightbox-header">
+          <div class="cs-lightbox-info">
+            <span class="cs-lightbox-title" id="review-lightbox-title">Review Photo</span>
+            <span class="cs-lightbox-counter" id="review-lightbox-counter"></span>
+          </div>
+          <div class="cs-lightbox-actions">
+            <a class="cs-lightbox-external" id="review-lightbox-external" href="#" target="_blank" rel="noopener noreferrer" title="Open full resolution in new tab">Open</a>
+            <button type="button" class="cs-lightbox-close" id="review-lightbox-close" aria-label="Close photo viewer">✕</button>
+          </div>
+        </div>
+        <div class="cs-lightbox-body">
+          <button type="button" class="cs-lightbox-arrow cs-lightbox-prev" id="review-lightbox-prev" aria-label="Previous photo">‹</button>
+          <div class="cs-lightbox-media-wrap">
+            <img class="cs-lightbox-img" id="review-lightbox-img" src="" alt="Review photo" />
+          </div>
+          <button type="button" class="cs-lightbox-arrow cs-lightbox-next" id="review-lightbox-next" aria-label="Next photo">›</button>
+        </div>
+      `;
+      document.body.appendChild(dlg);
+      dlg.querySelector("#review-lightbox-close")?.addEventListener("click", () => dlg.close());
+      dlg.querySelector("#review-lightbox-prev")?.addEventListener("click", () => {
+        reviewLightboxState.index--;
+        updateReviewLightboxView();
+      });
+      dlg.querySelector("#review-lightbox-next")?.addEventListener("click", () => {
+        reviewLightboxState.index++;
+        updateReviewLightboxView();
+      });
+      dlg.addEventListener("click", event => { if (event.target === dlg) dlg.close(); });
+      dlg.addEventListener("keydown", event => {
+        if (event.key === "ArrowLeft") { reviewLightboxState.index--; updateReviewLightboxView(); }
+        else if (event.key === "ArrowRight") { reviewLightboxState.index++; updateReviewLightboxView(); }
+      });
+      return dlg;
+    }
+
+    function updateReviewLightboxView() {
+      const total = reviewLightboxState.images.length;
+      if (!total) return;
+      reviewLightboxState.index = (reviewLightboxState.index + total) % total;
+      const cur = reviewLightboxState.images[reviewLightboxState.index];
+      const titleEl = document.getElementById("review-lightbox-title");
+      const counterEl = document.getElementById("review-lightbox-counter");
+      const extLink = document.getElementById("review-lightbox-external");
+      const imgEl = document.getElementById("review-lightbox-img");
+      const prevBtn = document.getElementById("review-lightbox-prev");
+      const nextBtn = document.getElementById("review-lightbox-next");
+      if (titleEl) titleEl.textContent = reviewLightboxState.title || "Review Photo";
+      if (counterEl) counterEl.textContent = total > 1 ? `${reviewLightboxState.index + 1} / ${total}` : "";
+      if (extLink) extLink.href = cur.url;
+      if (imgEl) {
+        imgEl.src = cur.url;
+        imgEl.alt = cur.name || "Review photo";
+      }
+      if (prevBtn) prevBtn.hidden = total <= 1;
+      if (nextBtn) nextBtn.hidden = total <= 1;
+    }
+
+    function openReviewPhotoLightbox(images, startIndex = 0, title = "Review Photo") {
+      if (!Array.isArray(images) || !images.length) return;
+      reviewLightboxState = { images, index: startIndex, title };
+      const dlg = ensureReviewLightboxModal();
+      updateReviewLightboxView();
+      if (typeof dlg.showModal === "function") dlg.showModal();
+      else dlg.setAttribute("open", "");
+    }
+
+    if (reviewImagesInput) {
+      reviewImagesInput.addEventListener("change", () => {
+        stageReviewImageFiles(reviewImagesInput.files);
+        reviewImagesInput.value = "";
+      });
+    }
+    if (reviewImagesDropzone) {
+      ["dragenter", "dragover"].forEach(evt => {
+        reviewImagesDropzone.addEventListener(evt, event => {
+          event.preventDefault();
+          reviewImagesDropzone.classList.add("is-dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach(evt => {
+        reviewImagesDropzone.addEventListener(evt, event => {
+          event.preventDefault();
+          reviewImagesDropzone.classList.remove("is-dragover");
+        });
+      });
+      reviewImagesDropzone.addEventListener("drop", event => {
+        stageReviewImageFiles(event.dataTransfer?.files);
+      });
+      reviewImagesDropzone.addEventListener("paste", event => {
+        const items = event.clipboardData?.files;
+        if (items && items.length) {
+          event.preventDefault();
+          stageReviewImageFiles(items);
+        }
+      });
+      reviewImagesDropzone.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          reviewImagesInput?.click();
+        }
+      });
+    }
+    if (reviewImagesPreview) {
+      reviewImagesPreview.addEventListener("click", event => {
+        const btn = event.target.closest("[data-remove-review-image]");
+        if (!btn) return;
+        const idx = Number(btn.dataset.removeReviewImage);
+        if (Number.isInteger(idx) && idx >= 0 && idx < stagedReviewImages.length) {
+          stagedReviewImages.splice(idx, 1);
+          renderStagedReviewImages();
+        }
+      });
+    }
+
     async function hasPurchasedProduct(user) {
+      verifiedOrderDocId = "";
       if (!user || !productId) return false;
       const email = normalizeEmail(user.email);
       if (!email) return false;
       const snapshot = await db.collection("orders").where("email", "==", user.email).get();
-      return snapshot.docs.some(doc => {
+      const matched = snapshot.docs.find(doc => {
         const order = doc.data();
         return normalizeEmail(order.email) === email && isDelivered(order) && orderContainsProduct(order);
       });
+      if (matched) {
+        verifiedOrderDocId = matched.id;
+        return true;
+      }
+      return false;
     }
 
     function renderReviews(reviews) {
@@ -2792,11 +3086,29 @@
       reviewSummary.innerHTML = `<strong>${average}/5</strong><span>${reviews.length} review${reviews.length === 1 ? "" : "s"}</span>`;
       document.getElementById("product-rating-label").textContent = `${average}/5 (${reviews.length} review${reviews.length === 1 ? "" : "s"})`;
 
-      reviewsList.innerHTML = reviews.map(review => {
+      window.__reviewImagesByIndex = {};
+      reviewsList.innerHTML = reviews.map((review, reviewIdx) => {
         const rating = Math.max(1, Math.min(5, Math.round(Number(review.rating || 5))));
         const starsText = "★".repeat(rating) + "☆".repeat(5 - rating);
         const userInitial = (review.userName || "U")[0].toUpperCase();
         const isOwner = currentUser && normalizeEmail(review.email) === normalizeEmail(currentUser.email);
+
+        const parsedReviewDate = parseReviewDate(review.timestamp);
+        const fullReviewDate = parsedReviewDate
+          ? parsedReviewDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+          : "";
+        const images = getReviewImages(review);
+        window.__reviewImagesByIndex[reviewIdx] = {
+          images,
+          title: `Photos by ${review.userName || "Customer"}`
+        };
+        const imagesHtml = images.length
+          ? `<div class="review-images-grid">${images.map((img, imgIdx) => `
+              <button type="button" class="review-image-thumb-btn" data-review-idx="${reviewIdx}" data-image-idx="${imgIdx}" aria-label="View review photo ${imgIdx + 1}">
+                <img src="${escapeHTML(img.thumbnailUrl || img.url)}" alt="${escapeHTML(img.name || `Review photo ${imgIdx + 1}`)}" loading="lazy" />
+              </button>
+            `).join("")}</div>`
+          : "";
 
         return `
           <div class="review-card">
@@ -2805,12 +3117,13 @@
                 <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #0f172a; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">${userInitial}</div>
                 <div>
                   <strong>${escapeHTML(review.userName || "Customer")}</strong>
-                  <div class="review-date">${escapeHTML(formatReviewDate(review.timestamp))}</div>
+                  <div class="review-date" title="${escapeHTML(fullReviewDate)}">${escapeHTML(formatReviewDate(review.timestamp))}</div>
                 </div>
               </div>
               <div class="review-rating">${starsText}</div>
             </div>
             <p style="color: var(--text-secondary); line-height: 1.5; margin-top: 4px;">${escapeHTML(review.comment || "")}</p>
+            ${imagesHtml}
             ${isOwner ? `<button type="button" class="review-delete-btn" data-review-email="${escapeHTML(review.email || "")}" style="margin-top:10px;">Delete my review</button>` : ""}
           </div>
         `;
@@ -2889,6 +3202,15 @@
     });
 
     reviewsList.addEventListener("click", async event => {
+      const thumbBtn = event.target.closest(".review-image-thumb-btn");
+      if (thumbBtn) {
+        const entry = window.__reviewImagesByIndex?.[thumbBtn.dataset.reviewIdx];
+        if (entry && entry.images.length) {
+          openReviewPhotoLightbox(entry.images, Number(thumbBtn.dataset.imageIdx || 0), entry.title);
+        }
+        return;
+      }
+
       const button = event.target.closest(".review-delete-btn");
       if (!button) return;
       if (!currentUser || !currentUser.email) {
@@ -2909,6 +3231,7 @@
         reviewForm.querySelector("button[type='submit']").disabled = false;
         reviewComment.value = "";
         reviewRating.value = "5";
+        clearStagedReviewImages();
         await loadReviews();
         reviewMessage.textContent = "Your review was deleted.";
       } catch (err) {
@@ -3229,23 +3552,70 @@
       }
 
       reviewMessage.textContent = "Saving review...";
+      reviewMessage.style.color = "var(--text-secondary)";
+      const submitBtn = reviewForm.querySelector("button[type='submit']");
+      if (submitBtn) submitBtn.disabled = true;
 
       try {
-        await getReviewsRef().doc(reviewDocumentId(currentUser.email)).set({
+        const uploadedImages = [];
+        if (stagedReviewImages.length) {
+          if (typeof uploadFileToImageKit !== "function" || !verifiedOrderDocId) {
+            throw new Error("Could not verify your delivered order for photo uploads.");
+          }
+          const cleanOrderId = String(verifiedOrderDocId).replace(/^#+/, "");
+          const folder = `/order-tickets/${cleanOrderId}/review`;
+          for (let i = 0; i < stagedReviewImages.length; i++) {
+            const totalCount = stagedReviewImages.length;
+            reviewMessage.textContent = `Uploading photo ${i + 1} of ${totalCount}…`;
+            setReviewUploadProgress(true, Math.round((i / totalCount) * 100), `Uploading photo ${i + 1} of ${totalCount}…`);
+            const uploaded = await uploadFileToImageKit(
+              stagedReviewImages[i],
+              folder,
+              verifiedOrderDocId,
+              pct => {
+                const overall = pct == null
+                  ? Math.round((i / totalCount) * 100)
+                  : Math.round(((i + pct / 100) / totalCount) * 100);
+                setReviewUploadProgress(
+                  true,
+                  overall,
+                  pct == null ? `Uploading photo ${i + 1} of ${totalCount}…` : `Uploading photo ${i + 1} of ${totalCount} (${pct}%)`
+                );
+              }
+            );
+            if (uploaded && uploaded.url) {
+              uploadedImages.push({
+                url: uploaded.url,
+                thumbnailUrl: uploaded.thumbnailUrl || uploaded.url,
+                fileId: uploaded.fileId || "",
+                name: uploaded.name || stagedReviewImages[i].name || `Review photo ${i + 1}`
+              });
+            }
+          }
+          setReviewUploadProgress(true, 100, "Saving review…");
+        }
+
+        const reviewPayload = {
           comment,
           email: currentUser.email,
           ownReview: false,
           rating,
           timestamp: Date.now(),
           userName: currentUser.displayName || currentUser.email
-        });
+        };
+        if (uploadedImages.length) reviewPayload.images = uploadedImages;
 
+        await getReviewsRef().doc(reviewDocumentId(currentUser.email)).set(reviewPayload);
+
+        clearStagedReviewImages();
         reviewMessage.textContent = "✓ Review saved successfully!";
         reviewMessage.style.color = "var(--accent-emerald)";
         loadReviews();
       } catch (err) {
         console.error("Error saving review:", err);
-        reviewMessage.textContent = "Could not save review. Please try again.";
+        setReviewUploadProgress(false, 0, "");
+        if (submitBtn) submitBtn.disabled = false;
+        reviewMessage.textContent = err?.message || "Could not save review. Please try again.";
         reviewMessage.style.color = "var(--danger)";
       }
     });

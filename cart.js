@@ -320,6 +320,7 @@ document.getElementById("place-order").addEventListener("click", async () => {
     }
 
     localStorage.removeItem("cart");
+    try { localStorage.removeItem("csAffiliateRefCode"); } catch {}
     localStorage.removeItem("cart_order_note");
     if (orderNoteInput) orderNoteInput.value = "";
     cart = [];
@@ -691,3 +692,23 @@ window.applyCoupon = async () => {
     couponMessage.textContent = "Error applying coupon.";
   }
 };
+
+// Auto-apply saved affiliate referral coupon (?ref=CODE) on cart page load.
+(function autoApplyAffiliateRef() {
+  try {
+    const refParam = new URLSearchParams(window.location.search).get("ref");
+    const rawRef = refParam || localStorage.getItem("csAffiliateRefCode") || "";
+    const code = String(rawRef).trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+    if (!code || code.length < 3) return;
+    if (refParam) localStorage.setItem("csAffiliateRefCode", code);
+    if (!couponInput || !Array.isArray(cart) || !cart.length) return;
+    if (!couponInput.value.trim()) {
+      couponInput.value = code;
+      setTimeout(() => {
+        if (!appliedCouponCode && cart.length && typeof window.applyCoupon === "function") {
+          window.applyCoupon();
+        }
+      }, 650);
+    }
+  } catch {}
+})();
