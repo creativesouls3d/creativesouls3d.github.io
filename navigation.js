@@ -853,6 +853,7 @@ window.addEventListener("storage", (e) => {
 
   function buildPayload(user, visitId) {
     const search = String(window.location.search || "");
+    const hash = String(window.location.hash || "");
     const params = new URLSearchParams(search);
     const details = detectClientDetails();
     let timezone = "";
@@ -870,7 +871,8 @@ window.addEventListener("storage", (e) => {
       userName: isSignedIn ? String(user.displayName || "").trim() : "",
       userUid: isSignedIn ? String(user.uid || "").trim() : "",
       pagePath: pathname.slice(0, 300),
-      pageUrl: `${pathname}${search}`.slice(0, 600),
+      pageUrl: `${pathname}${search}${hash}`.slice(0, 600),
+      pageQuery: search.slice(0, 400),
       pageTitle: String(document.title || "").trim().slice(0, 200),
       productId: String(params.get("id") || "").trim().slice(0, 120),
       referrer: String(document.referrer || "").trim().slice(0, 600),

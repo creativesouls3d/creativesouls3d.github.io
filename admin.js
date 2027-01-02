@@ -12307,7 +12307,36 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
   //  VISITOR LOG — signed-in customers & unsigned guests across exact pages
   // =========================================================================
   let visitorLogRecords = [];
+  let visitorNicknames = new Map();
   let visitorTypeFilter = "all";
+  let editingVisitorNicknameId = "";
+
+  function getVisitorNickname(visitorId) {
+    const id = String(visitorId || "").trim();
+    if (!id) return "";
+    return String(visitorNicknames.get(id) || "").trim();
+  }
+
+  function extractQueryParams(rawUrl, fallbackQuery) {
+    const queryStr = String(fallbackQuery || "").trim() || (() => {
+      const str = String(rawUrl || "");
+      const qIdx = str.indexOf("?");
+      if (qIdx === -1) return "";
+      const hashIdx = str.indexOf("#", qIdx);
+      return hashIdx === -1 ? str.slice(qIdx) : str.slice(qIdx, hashIdx);
+    })();
+    if (!queryStr || queryStr === "?") return [];
+    const pairs = [];
+    try {
+      const params = new URLSearchParams(queryStr.startsWith("?") ? queryStr.slice(1) : queryStr);
+      params.forEach((value, key) => {
+        pairs.push({ key, value });
+      });
+    } catch {
+      pairs.push({ key: "query", value: queryStr.replace(/^\?/, "") });
+    }
+    return pairs;
+  }
 
   function formatVisitorTime(iso) {
     const dt = new Date(iso || "");
@@ -12323,9 +12352,54 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
     if (!raw) return "Direct";
     try {
       const parsed = new URL(raw);
-      return parsed.hostname.replace(/^www\./i, "") + (parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "");
+      const pathPart = parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "";
+      const queryPart = parsed.search || "";
+      return parsed.hostname.replace(/^www\./i, "") + pathPart + queryPart;
     } catch {
-      return raw.slice(0, 60);
+      return raw.slice(0, 120);
+    }
+  }
+
+  async function loadVisitorNicknames() {
+    try {
+      const snap = await db.collection("visitor_nicknames").get();
+      const map = new Map();
+      snap.forEach(doc => {
+        const data = doc.data() || {};
+        const name = String(data.nickname || "").trim();
+        const key = String(data.visitorId || doc.id || "").trim();
+        if (key && name) map.set(key, name);
+      });
+      visitorNicknames = map;
+    } catch (err) {
+      console.warn("Could not load visitor nicknames:", err);
+    }
+  }
+
+  async function saveVisitorNickname(visitorId, rawNickname) {
+    const id = String(visitorId || "").trim();
+    const nickname = String(rawNickname || "").trim().slice(0, 80);
+    if (!id) return;
+    try {
+      if (nickname) {
+        await db.collection("visitor_nicknames").doc(id).set({
+          visitorId: id,
+          nickname,
+          updatedAt: new Date().toISOString(),
+          updatedBy: String(auth.currentUser?.email || CREDENTIAL_ADMIN_USER || "admin")
+        });
+        visitorNicknames.set(id, nickname);
+        window.showToast?.(`Saved nickname "${nickname}"`, "success");
+      } else {
+        await db.collection("visitor_nicknames").doc(id).delete();
+        visitorNicknames.delete(id);
+        window.showToast?.("Nickname removed", "info");
+      }
+      editingVisitorNicknameId = "";
+      renderVisitorLogs();
+    } catch (err) {
+      window.showToast?.(`Could not save nickname: ${err.message}`, "danger");
+      reportError(err);
     }
   }
 
@@ -12351,9 +12425,10 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       }
 
       if (!query) return true;
+      const nickname = getVisitorNickname(rec.visitorId);
       const haystack = [
-        rec.userName, rec.userEmail, rec.userUid, rec.visitorId, rec.sessionId,
-        rec.pagePath, rec.pageUrl, rec.pageTitle, rec.productId,
+        nickname, rec.userName, rec.userEmail, rec.userUid, rec.visitorId, rec.sessionId,
+        rec.pagePath, rec.pageUrl, rec.pageQuery, rec.pageTitle, rec.productId,
         rec.city, rec.region, rec.country, rec.ip,
         rec.deviceType, rec.browser, rec.os, rec.referrer
       ].map(v => String(v || "").toLowerCase()).join(" ");
@@ -12439,20 +12514,74 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           // Visitor
           const tdVisitor = document.createElement("td");
           const isSigned = rec.isSignedIn === true || Boolean(rec.userEmail);
+          const vId = String(rec.visitorId || "").trim();
+          const nickname = getVisitorNickname(vId);
+
           const typeBadge = document.createElement("span");
-          typeBadge.className = `visitor-badge ${isSigned ? "visitor-badge--signedin" : "visitor-badge--unsigned"}`;
-          typeBadge.textContent = isSigned ? "Signed-in" : "Unsigned Guest";
+          typeBadge.className = `visitor-badge ${isSigned ? "visitor-badge--signedin" : (nickname ? "visitor-badge--nicknamed" : "visitor-badge--unsigned")}`;
+          typeBadge.textContent = isSigned ? "Signed-in" : (nickname ? "Unsigned · Named" : "Unsigned Guest");
+          tdVisitor.appendChild(typeBadge);
+
           const visitorPrimary = document.createElement("span");
           visitorPrimary.className = "visitor-cell-primary";
-          visitorPrimary.textContent = isSigned
-            ? (rec.userName || rec.userEmail || "Customer")
-            : `Guest ${String(rec.visitorId || "").replace(/^anon_/, "").slice(0, 8) || "unknown"}`;
+          if (isSigned) {
+            visitorPrimary.textContent = rec.userName || rec.userEmail || "Customer";
+          } else if (nickname) {
+            visitorPrimary.textContent = nickname;
+          } else {
+            visitorPrimary.textContent = `Guest ${vId.replace(/^anon_/, "").slice(0, 8) || "unknown"}`;
+          }
+          tdVisitor.appendChild(visitorPrimary);
+
           const visitorSub = document.createElement("span");
           visitorSub.className = `visitor-cell-sub${isSigned ? "" : " visitor-mono"}`;
           visitorSub.textContent = isSigned
             ? (rec.userEmail || rec.userUid || "")
-            : `ID: ${rec.visitorId || "—"}`;
-          tdVisitor.append(typeBadge, visitorPrimary, visitorSub);
+            : `ID: ${vId || "—"}`;
+          tdVisitor.appendChild(visitorSub);
+
+          if (!isSigned && vId) {
+            if (editingVisitorNicknameId === vId) {
+              const form = document.createElement("form");
+              form.className = "visitor-nickname-form";
+              const input = document.createElement("input");
+              input.type = "text";
+              input.className = "visitor-nickname-input";
+              input.maxLength = 80;
+              input.placeholder = "Give nickname…";
+              input.value = nickname;
+              input.setAttribute("aria-label", "Visitor nickname");
+              const saveBtn = document.createElement("button");
+              saveBtn.type = "submit";
+              saveBtn.className = "visitor-nickname-save";
+              saveBtn.textContent = "Save";
+              const cancelBtn = document.createElement("button");
+              cancelBtn.type = "button";
+              cancelBtn.className = "visitor-nickname-cancel";
+              cancelBtn.textContent = "Cancel";
+              cancelBtn.addEventListener("click", () => {
+                editingVisitorNicknameId = "";
+                renderVisitorLogs();
+              });
+              form.addEventListener("submit", event => {
+                event.preventDefault();
+                saveVisitorNickname(vId, input.value);
+              });
+              form.append(input, saveBtn, cancelBtn);
+              tdVisitor.appendChild(form);
+              setTimeout(() => { try { input.focus(); input.select(); } catch {} }, 0);
+            } else {
+              const nickBtn = document.createElement("button");
+              nickBtn.type = "button";
+              nickBtn.className = "visitor-nickname-btn";
+              nickBtn.textContent = nickname ? "Edit nickname" : "+ Add nickname";
+              nickBtn.addEventListener("click", () => {
+                editingVisitorNicknameId = vId;
+                renderVisitorLogs();
+              });
+              tdVisitor.appendChild(nickBtn);
+            }
+          }
 
           // Exact Page Opened
           const tdPage = document.createElement("td");
@@ -12463,13 +12592,31 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
           pageLink.target = "_blank";
           pageLink.rel = "noopener noreferrer";
           pageLink.textContent = exactUrl;
+          tdPage.appendChild(pageLink);
+
+          const queryPairs = extractQueryParams(exactUrl, rec.pageQuery);
+          if (queryPairs.length) {
+            const paramsWrap = document.createElement("div");
+            paramsWrap.className = "visitor-query-list";
+            queryPairs.forEach(({ key, value }) => {
+              const chip = document.createElement("span");
+              chip.className = "visitor-query-chip";
+              chip.title = `${key}=${value}`;
+              const kEl = document.createElement("strong");
+              kEl.textContent = `${key}: `;
+              chip.append(kEl, document.createTextNode(value || "(empty)"));
+              paramsWrap.appendChild(chip);
+            });
+            tdPage.appendChild(paramsWrap);
+          }
+
           const pageSub = document.createElement("span");
           pageSub.className = "visitor-cell-sub";
           const titleParts = [];
           if (rec.pageTitle) titleParts.push(rec.pageTitle);
-          if (rec.productId) titleParts.push(`Product ID: ${rec.productId}`);
+          if (rec.productId && !queryPairs.some(p => p.key === "id")) titleParts.push(`Product ID: ${rec.productId}`);
           pageSub.textContent = titleParts.join(" · ") || "—";
-          tdPage.append(pageLink, pageSub);
+          tdPage.appendChild(pageSub);
 
           // Device & Browser
           const tdDevice = document.createElement("td");
@@ -12555,12 +12702,11 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
 
     let firestoreError = null;
     try {
-      // Primary: direct Firestore read without orderBy (fast, matches loadCustomerFeedback)
-      const snap = await withTimeout(
-        db.collection("site_visits").limit(500).get(),
-        8000,
-        "Firestore read"
-      );
+      // Load saved nicknames in parallel with visits so names appear immediately
+      const [snap] = await Promise.all([
+        withTimeout(db.collection("site_visits").limit(500).get(), 8000, "Firestore read"),
+        withTimeout(loadVisitorNicknames(), 5000, "Nicknames read").catch(() => {})
+      ]);
       const records = [];
       snap.forEach(doc => records.push({ id: doc.id, ...(doc.data() || {}) }));
       visitorLogRecords = sortVisitsDesc(records);
@@ -12616,8 +12762,8 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       return;
     }
     const headers = [
-      "Visited At", "Type", "Name", "Email", "Visitor ID", "Session ID",
-      "Exact Page URL", "Page Title", "Product ID", "Device", "Browser", "OS",
+      "Visited At", "Type", "Nickname", "Name", "Email", "Visitor ID", "Session ID",
+      "Exact Page URL", "Query String", "Page Title", "Product ID", "Device", "Browser", "OS",
       "Screen", "City", "Region", "Country", "IP", "Timezone", "Language", "Referrer"
     ];
     const csvCell = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
@@ -12626,11 +12772,13 @@ const ALLOWED_ADMINS = [ADMIN_EMAIL, "hello.creative.souls3d@gmail.com"]; // per
       ...rows.map(rec => [
         rec.visitedAt,
         (rec.isSignedIn || rec.userEmail) ? "Signed-in" : "Unsigned Guest",
+        getVisitorNickname(rec.visitorId),
         rec.userName,
         rec.userEmail,
         rec.visitorId,
         rec.sessionId,
         rec.pageUrl || rec.pagePath,
+        rec.pageQuery || (String(rec.pageUrl || "").includes("?") ? `?${String(rec.pageUrl).split("?").slice(1).join("?")}` : ""),
         rec.pageTitle,
         rec.productId,
         rec.deviceType,

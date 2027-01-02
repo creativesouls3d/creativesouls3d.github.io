@@ -13827,3 +13827,100 @@ html[data-ui-theme="neobrutal"] .admin-toast button {
   font-size: 0.82rem;
   flex-shrink: 0;
 }
+
+.visitor-badge--nicknamed {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.visitor-nickname-btn {
+  margin-top: 5px;
+  appearance: none;
+  border: 1px dashed var(--border-dark);
+  background: transparent;
+  color: var(--text-3);
+  border-radius: var(--radius-xs);
+  padding: 2px 7px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+
+.visitor-nickname-btn:hover {
+  color: var(--accent-dark);
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+.visitor-nickname-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.visitor-nickname-input {
+  width: 140px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--text-1);
+  font-size: 0.74rem;
+  font-family: var(--font);
+}
+
+.visitor-nickname-save,
+.visitor-nickname-cancel {
+  appearance: none;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-xs);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font);
+  border: 1px solid transparent;
+}
+
+.visitor-nickname-save {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.visitor-nickname-cancel {
+  background: var(--surface-3);
+  color: var(--text-2);
+  border-color: var(--border);
+}
+
+.visitor-query-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.visitor-query-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-dark);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+.visitor-query-chip strong {
+  font-weight: 700;
+  margin-right: 3px;
+}
